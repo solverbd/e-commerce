@@ -124,6 +124,10 @@ class Studio {
     }
 
     void seed(boolean demo) {
+        // Additive chart upgrade, including stores whose policy already exists.
+        db.write(
+            "INSERT INTO gl_accounts(code,name,kind) VALUES('5300','Customer coupon discounts','Expense') ON DUPLICATE KEY UPDATE code=code"
+        );
         if (db.count("SELECT COUNT(*) FROM market_policy") != 0) return;
         db.write(
             "INSERT INTO market_policy VALUES(1,'Multi','','Orchard','#245743',3000,1000,20,10,'Harvest','Thank you for shopping the harvest.',false,24,7,NULL)"

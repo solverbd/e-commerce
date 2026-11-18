@@ -22,6 +22,7 @@ The BDT general ledger requires balanced postings, decimal amounts (two places),
 | Cancel paid **demo** reservation | Customer advance | Bank/gateway clearing |
 | Multi-vendor delivery | COD cash or release of advance | Delivery income, commission and each vendor's net payable |
 | Single-vendor delivery | COD cash or release of advance; cost of goods sold | Delivery income, fruit sales; inventory at snapshotted unit cost |
+| Store-funded checkout coupon (on delivery) | 5300 Customer coupon discounts; cash/advance is net | Merchandise, commission, payables and delivery remain gross; no second posting for the invoice |
 | Vendor payout | Designated vendor payable | Bank |
 | Standalone invoice | Accounts receivable | Fruit sales and delivery income |
 | Collection / unpaid invoice void | Cash / reverse revenue | Receivable |

@@ -18,6 +18,7 @@ class WorkspaceController {
     final Fulfillment delivery;
     final Connections ports;
     final Studio studio;
+    final Coupons coupons;
 
     WorkspaceController(
         Data db,
@@ -25,7 +26,8 @@ class WorkspaceController {
         Orders orders,
         Fulfillment delivery,
         Connections ports,
-        Studio studio
+        Studio studio,
+        Coupons coupons
     ) {
         this.db = db;
         this.access = access;
@@ -33,6 +35,26 @@ class WorkspaceController {
         this.delivery = delivery;
         this.ports = ports;
         this.studio = studio;
+        this.coupons = coupons;
+    }
+
+    @GetMapping("/customers/{mobile}/coupons")
+    Object coupons(@PathVariable String mobile, HttpServletRequest r) {
+        access.owner(r);
+        return coupons.assigned(phone(Map.of("phone", mobile)));
+    }
+
+    @PostMapping("/customers/{mobile}/coupons")
+    Object issue(@PathVariable String mobile, @RequestBody Map<String, Object> b, HttpServletRequest r) {
+        access.owner(r);
+        return coupons.issue(phone(Map.of("phone", mobile)), b);
+    }
+
+    @PostMapping("/coupons/{id}/state")
+    Object toggleCoupon(@PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest r) {
+        access.owner(r);
+        coupons.setEnabled(id, b);
+        return Map.of("ok", true);
     }
 
     @GetMapping("/workspace")
@@ -99,7 +121,7 @@ class WorkspaceController {
         orderArgs.add(pagesize);
         orderArgs.add(view.equals("orders") ? page * pagesize : 0);
         var sales = db.rows(
-            "SELECT o.id,o.customer_name,o.phone,o.address,o.area,o.note,o.status,o.payment_method,o.payment_status,o.payment_mode,o.subtotal,o.delivery,o.total,o.created_at FROM market_orders o " +
+            "SELECT o.id,o.customer_name,o.phone,o.address,o.area,o.note,o.status,o.payment_method,o.payment_status,o.payment_mode,o.subtotal,o.delivery,o.subtotal+o.delivery-o.total AS discount,o.total,o.created_at FROM market_orders o " +
                 filter +
                 "ORDER BY o.created_at DESC,o.id DESC LIMIT ? OFFSET ?",
             orderArgs.toArray()
@@ -139,6 +161,7 @@ class WorkspaceController {
                     o.put("total", total);
                     o.put("subtotal", total);
                     o.remove("delivery");
+                    o.remove("discount");
                 }
             }
         }
@@ -183,6 +206,7 @@ class WorkspaceController {
             for (var c : connections) {
                 String code = val(c, "code");
                 c.put("configured", ports.configured(code));
+                c.put("target", ports.routes.target(code));
                 c.put("requiredKeys", Connections.KEYS.get(code));
             }
             out.put("integrations", connections);
@@ -404,7 +428,7 @@ class WorkspaceController {
         var shipment = db.one("SELECT * FROM shipments WHERE order_id=? FOR UPDATE", id);
         require("Needs review".equals(shipment.get("status")), "No uncertain booking to reconcile.");
         if (yes(b, "notBooked")) db.write("DELETE FROM shipments WHERE order_id=?", id);
-        else delivery.complete(id, field(b, "reference", 2, 90));
+        else delivery.complete(id, field(b, "reference", 2, 90), "Linked by manager after reconciliation");
         return Map.of("ok", true);
     }
 

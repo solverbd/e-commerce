@@ -108,3 +108,82 @@ test('inventory updates, integration settings, maintenance and vendor isolation'
   await expect(page.getByLabel('Edit Himsagar Mango')).toHaveCount(0);
   await expect(page.locator('.workspace-tabs')).not.toContainText('Integrations');
 });
+
+test('manager issues a private coupon; the assigned customer previews and redeems it', async ({
+  page,
+  request,
+}) => {
+  const phone = '01800000005',
+    name = 'Voucher Browser';
+  // Seed a returning customer in this isolated fixture, never in a real store.
+  expect(
+    (
+      await request.post('/api/orders', {
+        data: {
+          requestKey: crypto.randomUUID(),
+          phone,
+          name,
+          address: 'House 12, Sample Road',
+          area: 'Dhanmondi',
+          paymentMethod: 'COD',
+          items: [{ productId: 'mango', quantity: 1 }],
+        },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  await page.goto('/#manage');
+  await page.getByRole('button', { name: 'Enter demo workspace' }).click();
+  await page.getByRole('button', { name: 'Customers', exact: true }).click();
+  await page.getByRole('button', { name: 'Coupons for ' + name }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Discount type').selectOption('Percent');
+  await dialog.getByLabel('Percentage off').fill('25');
+  await dialog.getByLabel(/Maximum saving/).fill('30');
+  await dialog.getByRole('button', { name: 'Issue private coupon' }).click();
+  await expect(dialog.locator('.voucher-card').first()).toContainText('25% off');
+  const code = await dialog.locator('.voucher-code code').first().innerText();
+  await dialog.getByRole('button', { name: 'Disable coupon' }).first().click();
+  await dialog.getByRole('button', { name: 'Enable coupon' }).first().click();
+  await expect(dialog.getByRole('button', { name: 'Disable coupon' }).first()).toBeEnabled();
+  await dialog.getByLabel('Close dialog').click();
+  await page.goto('/#shop');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Add Himsagar Mango to cart' }).click();
+  await page.locator('.cart-nav').click();
+  await page.getByRole('button', { name: 'Continue to checkout' }).click();
+  await dialog.getByLabel('Full name').fill(name);
+  await dialog.getByLabel('Mobile number').fill('01711111111');
+  await dialog.getByLabel('Delivery area').selectOption('Dhanmondi');
+  await dialog.getByLabel('Street address').fill('House 12, Sample Road');
+  await dialog.getByLabel('Coupon code (optional)').fill(code);
+  await dialog.getByRole('button', { name: 'Apply coupon' }).click();
+  await expect(dialog).toContainText('not available for this mobile');
+  await expect(dialog.getByRole('button', { name: /Place order/ })).toBeDisabled();
+  await dialog.getByLabel('Mobile number').fill('+88' + phone);
+  await dialog.getByRole('button', { name: 'Apply coupon' }).click();
+  await expect(dialog.locator('.coupon-saving')).toContainText('−৳30');
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(dialog.locator('.grand')).toContainText('৳240');
+  await dialog.getByLabel('Coupon code (optional)').fill(code);
+  await dialog.getByRole('button', { name: 'Apply coupon' }).click();
+  // Lose the response AFTER the real fixture commits the one-use coupon. Retry must use the
+  // same payload/key and retrieve the original receipt without previewing or debiting again.
+  let committedId;
+  await page.route(
+    '**/api/orders',
+    async (route) => {
+      const saved = await route.fetch();
+      expect(saved.status()).toBe(201);
+      committedId = (await saved.json()).id;
+      await route.abort('failed');
+    },
+    { times: 1 },
+  );
+  await dialog.getByRole('button', { name: 'Place order · ৳210' }).click();
+  await dialog.getByRole('button', { name: 'Retry saved checkout' }).click();
+  await expect(dialog.locator('.receipt-top b')).toHaveText(committedId);
+  await expect(dialog.locator('.receipt-view .grand')).toContainText('৳210');
+  await expect(dialog.locator('.receipt-view')).not.toContainText(code);
+  await dialog.getByRole('button', { name: 'Track this order' }).click();
+  await expect(page.locator('.receipt-view .coupon-saving')).toContainText('−৳30');
+});

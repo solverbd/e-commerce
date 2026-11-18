@@ -17,7 +17,12 @@ class Orders {
     final Ledger ledger;
     final Documents docs;
 
-    Orders(Data db, Studio studio, Ledger ledger, Documents docs) {
+    final Coupons coupons;
+    final Connections ports;
+
+    Orders(Data db, Studio studio, Ledger ledger, Documents docs, Coupons coupons, Connections ports) {
+        this.ports = ports;
+        this.coupons = coupons;
         this.studio = studio;
         this.ledger = ledger;
         this.docs = docs;
@@ -39,6 +44,7 @@ class Orders {
 
     Map<String, Object> receipt(Map<String, Object> r, boolean includeToken) {
         String id = val(r, "id");
+        r.put("discount", discount(id));
         r.remove("requestKey");
         if (!includeToken) r.remove("receiptToken");
         r.put("items", db.rows("SELECT * FROM order_lines WHERE order_id=? ORDER BY name", id));
@@ -61,6 +67,86 @@ class Orders {
                 "",
                 c
             );
+    }
+
+    private record Cart(
+        int subtotal,
+        int fee,
+        long grams,
+        java.math.BigDecimal cost,
+        List<Map<String, Object>> goods
+    ) {}
+
+    private Cart price(Map<String, Object> b, Map<String, Object> cfg, boolean lock) {
+        require(
+            b.get("items") instanceof List<?> &&
+                !((List<?>) b.get("items")).isEmpty() &&
+                ((List<?>) b.get("items")).size() <= 50,
+            "Your basket must contain 1–50 items."
+        );
+        var wanted = new TreeMap<String, Integer>();
+        for (Object raw : (List<?>) b.get("items")) {
+            require(raw instanceof Map, "Invalid basket item.");
+            @SuppressWarnings("unchecked")
+            var line = (Map<String, Object>) raw;
+            String pid = field(line, "productId", 1, 42);
+            require(!wanted.containsKey(pid), "Duplicate basket item.");
+            wanted.put(pid, num(line, "quantity", 1, 99));
+        }
+        int subtotal = 0;
+        long grams = 0;
+        var cost = java.math.BigDecimal.ZERO;
+        var goods = new ArrayList<Map<String, Object>>();
+        for (var e : wanted.entrySet()) {
+            var p = db.one(
+                "SELECT f.*,s.name AS vendor_name,s.active,COALESCE(fr.unit_cost,0) AS unit_cost FROM fruits f JOIN shops s ON s.id=f.vendor_id LEFT JOIN fruit_rules fr ON fr.product_id=f.id WHERE f.id=?" +
+                    (lock ? " FOR UPDATE" : ""),
+                e.getKey()
+            );
+            if (
+                !Studio.eligible(cfg, p.get("vendorId")) ||
+                !yes(p, "listed") ||
+                !yes(p, "active") ||
+                num(p, "stock", 0, 1000000) < e.getValue()
+            ) throw new ResponseStatusException(
+                CONFLICT,
+                val(p, "name") + " is no longer available in that quantity."
+            );
+            subtotal = Math.addExact(subtotal, Math.multiplyExact(num(p, "price", 1, 100000), e.getValue()));
+            grams += (long) (int) p.get("weightGrams") * e.getValue();
+            cost = cost.add(
+                Studio.amount(p.get("unitCost")).multiply(java.math.BigDecimal.valueOf(e.getValue()))
+            );
+            p.put("quantity", e.getValue());
+            goods.add(p);
+        }
+        int fee = Studio.fee(cfg, Studio.amount(subtotal), grams);
+        return new Cart(subtotal, fee, grams, cost, goods);
+    }
+
+    int discount(String order) {
+        return db.count(
+            "SELECT COALESCE(SUM(discount_amount),0) FROM coupon_redemptions WHERE order_id=?",
+            order
+        );
+    }
+
+    @Transactional(readOnly = true)
+    Map<String, Object> preview(Map<String, Object> b) {
+        String phone = phone(b),
+            code = field(b, "couponCode", 1, 40);
+        var cart = price(b, studio.publicSettings(), false);
+        var offer = coupons.offer(code, phone, cart.subtotal(), false);
+        return Map.of(
+            "subtotal",
+            cart.subtotal(),
+            "delivery",
+            cart.fee(),
+            "discount",
+            offer.discount(),
+            "total",
+            cart.subtotal() + cart.fee() - offer.discount()
+        );
     }
 
     @Transactional
@@ -90,56 +176,21 @@ class Orders {
             !online || yes(gateway, "enabled"),
             "Online payment is unavailable. Choose cash on delivery."
         );
+        boolean external = online && yes(gateway, "liveMode");
+        if (external) ports.ready("sslcommerz");
         String email = field(b, "email", 0, 120);
-        if (online && yes(gateway, "liveMode")) require(
+        if (external) require(
             email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"),
             "Enter a valid email for the gateway receipt."
         );
-        require(
-            b.get("items") instanceof List<?> &&
-                !((List<?>) b.get("items")).isEmpty() &&
-                ((List<?>) b.get("items")).size() <= 50,
-            "Your basket must contain 1–50 items."
+        var cart = price(b, cfg, true);
+        var offer = coupons.offer(val(b, "couponCode"), phone, cart.subtotal(), true);
+        int total = cart.subtotal() + cart.fee() - offer.discount();
+        require(!online || total > 0, "Nothing to pay online. Select cash on delivery for this free order.");
+        if (offer.discount() > 0 && b.containsKey("expectedTotal")) require(
+            num(b, "expectedTotal", 0, Integer.MAX_VALUE) == total,
+            "Your basket price has changed. Apply the coupon again."
         );
-        var wanted = new TreeMap<String, Integer>();
-        for (Object raw : (List<?>) b.get("items")) {
-            require(raw instanceof Map, "Invalid basket item.");
-            @SuppressWarnings("unchecked")
-            var line = (Map<String, Object>) raw;
-            String pid = field(line, "productId", 1, 42);
-            require(!wanted.containsKey(pid), "Duplicate basket item.");
-            wanted.put(pid, num(line, "quantity", 1, 99));
-        }
-        int subtotal = 0;
-        long grams = 0;
-        var cost = java.math.BigDecimal.ZERO;
-        var goods = new ArrayList<Map<String, Object>>();
-        for (var e : wanted.entrySet()) {
-            var p = db.one(
-                "SELECT f.*,s.name AS vendor_name,s.active FROM fruits f JOIN shops s ON s.id=f.vendor_id WHERE f.id=? FOR UPDATE",
-                e.getKey()
-            );
-            if (
-                !Studio.eligible(cfg, p.get("vendorId")) ||
-                !yes(p, "listed") ||
-                !yes(p, "active") ||
-                num(p, "stock", 0, 1000000) < e.getValue()
-            ) throw new ResponseStatusException(
-                CONFLICT,
-                val(p, "name") + " is no longer available in that quantity."
-            );
-            subtotal = Math.addExact(subtotal, Math.multiplyExact(num(p, "price", 1, 100000), e.getValue()));
-            grams += (long) (int) p.get("weightGrams") * e.getValue();
-            var rules = db.rows("SELECT unit_cost FROM fruit_rules WHERE product_id=?", e.getKey());
-            if (!rules.isEmpty()) cost = cost.add(
-                Studio.amount(rules.get(0).get("unitCost")).multiply(
-                    java.math.BigDecimal.valueOf(e.getValue())
-                )
-            );
-            p.put("quantity", e.getValue());
-            goods.add(p);
-        }
-        int fee = Studio.fee(cfg, Studio.amount(subtotal), grams);
         // The unique phone key keeps one customer profile without trusting a browser customer ID.
         db.write(
             "INSERT INTO customers(phone,name,address,area) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE name=?,address=?,area=?",
@@ -169,12 +220,13 @@ class Orders {
             online ? "Awaiting payment" : "Placed",
             pay,
             online ? "Pending" : "Due on delivery",
-            online ? (yes(gateway, "liveMode") ? "live" : "demo") : "cod",
-            subtotal,
-            fee,
-            subtotal + fee
+            online ? (external ? ports.routes.target("sslcommerz") : "demo") : "cod",
+            cart.subtotal(),
+            cart.fee(),
+            total
         );
-        for (var p : goods) {
+        coupons.redeem(offer, id);
+        for (var p : cart.goods()) {
             db.write("UPDATE fruits SET stock=stock-? WHERE id=?", p.get("quantity"), p.get("id"));
             db.write(
                 "INSERT INTO order_lines(order_id,product_id,vendor_id,name,vendor_name,price,quantity,unit,photo,weight_grams) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -195,8 +247,8 @@ class Orders {
             id,
             cfg.get("vendorMode"),
             terms.get("commissionPct"),
-            grams,
-            cost
+            cart.grams(),
+            cart.cost()
         );
         event("order.created", id);
         return receipt(get(id), true);
@@ -240,7 +292,10 @@ class Orders {
                 "A shipment already exists; reconcile it with the courier first."
             );
             require(
-                !("live".equals(r.get("paymentMode")) && "Paid".equals(r.get("paymentStatus"))),
+                !(
+                    List.of("live", "sandbox").contains(r.get("paymentMode")) &&
+                    "Paid".equals(r.get("paymentStatus"))
+                ),
                 "A paid live order requires a verified gateway refund before cancellation."
             );
             for (var p : db.rows(
@@ -248,6 +303,7 @@ class Orders {
                 id
             ))
                 db.write("UPDATE fruits SET stock=stock+? WHERE id=?", p.get("quantity"), p.get("productId"));
+            coupons.release(id);
             ledger.voidDeposit(id, r.get("total"));
             db.write("UPDATE market_orders SET payment_status='Voided' WHERE id=?", id);
         }
@@ -258,6 +314,7 @@ class Orders {
         );
         db.write("UPDATE market_orders SET status=? WHERE id=?", to, id);
         if (to.equals("Delivered")) {
+            r.put("discount", discount(id));
             ledger.delivered(r);
             docs.forOrder(r);
         }

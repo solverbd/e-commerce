@@ -33,12 +33,14 @@ import {
   Power,
   BriefcaseBusiness,
   TriangleAlert,
+  TicketPercent,
 } from 'lucide-react';
 import { api, read, save, money, date, photo, pictures, categories } from './lib';
 import { Kicker, Modal, Field, Blank, Status, ErrorNote } from './ui';
 import Business from './Business';
 import { units, massUnits } from './lib';
 import { layouts } from './Trade';
+import CustomerCoupons from './CustomerCoupons';
 import './workspace.css';
 const menus = [
   ['overview', 'Overview', LayoutDashboard],
@@ -406,7 +408,10 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         )}
         {tab === 'customers' && (
           <>
-            {head('Customers', 'Customer profiles and purchase history, all in one place.')}
+            {head(
+              'Customers',
+              'Find a customer, issue a private coupon, or review their order history.',
+            )}
             <div className="work-panel">
               {tool('Search name, mobile or area…')}
               {ws.customers.filter((c) =>
@@ -440,6 +445,14 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                             <td>{c.orderCount}</td>
                             <td>{money(c.spent)}</td>
                             <td>
+                              <button
+                                className="row-action"
+                                title="Customer coupons"
+                                aria-label={'Coupons for ' + c.name}
+                                onClick={() => open({ type: 'coupons', c })}
+                              >
+                                <TicketPercent size={15} />
+                              </button>
                               <button
                                 className="row-action"
                                 aria-label={'Edit ' + c.name}
@@ -793,6 +806,15 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           error={error}
           close={() => setDialog(null)}
           mutate={(e, b, msg) => mutate(e, b, msg, false)}
+        />
+      )}
+      {dialog?.type === 'coupons' && admin && (
+        <CustomerCoupons
+          key={dialog.c.phone}
+          customer={dialog.c}
+          token={auth.token}
+          close={() => setDialog(null)}
+          notify={notify}
         />
       )}
       {dialog?.type === 'customer' && (
@@ -1302,6 +1324,11 @@ function OrderEditor({ o, ws, admin, busy, error, close, mutate }) {
           </div>
         ))}
       </div>
+      {admin && o.discount > 0 && (
+        <p className="info-note">
+          Customer coupon: −{money(o.discount)} · Delivery: {money(o.delivery)}
+        </p>
+      )}
       <div className="order-cost">
         <span>{admin ? 'Order total' : 'Your shop subtotal'}</span>
         <b>{money(o.total)}</b>
@@ -1406,7 +1433,7 @@ function OrderEditor({ o, ws, admin, busy, error, close, mutate }) {
               <p>
                 {
                   {
-                    dispatch: `Create a ${couriers.find((c) => c.code === provider)?.liveMode ? 'REAL' : 'demo'} shipment with ${courierName(provider)}?`,
+                    dispatch: `Create a ${couriers.find((c) => c.code === provider)?.liveMode ? (couriers.find((c) => c.code === provider)?.target === 'sandbox' ? 'provider sandbox' : 'REAL production') : 'demo'} shipment with ${courierName(provider)}?`,
                     cancel: 'Cancel this order and return all reserved quantities to stock?',
                     delivered: 'Confirm the order has arrived and any cash due has been collected?',
                     release:
@@ -1473,7 +1500,8 @@ function IntegrationForm({ c, busy, error, close, check, submit }) {
         <select value={live ? 'live' : 'demo'} onChange={(e) => setL(e.target.value === 'live')}>
           <option value="demo">Demo — no external requests</option>
           <option value="live" disabled={!c.configured}>
-            Live — {c.configured ? 'credentials configured' : 'server setup required'}
+            External ({c.target}) —{' '}
+            {c.configured ? 'credentials configured' : 'server setup required'}
           </option>
         </select>
       </Field>

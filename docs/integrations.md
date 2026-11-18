@@ -7,7 +7,7 @@
 1. Obtain a merchant account and the required credentials directly from your provider. Set them in your deployment secret store / local `.env` (see `.env.example`).
 2. Set `ENABLE_LIVE_INTEGRATIONS=true` on a **non-demo** deployment and recreate the application container. Configure the external HTTPS `PUBLIC_URL` for payment callbacks.
 3. Open **Store manager → Integrations → Configure**. Enable the service, select its mode, then save. **Check saved config** deliberately checks configuration only; it does not charge a card, create a parcel or claim to authenticate a merchant.
-4. Test with the provider's staging account before enabling customer-facing transactions. For live courier mode, bookings are real. The **Demo** courier mode generates local `DEMO-…` references and sends no requests.
+4. Test with the provider's staging account before enabling customer-facing transactions. An external courier connection requires explicit `COURIER_ENV=sandbox` (RedX/Pathao only) or `production` (real bookings). Missing/invalid values block booking. See [the staging runbook](staging.bn.md) before enabling. The **Demo** courier mode generates local `DEMO-…` references and sends no requests.
 
 | Service | Server environment | Implemented operation |
 | --- | --- | --- |
@@ -20,7 +20,7 @@
 
 `COURIER_AREAS` is a JSON object keyed by the **exact area label used at checkout**. For each area set numeric `redx` (RedX delivery ID), `city` and `zone` (Pathao IDs) and optionally `area` (Pathao area ID). Resolve these from your courier merchant account; IDs are intentionally not guessed. The parcel weight is the sum of each line’s snapshotted `weightGrams × quantity`. Review seeded weights before live use.
 
-A live SSLCommerz adapter uses the real **sandbox service** by default, distinct from the local no-network demo. `SSLCOMMERZ_ENV=production` selects the production gateway. Route `/api/payments/ipn` and `/api/payments/return/{success,fail,cancel}` publicly over HTTPS. A browser return alone is never proof of payment. Failed or cancelled gateway returns do not mark a payment as paid. Verify live pending transactions in the merchant portal before cancelling/releasing them; unlike demo reservations, they do not silently expire.
+A live SSLCommerz adapter uses the real **sandbox service** by default, distinct from the local no-network demo. `SSLCOMMERZ_ENV=production` selects the production gateway. Route `/api/payments/ipn` and `/api/payments/return/{success,fail,cancel}` publicly over HTTPS. New external orders pin `paymentMode=sandbox` or `live`; gateway session/validation refuses the opposite environment. Sandbox-paid orders cannot create production shipments. Pre-upgrade external orders labelled `live` are not automatically reclassified: close/reconcile outstanding legacy sandbox transactions in their original environment before upgrading. A browser return alone is never proof of payment. Failed or cancelled gateway returns do not mark a payment as paid. Verify live pending transactions in the merchant portal before cancelling/releasing them; unlike demo reservations, they do not silently expire.
 
 ## Automated delivery
 
@@ -42,7 +42,8 @@ JSON unless noted. Errors have a non-2xx status and a `message`. Amounts are int
 
 - `GET /store` — visible fruits, active vendor profiles, public settings, delivery areas and payment availability.
 - `POST /visits` — record a storefront session view.
-- `POST /orders` — `requestKey` (fresh UUID, reused for transport retries), `name`, `phone`, `area`, `address`, optional `note`, `paymentMethod` (`COD` or `Online`), `items` (`productId`, `quantity`). `email` is required for a live hosted checkout. Returns the order ID and private receipt token. Never supply trusted price/totals from a client.
+- `POST /orders` — `requestKey` (fresh UUID, reused for transport retries), `name`, `phone`, `area`, `address`, optional `note`, `paymentMethod` (`COD` or `Online`), `items` (`productId`, `quantity`). `email` is required for an external hosted checkout. Optional `couponCode` is validated for the normalized delivery mobile and cart; `expectedTotal` can reject a changed coupon quote but never sets the price. Returns the order ID and private receipt token. Never supply trusted price/totals from a client.
+- `POST /coupons/preview` — `{phone, couponCode, items}`. Returns merchandise `subtotal`, `discount`, `delivery`, and net `total` in whole BDT. Does not consume a use or enumerate a customer’s offers; checkout validates again.
 - `POST /orders/track` — `{ id, phone }` or `{ id, token }`. No public order enumeration. After checkout, the receipt token is kept locally to resume a pending payment on that device.
 - `POST /payments/{id}/start` — `{ token }`; returns a hosted payment URL, or `{ demo: true }` for a local simulation.
 - `POST /payments/{id}/demo-confirm` and `POST /orders/{id}/cancel-payment` — `{ token }`, **only** for a demo reservation.
@@ -55,6 +56,7 @@ JSON unless noted. Errors have a non-2xx status and a `message`. Amounts are int
 - `POST /staff/products` — create or edit a fruit (`id` for edits). Includes `vendorId`, `name`, `category`, `price`, `unit`, `stock`, `weightGrams`, `photo`, `badge`, `description`, `listed`. Send `previousStock` when editing to detect concurrent sales. Hide rather than delete purchased products.
 - `POST /staff/vendors` — create/edit name, location, bio, active state and optional new vendor password. Only the manager creates/pauses shops; a vendor may edit their own profile.
 - `POST /staff/customers` — manager edits the stored profile by `phone`, with `name`, `area`, `address`. Historical delivery details are immutable snapshots.
+- `GET/POST /staff/customers/{mobile}/coupons` — manager only. List or issue to an existing customer. Body: `kind` (`Fixed`/`Percent`), `faceValue`, `minSubtotal`, `maxDiscount` (0 = no cap, 0 required for fixed), `startsOn`, `endsOn` (inclusive Dhaka dates), `useLimit`. Returns a private `redeemCode` and separate management `id`. `POST /staff/coupons/{id}/state` takes `{enabled: true|false}`. One code per checkout; cancellation releases the use but preserves the order snapshot.
 - `POST /staff/orders/{id}/status` — `{ status }`; manager-only validated transitions. `Placed → Confirmed → Packed → Dispatched → Delivered`. Booking sets `Dispatched`, not an arbitrary status update. Eligible pre-shipment orders may be cancelled.
 - `POST /staff/orders/{id}/pack` — vendor marks only their own order lines as packed.
 - `POST /staff/orders/{id}/dispatch` — `{ provider: "steadfast" }` (or `redx` / `pathao`). Requires a confirmed/packed order and enabled provider. Returns the shipment and tracking reference.

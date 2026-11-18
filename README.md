@@ -2,6 +2,17 @@
 
 বাংলাদেশের ফলের জন্য **React + Java Spring Boot + MySQL** সিঙ্গেল ও মাল্টি-ভেন্ডর ই-কমার্স অ্যাপ। ৪টি নমুনা দোকান, ১০ ধরনের ফল, স্থানীয় ছবি, টাকায় দাম এবং ঢাকা শহরের ডেলিভারি এলাকা দিয়ে শুরু হয়। একই অ্যাপ স্টোরফ্রন্ট এবং ম্যানেজমেন্ট ওয়ার্কস্পেস পরিবেশন করে।
 
+## নির্দেশিকা: কোথা থেকে শুরু করবেন
+
+| আপনার কাজ | বাংলা গাইড |
+|---|---|
+| নিজের কম্পিউটারে development | [VS Code-এ React, IntelliJ IDEA-তে Spring Boot: demo ও MySQL](docs/setup-local.bn.md) |
+| VPS-এ install, চালানো, backup ও upgrade | [Docker Compose + Nginx + HTTPS](docs/setup-vps.bn.md) |
+| দোকান ব্যবহার ও নির্দিষ্ট গ্রাহককে ছাড় দেওয়া | [ক্রেতা, ম্যানেজার, ভেন্ডর ও প্রতিনিধির ব্যবহারবিধি](docs/user-guide.bn.md) |
+| নিজের credentials দিয়ে provider যাচাই | [Staging acceptance: পদ্ধতি, evidence ও বর্তমান blockers](docs/staging.bn.md) |
+
+**Customer coupons:** Store manager → Customers → গ্রাহকের সারির টিকিট চিহ্ন। নির্দিষ্ট টাকা বা শতাংশ, ন্যূনতম কেনাকাটা, সর্বোচ্চ ছাড়, মেয়াদ ও ব্যবহারসীমা দিন। গ্রাহক একই delivery mobile ও private code দিয়ে checkout-এ Apply করবেন। ছাড় দোকান বহন করে; invoice, collection ও হিসাব net অঙ্কে মেলে।
+
 ## ব্যবহার করে দেখুন
 
 - **Shop** — ক্যাটাগরি, সার্চ, দাম অনুযায়ী সাজানো, পণ্যের বিবরণ, পছন্দের তালিকা ও কার্ট। এক অর্ডারেই একাধিক দোকানের পণ্য নেওয়া যায়।

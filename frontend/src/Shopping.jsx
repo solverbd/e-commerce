@@ -17,6 +17,7 @@ import {
   Receipt,
   ChevronRight,
   PackageCheck,
+  TicketPercent,
   Info,
 } from 'lucide-react';
 import { Reviews, ReviewForm } from './Community';
@@ -255,30 +256,67 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
     }),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  const [code, setCode] = useState(''),
+    [preview, setPreview] = useState(null),
+    [checking, setChecking] = useState(false),
+    [couponError, setCouponError] = useState(''),
+    [retryOrder, setRetryOrder] = useState(null);
+  const items = lines.map(({ p, q }) => ({ productId: p.id, quantity: q }));
+  const signature = JSON.stringify([code.trim().toUpperCase(), f.phone, items, subtotal, fee]);
+  const applied = preview?.signature === signature ? preview : null;
+  const total = applied?.total ?? subtotal + fee;
+  async function apply() {
+    if (!code.trim() || checking || busy) return;
+    setChecking(true);
+    setCouponError('');
+    setPreview(null);
+    try {
+      const result = await api('/coupons/preview', {
+        phone: f.phone,
+        couponCode: code.trim(),
+        items,
+      });
+      setPreview({ ...result, signature });
+      if (result.total === 0) set((prev) => ({ ...prev, paymentMethod: 'COD' }));
+    } catch (e) {
+      setCouponError(e.message);
+    } finally {
+      setChecking(false);
+    }
+  }
   const key = useRef(uid());
   const change = (e) => set({ ...f, [e.target.name]: e.target.value });
   async function submit(e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || checking || (!retryOrder && code.trim() && !applied)) return;
+    const payload = retryOrder ?? {
+      ...f,
+      requestKey: key.current,
+      items,
+      ...(applied ? { couponCode: code.trim(), expectedTotal: applied.total } : {}),
+    };
     setBusy(true);
     setError('');
     try {
-      const order = await api('/orders', {
-        ...f,
-        requestKey: key.current,
-        items: lines.map(({ p, q }) => ({ productId: p.id, quantity: q })),
-      });
-      placed(order);
+      placed(await api('/orders', payload));
     } catch (e) {
-      setError(e.message);
-      refresh();
+      // A transport failure may happen AFTER commit. Do not re-preview an already consumed coupon.
+      if (!e.status || e.status >= 500 || e.status === 429) {
+        setRetryOrder(payload);
+        setError(e.message + ' Retry this same checkout; a saved order will not be placed twice.');
+      } else {
+        setRetryOrder(null);
+        setError(e.message);
+        setPreview(null);
+        refresh();
+      }
     } finally {
       setBusy(false);
     }
   }
   return (
     <Modal drawer title="Checkout" kicker="THE LAST STEP" onClose={busy ? undefined : onClose}>
-      <button className="back-link" onClick={back} disabled={busy}>
+      <button className="back-link" onClick={back} disabled={busy || !!retryOrder}>
         <ArrowLeft size={14} />
         Back to cart
       </button>
@@ -289,132 +327,208 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
         </p>
       )}
       <form className="checkout-form" onSubmit={submit}>
-        <h3>
-          <MapPin size={18} />
-          Delivery details
-        </h3>
-        <div className="form-grid">
-          <Field label="Full name" full>
-            <input
-              name="name"
-              autoComplete="name"
-              placeholder="Recipient’s name"
-              minLength={2}
-              maxLength={90}
-              required
-              value={f.name}
-              onChange={change}
-            />
-          </Field>
-          <Field label="Mobile number">
-            <input
-              name="phone"
-              type="tel"
-              placeholder="01XXXXXXXXX"
-              autoComplete="tel"
-              required
-              pattern="(\+?88)?01[3-9][0-9]{8}"
-              title="Bangladeshi mobile number, e.g. 01700000000"
-              value={f.phone}
-              onChange={change}
-            />
-          </Field>
-          <Field label="Delivery area">
-            <select name="area" value={f.area} onChange={change} required>
-              <option value="">Select area in Dhaka</option>
-              {data.areas.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Street address" full>
-            <textarea
-              name="address"
-              autoComplete="street-address"
-              rows="2"
-              required
-              minLength={8}
-              maxLength={400}
-              placeholder="House, road and nearby landmark"
-              value={f.address}
-              onChange={change}
-            />
-          </Field>
-          <Field label="Delivery note (optional)" full>
-            <input
-              name="note"
-              maxLength={400}
-              placeholder="Anything we should know?"
-              value={f.note}
-              onChange={change}
-            />
-          </Field>
-        </div>
-        <h3>
-          <Wallet size={18} />
-          Payment method
-        </h3>
-        <div className="payment-options">
-          {[
-            ['COD', 'Cash on delivery', 'Pay when your fruits arrive.', Wallet],
-            ...(data.onlinePayment
-              ? [
-                  [
-                    'Online',
-                    data.paymentDemo ? 'Online payment · demo' : 'Pay online',
-                    'Card or mobile wallet with SSLCommerz.',
-                    CreditCard,
-                  ],
-                ]
-              : []),
-          ].map(([value, label, sub, I]) => (
-            <label key={value} className={f.paymentMethod === value ? 'selected' : ''}>
+        <fieldset className="checkout-fields" disabled={busy || !!retryOrder}>
+          <h3>
+            <MapPin size={18} />
+            Delivery details
+          </h3>
+          <div className="form-grid">
+            <Field label="Full name" full>
               <input
-                type="radio"
-                name="paymentMethod"
-                value={value}
-                checked={f.paymentMethod === value}
+                name="name"
+                autoComplete="name"
+                placeholder="Recipient’s name"
+                minLength={2}
+                maxLength={90}
+                required
+                value={f.name}
                 onChange={change}
               />
-              <span>
-                <b>{label}</b>
-                <small>{sub}</small>
-              </span>
-              <I size={21} />
-            </label>
-          ))}
-        </div>
-        {f.paymentMethod === 'Online' && !data.paymentDemo && (
-          <Field label="Email for payment receipt">
-            <input
-              type="email"
-              required
-              maxLength={120}
-              name="email"
-              autoComplete="email"
-              value={f.email}
-              onChange={change}
-            />
-          </Field>
-        )}
-        <details className="summary-fold">
-          <summary>Order summary · {lines.reduce((n, l) => n + l.q, 0)} items</summary>
-          {lines.map(({ p, q }) => (
-            <p key={p.id}>
-              <span>
-                {q} × {p.name}
-              </span>
-              <b>{money(q * p.price)}</b>
+            </Field>
+            <Field label="Mobile number">
+              <input
+                name="phone"
+                type="tel"
+                placeholder="01XXXXXXXXX"
+                autoComplete="tel"
+                required
+                pattern="(\+?88)?01[3-9][0-9]{8}"
+                title="Bangladeshi mobile number, e.g. 01700000000"
+                value={f.phone}
+                onChange={change}
+              />
+            </Field>
+            <Field label="Delivery area">
+              <select name="area" value={f.area} onChange={change} required>
+                <option value="">Select area in Dhaka</option>
+                {data.areas.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Street address" full>
+              <textarea
+                name="address"
+                autoComplete="street-address"
+                rows="2"
+                required
+                minLength={8}
+                maxLength={400}
+                placeholder="House, road and nearby landmark"
+                value={f.address}
+                onChange={change}
+              />
+            </Field>
+            <Field label="Delivery note (optional)" full>
+              <input
+                name="note"
+                maxLength={400}
+                placeholder="Anything we should know?"
+                value={f.note}
+                onChange={change}
+              />
+            </Field>
+          </div>
+          <h3>
+            <Wallet size={18} />
+            Payment method
+          </h3>
+          <div className="payment-options">
+            {[
+              ['COD', 'Cash on delivery', 'Pay when your fruits arrive.', Wallet],
+              ...(data.onlinePayment
+                ? [
+                    [
+                      'Online',
+                      data.paymentDemo
+                        ? 'Online payment · demo'
+                        : data.paymentEnvironment === 'sandbox'
+                          ? 'Pay online · sandbox'
+                          : 'Pay online',
+                      'Card or mobile wallet with SSLCommerz.',
+                      CreditCard,
+                    ],
+                  ]
+                : []),
+            ].map(([value, label, sub, I]) => (
+              <label key={value} className={f.paymentMethod === value ? 'selected' : ''}>
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value={value}
+                  disabled={value === 'Online' && applied?.total === 0}
+                  checked={f.paymentMethod === value}
+                  onChange={change}
+                />
+                <span>
+                  <b>{label}</b>
+                  <small>{sub}</small>
+                </span>
+                <I size={21} />
+              </label>
+            ))}
+          </div>
+          {f.paymentMethod === 'Online' && !data.paymentDemo && (
+            <Field label="Email for payment receipt">
+              <input
+                type="email"
+                required
+                maxLength={120}
+                name="email"
+                autoComplete="email"
+                value={f.email}
+                onChange={change}
+              />
+            </Field>
+          )}
+          <div className="checkout-voucher">
+            <h3>
+              <TicketPercent size={18} /> Customer coupon
+            </h3>
+            <p className="muted-mini">
+              Have a private code? Use the mobile number it was issued to.
             </p>
-          ))}
-        </details>
-        <Totals subtotal={subtotal} delivery={fee} total={subtotal + fee} />
+            <div className="voucher-input">
+              <Field label="Coupon code (optional)">
+                <input
+                  value={code}
+                  maxLength={40}
+                  placeholder="FP-…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    setPreview(null);
+                    setCouponError('');
+                  }}
+                />
+              </Field>
+              {applied ? (
+                <button
+                  type="button"
+                  className="button light small"
+                  disabled={busy}
+                  onClick={() => {
+                    setCode('');
+                    setPreview(null);
+                    setCouponError('');
+                  }}
+                >
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="button light small"
+                  onClick={apply}
+                  disabled={busy || checking || !code.trim()}
+                >
+                  {checking ? 'Checking…' : 'Apply coupon'}
+                </button>
+              )}
+            </div>
+            <ErrorNote message={couponError} />
+            <small aria-live="polite">
+              {applied
+                ? `Coupon applied · You save ${money(applied.discount)}`
+                : code.trim() && !checking
+                  ? 'Apply the code or clear it to continue.'
+                  : ''}
+            </small>
+          </div>
+          <details className="summary-fold">
+            <summary>Order summary · {lines.reduce((n, l) => n + l.q, 0)} items</summary>
+            {lines.map(({ p, q }) => (
+              <p key={p.id}>
+                <span>
+                  {q} × {p.name}
+                </span>
+                <b>{money(q * p.price)}</b>
+              </p>
+            ))}
+          </details>
+          <Totals
+            subtotal={applied?.subtotal ?? subtotal}
+            delivery={applied?.delivery ?? fee}
+            discount={applied?.discount}
+            total={total}
+          />
+        </fieldset>
         <ErrorNote message={error} />
         <button
           className="button dark block"
-          disabled={busy || !lines.length || data.settings.maintenance}
+          disabled={
+            busy ||
+            checking ||
+            (!retryOrder &&
+              ((!!code.trim() && !applied) || !lines.length || data.settings.maintenance))
+          }
         >
-          {busy ? 'Placing your order…' : `Place order · ${money(subtotal + fee)}`}
+          {busy
+            ? 'Placing your order…'
+            : retryOrder
+              ? 'Retry saved checkout'
+              : `Place order · ${money(total)}`}
           <ArrowRight size={16} />
         </button>
       </form>
@@ -438,10 +552,8 @@ export function ReceiptView({ order: o, full = true }) {
         </span>
         <span>
           <Wallet size={14} />
-          {o.paymentMethod === 'COD'
-            ? 'Cash on delivery'
-            : `Online${o.paymentMode === 'demo' ? ' · demo' : ''}`}{' '}
-          · {o.paymentStatus}
+          {o.paymentMethod === 'COD' ? 'Cash on delivery' : `Online · ${o.paymentMode}`} ·{' '}
+          {o.paymentStatus}
         </span>
       </div>
       {!['Cancelled', 'Awaiting payment'].includes(o.status) && (
@@ -462,7 +574,11 @@ export function ReceiptView({ order: o, full = true }) {
           <Truck size={16} />
           <span>
             {o.shipment.provider.toUpperCase()} ·{' '}
-            {o.shipment.modeName === 'demo' ? 'Demo booking' : 'Shipment'}
+            {o.shipment.modeName === 'demo'
+              ? 'Demo booking'
+              : o.shipment.modeName === 'sandbox'
+                ? 'Sandbox booking'
+                : 'Shipment'}
             <br />
             {o.shipment.referenceNo || o.shipment.status}
           </span>
@@ -484,7 +600,12 @@ export function ReceiptView({ order: o, full = true }) {
               </div>
             ))}
           </div>
-          <Totals subtotal={o.subtotal} delivery={o.delivery} total={o.total} />
+          <Totals
+            subtotal={o.subtotal}
+            delivery={o.delivery}
+            discount={o.discount}
+            total={o.total}
+          />
           <div className="address-box">
             <MapPin size={17} />
             <div>
@@ -525,7 +646,13 @@ export function Payment({ o, token, onClose, done }) {
   }
   return (
     <Modal
-      title={o.paymentMode === 'demo' ? 'Demo payment' : 'Secure payment'}
+      title={
+        o.paymentMode === 'demo'
+          ? 'Demo payment'
+          : o.paymentMode === 'sandbox'
+            ? 'Sandbox payment'
+            : 'Secure payment'
+      }
       kicker="SSLCOMMERZ CHECKOUT"
       onClose={busy ? undefined : onClose}
     >

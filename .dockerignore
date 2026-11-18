@@ -15,3 +15,8 @@ playwright-report
 **/.env
 **/.env.*
 !.env.example
+.idea
+.run
+.vscode
+*.iml
+*.fpop

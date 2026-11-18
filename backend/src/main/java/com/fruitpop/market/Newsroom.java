@@ -24,7 +24,7 @@ class Newsroom {
     final StaffAccess auth;
     final TransactionTemplate tx;
     final ObjectMapper json;
-    final String key, from, url;
+    final String key, from, url, testRecipient;
     final boolean live;
     final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
 
@@ -36,6 +36,7 @@ class Newsroom {
         @Value("${NEWSLETTER_API_KEY:}") String key,
         @Value("${NEWSLETTER_FROM:}") String from,
         @Value("${app.public-url}") String url,
+        @Value("${NEWSLETTER_TEST_RECIPIENT:}") String testRecipient,
         @Value("${ENABLE_LIVE_MAIL:false}") boolean enable
     ) {
         db = d;
@@ -44,8 +45,17 @@ class Newsroom {
         json = j;
         this.key = key;
         this.from = from;
+        this.testRecipient = testRecipient.strip();
         this.url = url.replaceFirst("/+$", "");
         live = enable && !a.demo && !key.isBlank() && !from.isBlank() && url.startsWith("https://");
+    }
+
+    boolean permitted(String email) {
+        return testRecipient.isEmpty() || testRecipient.equalsIgnoreCase(email);
+    }
+
+    boolean accepted(int status, String body) throws java.io.IOException {
+        return status / 100 == 2 && !json.readTree(body).path("id").asText("").isBlank();
     }
 
     @PostMapping("/newsletter/subscribe")
@@ -57,6 +67,7 @@ class Newsroom {
         String email = email(b),
             id = id(),
             confirm = StaffAccess.token();
+        require(permitted(email), "Newsletter signup is not available for this address.");
         var es = db.rows("SELECT * FROM subscribers WHERE email=? FOR UPDATE", email);
         var out = new HashMap<String, Object>();
         out.put("message", "Check your inbox to confirm your subscription.");
@@ -246,10 +257,11 @@ class Newsroom {
                 var u = db.one("SELECT * FROM subscribers WHERE id=?", job.get("subscriberId"));
                 boolean confirm = purpose.startsWith("confirm:");
                 if (
-                    confirm
+                    permitted(val(u, "email")) &&
+                    (confirm
                         ? "Pending".equals(u.get("stateName")) &&
-                              purpose.equals("confirm:" + u.get("confirmKey"))
-                        : "Active".equals(u.get("stateName"))
+                          purpose.equals("confirm:" + u.get("confirmKey"))
+                        : "Active".equals(u.get("stateName")))
                 ) {
                     if (auth.demo) result = "Simulated";
                     else {
@@ -289,10 +301,8 @@ class Newsroom {
                                 )
                             )
                             .build();
-                        result =
-                            http.send(req, HttpResponse.BodyHandlers.discarding()).statusCode() / 100 == 2
-                                ? "Accepted"
-                                : "Failed";
+                        var response = http.send(req, HttpResponse.BodyHandlers.ofString());
+                        result = accepted(response.statusCode(), response.body()) ? "Accepted" : "Failed";
                     }
                 }
             } catch (Exception e) {

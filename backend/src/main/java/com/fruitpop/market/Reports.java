@@ -36,8 +36,8 @@ class Reports {
         add(
             "orders",
             "Sales orders",
-            "id customerName status subtotal delivery total createdAt",
-            "SELECT id,customer_name,status,subtotal,delivery,total,created_at FROM market_orders",
+            "id customerName status subtotal discount delivery total createdAt",
+            "SELECT id,customer_name,status,subtotal,subtotal+delivery-total AS discount,delivery,total,created_at FROM market_orders",
             "created_at",
             "created_at,id"
         );
@@ -120,8 +120,8 @@ class Reports {
             add(
                 k.toLowerCase(Locale.ROOT),
                 k + " register",
-                "id customer issueDay stateName subtotal delivery total",
-                "SELECT id,customer,issue_day,state_name,subtotal,delivery,total FROM trade_docs WHERE kind='" +
+                "id customer issueDay stateName subtotal discount delivery total",
+                "SELECT id,customer,issue_day,state_name,subtotal,subtotal+delivery-total AS discount,delivery,total FROM trade_docs WHERE kind='" +
                     k +
                     "'",
                 "issue_day",
