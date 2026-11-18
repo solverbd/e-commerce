@@ -4,7 +4,11 @@ test('market browsing, filters, sort, search, favorites and vendor storefronts',
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Fresh picks. Happy bites.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Good fruit, better days.' })).toBeVisible();
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: width < 700 ? 844 : 940 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   await page.getByRole('button', { name: 'More fresh finds' }).click();
   await expect(page.locator('.product-card')).toHaveCount(10);
   await page.getByRole('button', { name: 'Berries', exact: true }).click();

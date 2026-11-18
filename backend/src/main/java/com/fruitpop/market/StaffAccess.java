@@ -82,16 +82,52 @@ class StaffAccess {
         return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
 
-    Staff get(HttpServletRequest r) {
+    Staff session(HttpServletRequest r) {
         var s = sessions.get(key(r));
         if (s == null || s.expires < System.currentTimeMillis()) throw new ResponseStatusException(
             UNAUTHORIZED,
             "Sign in to your workspace."
         );
+        return s;
+    }
+
+    Staff get(HttpServletRequest r) {
+        var s = session(r);
+        if (s.vendor.startsWith("rep:")) throw new ResponseStatusException(
+            FORBIDDEN,
+            "Support desk access only."
+        );
         if (
             !s.admin() && db.count("SELECT COUNT(*) FROM shops WHERE id=? AND active=true", s.vendor) == 0
         ) throw new ResponseStatusException(FORBIDDEN, "This shop is paused.");
         return s;
+    }
+
+    String desk(HttpServletRequest r) {
+        var s = session(r);
+        if (s.admin()) return "Manager";
+        if (
+            s.vendor.startsWith("rep:") &&
+            db.count(
+                "SELECT COUNT(*) FROM employees WHERE id=? AND active=true AND support_agent=true",
+                s.vendor.substring(4)
+            ) == 1
+        ) return s.vendor.substring(4);
+        throw new ResponseStatusException(FORBIDDEN, "Representative access required.");
+    }
+
+    Map<String, Object> repLogin(Map<String, Object> b, HttpServletRequest r) {
+        limit(r, "deskLogin", 12);
+        var es = db.rows(
+            "SELECT id,name,password_hash FROM employees WHERE email=? AND active=true AND support_agent=true",
+            Studio.email(b)
+        );
+        if (
+            es.isEmpty() || !verify(field(b, "password", 1, 180), val(es.get(0), "passwordHash"))
+        ) throw new ResponseStatusException(UNAUTHORIZED, "Incorrect desk credentials.");
+        String t = token();
+        sessions.put(t, new Staff("rep:" + es.get(0).get("id"), System.currentTimeMillis() + 28800000));
+        return Map.of("token", t, "name", es.get(0).get("name"));
     }
 
     String key(HttpServletRequest r) {

@@ -17,6 +17,9 @@ services:
     # Only the application port is published, not MySQL.
   market:
     build: .
+    image: ${MARKET_IMAGE:-fruitpop-market:local}
+    volumes:
+      - market-backups:/app/backups
     restart: unless-stopped
     depends_on:
       db:
@@ -28,6 +31,14 @@ services:
       DB_USER: fruitpop
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      BACKUP_DIR: /app/backups
+      BACKUP_KEY: ${BACKUP_KEY:-}
+      NEWSLETTER_API_KEY: ${NEWSLETTER_API_KEY:-}
+      NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
+      ENABLE_LIVE_MAIL: ${ENABLE_LIVE_MAIL:-false}
+      AI_CHAT_URL: ${AI_CHAT_URL:-}
+      AI_CHAT_KEY: ${AI_CHAT_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-}
       PUBLIC_URL: ${PUBLIC_URL:-}
       ENABLE_LIVE_INTEGRATIONS: ${ENABLE_LIVE_INTEGRATIONS:-false}
       SSLCOMMERZ_STORE_ID: ${SSLCOMMERZ_STORE_ID:-}
@@ -48,3 +59,4 @@ services:
       ANALYTICS_SECRET: ${ANALYTICS_SECRET:-}
 volumes:
   market-data:
+  market-backups:

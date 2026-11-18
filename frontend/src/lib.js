@@ -70,3 +70,17 @@ export const uid = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
+export const massUnits = { kg: 1000, g: 1, '500 g': 500, '250 g': 250, মণ: 40000 };
+export const units = ['kg', 'piece', 'set', 'dozen', 'g', 'মণ', '250 g', '500 g'];
+export const delivery = (cfg, net, grams) =>
+  !net || net >= cfg.freeShipping
+    ? 0
+    : Number(cfg.deliveryFee) +
+      Math.ceil(Math.max(0, grams - cfg.baseGrams) / cfg.stepGrams) * cfg.stepFee;
+export const todayBD = () =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Dhaka',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());

@@ -1,16 +1,29 @@
-# FruitPop Market 🍒
+# FruitPop Market
 
-বাংলাদেশের ফলের জন্য **React + Java Spring Boot + MySQL** মাল্টি-ভেন্ডর ই-কমার্স অ্যাপ। ৪টি নমুনা দোকান, ১০ ধরনের ফল, স্থানীয় ছবি, টাকায় দাম এবং ঢাকা শহরের ডেলিভারি এলাকা দিয়ে শুরু হয়। একই অ্যাপ স্টোরফ্রন্ট এবং ম্যানেজমেন্ট ওয়ার্কস্পেস পরিবেশন করে।
+বাংলাদেশের ফলের জন্য **React + Java Spring Boot + MySQL** সিঙ্গেল ও মাল্টি-ভেন্ডর ই-কমার্স অ্যাপ। ৪টি নমুনা দোকান, ১০ ধরনের ফল, স্থানীয় ছবি, টাকায় দাম এবং ঢাকা শহরের ডেলিভারি এলাকা দিয়ে শুরু হয়। একই অ্যাপ স্টোরফ্রন্ট এবং ম্যানেজমেন্ট ওয়ার্কস্পেস পরিবেশন করে।
 
 ## ব্যবহার করে দেখুন
 
 - **Shop** — ক্যাটাগরি, সার্চ, দাম অনুযায়ী সাজানো, পণ্যের বিবরণ, পছন্দের তালিকা ও কার্ট। এক অর্ডারেই একাধিক দোকানের পণ্য নেওয়া যায়।
-- **Our vendors** — বিক্রেতার প্রোফাইল ও নিজস্ব ক্যাটালগ।
+- **Our growers** — বিক্রেতার প্রোফাইল ও নিজস্ব ক্যাটালগ।
 - **Checkout → Track order** — ক্যাশ অন ডেলিভারি বা সক্রিয় অনলাইন গেটওয়ে। রসিদের অর্ডার নম্বর ও মোবাইল নম্বর দিয়ে স্ট্যাটাস দেখুন। একই ডিভাইসে সাম্প্রতিক রসিদও থাকে।
-- **Store manager** — উপরের গোলাপি বারে। অর্ডার, গ্রাহকের প্রোফাইল, স্টক, পণ্যের দাম, দোকান, পেমেন্ট ও কুরিয়ার, সাইট সেটিংস এবং সার্ভিস হেলথ এখান থেকে পরিচালনা করুন।
+- **Store manager** — উপরের বারে। অর্ডার, গ্রাহকের প্রোফাইল, স্টক, পণ্যের দাম, দোকান, পেমেন্ট ও কুরিয়ার, সাইট সেটিংস এবং সার্ভিস হেলথ এখান থেকে পরিচালনা করুন।
 - **Vendor portal** — ফুটারে। বিক্রেতা কেবল নিজের পণ্য, দোকান ও অর্ডারের নিজস্ব অংশ দেখতে ও প্যাক করতে পারেন। ম্যানেজার দোকান সম্পাদনার সময় বিক্রেতার পাসওয়ার্ড সেট করেন।
 
 **ডেমোতে বাস্তব টাকা কাটা বা পার্সেল বুক হয় না।** প্রদর্শনীর ওয়ার্কস্পেসে `Enter demo workspace` চাপলেই ঢোকা যায়। নমুনা ঠিকানা/নম্বর ব্যবহার করুন। এই মোডে বাস্তব গ্রাহকের তথ্য রাখবেন না।
+
+## নতুন স্টুডিও কোথায় পাবেন
+
+| প্রয়োজন | মেনু |
+| --- | --- |
+| দোকানের মডেল বদল, থিম/রং, ওজনভিত্তিক চার্জ, ইনভয়েস ডিফল্ট | Store manager → Site settings |
+| হিসাব, জার্নাল, ভেন্ডর পাওনা, কোটেশন ও ইনভয়েস | Business studio → Accounting / Trade documents |
+| কর্মী, হাজিরা, বেতন ও সাপোর্ট প্রতিনিধি | Business studio → Employees / Support inbox |
+| পোস্টার (PNG), নিউজলেটার, রিভিউ, সব রিপোর্টের PDF ও Excel | Business studio → Poster designer / Newsletter / Review moderation / Reports |
+| ম্যানুয়াল ও অটোমেটিক ব্যাকআপ, রিটেনশন, আর্কাইভ | Business studio → Project backups |
+| Featured / Trending / Reviewed, উন্নত ফিল্টার, লাইভ প্রতিনিধির অনুরোধ | Fruit market → The fruit stand / Market help |
+
+একই স্টোরে Single ↔ Multi বদলালে পুরোনো অর্ডার, দোকান বা হিসাব মুছে যায় না। **[স্টুডিও ও ব্যাকআপ গাইড](docs/studio.md)**-এ ওজনের সূত্র, হিসাবের পোস্টিং, কাস্টম টেমপ্লেট, রিস্টোর ও CI/CD কনফিগারেশন দেওয়া আছে। **[SQA রেকর্ড](docs/verification.md)**-এ যাচাই করা কাজ ও সীমাবদ্ধতা আলাদা করা আছে।
 
 ## MySQL দিয়ে চালানো (Docker Compose)
 
@@ -86,7 +99,7 @@ npx playwright install --with-deps chromium
 npm run test:e2e
 ```
 
-Tests cover totals, atomic reservations, last-unit concurrency, retries, cancellation, vendor isolation, demo payment authorization, all three automatic courier adapters, maintenance, search, editing profiles/listings and tracking. Browser tests cover desktop browsing and a mobile multi-vendor purchase through fulfillment. CI runs the API suite on MySQL and the browser journeys on an isolated fixture.
+Tests cover totals, atomic reservations, last-unit concurrency, retries, cancellation, vendor isolation, demo payment authorization, all three automatic courier adapters, maintenance, search, editing profiles/listings and tracking. Browser tests cover desktop browsing and a mobile multi-vendor purchase through fulfillment. CI runs the API suite on both H2 and MySQL, and the storefront and business-studio browser journeys on an isolated fixture. The release workflow publishes only a verified main build.
 
 ## Repository layout
 

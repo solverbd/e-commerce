@@ -13,43 +13,47 @@ import {
   Leaf,
   MapPin,
   Check,
+  Star,
+  ArrowLeft,
+  Sun,
+  Sprout,
 } from 'lucide-react';
 import { categories, money, photo } from './lib';
 import { Spark, Kicker, CategoryIcon, Blank, ProductBadge } from './ui';
 
-const slides = [
+const issues = [
   {
-    top: 'Fresh picks.',
-    bottom: 'Happy bites.',
-    label: 'FARM-TO-DOOR GOODNESS',
-    copy: 'Handpicked fruits from trusted local growers, delivered fresh to your doorstep.',
-    action: 'Shop fruits',
-    image: 'hero',
-    alt: 'A cluster of ripe red strawberries with a freshly sliced half',
-    class: 'berry',
+    image: 'mango-editorial',
+    fruit: 'mango',
+    top: 'Good fruit,',
+    bottom: 'better days.',
+    copy: 'A little sunshine from Bangladesh’s orchards. Shop handpicked seasonal fruit, delivered fresh across Dhaka.',
     category: 'All fruits',
+    label: 'The mango edit',
+    place: 'Rajshahi',
+    alt: 'Golden mangoes and a freshly cut mango cheek on a sunlit yellow background',
   },
   {
-    top: 'Golden days.',
-    bottom: 'Mango season.',
-    label: 'AN ORCHARD FAVORITE',
-    copy: 'Discover sun-ripened tropical favorites, carefully picked by our partner orchards.',
-    action: 'Shop tropical',
-    image: 'mango',
-    alt: 'Ripe whole and cubed golden mangoes',
-    class: 'gold',
-    category: 'Tropical',
+    image: 'strawberries',
+    fruit: 'strawberry',
+    top: 'Field fresh,',
+    bottom: 'berry sweet.',
+    copy: 'From breakfast bowls to afternoon treats, meet the berries bringing a little brightness to your basket.',
+    category: 'Berries',
+    label: 'The berry edit',
+    place: 'Gazipur',
+    alt: 'Fresh red strawberries with green leaves',
   },
   {
-    top: 'Bright peels.',
-    bottom: 'Juicy feels.',
-    label: 'A LITTLE CITRUS JOY',
-    copy: 'Fill your basket with sweet, zesty citrus from the rolling groves of Sylhet.',
-    action: 'Shop citrus',
     image: 'oranges',
-    alt: 'Fresh oranges with a juicy cut half',
-    class: 'orange',
+    fruit: 'orange',
+    top: 'Bright peels,',
+    bottom: 'golden hours.',
+    copy: 'Bring home the grove. Discover the sweet citrus picks from our local growers.',
     category: 'Citrus',
+    label: 'The citrus edit',
+    place: 'Sylhet',
+    alt: 'Fresh whole and sliced oranges',
   },
 ];
 function FreshSeal() {
@@ -71,16 +75,25 @@ function FreshSeal() {
     </div>
   );
 }
-export function Hero({ shop }) {
-  const [index, setIndex] = useState(0),
-    s = slides[index];
+export function Hero({ shop, products }) {
+  const [idx, index] = useState(0);
+  const choices = issues.filter((s) => products.some((p) => p.id === s.fruit));
+  if (!choices.length)
+    return (
+      <section className="market-intro">
+        <Kicker>THE FRESH MARKET</Kicker>
+        <h1>From the fruit stand.</h1>
+        <p>Explore today’s market selection below.</p>
+      </section>
+    );
+  const n = idx % choices.length,
+    s = choices[n];
+  const move = (dir) => index((n + dir + choices.length) % choices.length);
   return (
-    <section className={'hero ' + s.class} aria-label="Seasonal highlights">
-      <div className="hero-rings" />
-      <div className="hero-content">
-        <div className="hero-label">
-          <span className="live-dot" />
-          {s.label}
+    <section className="harvest-cover" aria-label="Seasonal highlights">
+      <div className="cover-copy">
+        <div className="issue-label">
+          <Sun size={14} /> SEASONAL SPOTLIGHT <span /> VOL. {String(n + 1).padStart(2, '0')}
         </div>
         <h1>
           {s.top}
@@ -88,50 +101,52 @@ export function Hero({ shop }) {
           <em>{s.bottom}</em>
         </h1>
         <p>{s.copy}</p>
-        <button className="button dark hero-cta" onClick={() => shop(s.category)}>
-          {s.action}
-          <ArrowRight size={18} />
+        <button className="cover-cta" onClick={() => shop(s.category)}>
+          Shop the harvest <ArrowRight size={17} />
         </button>
+        <svg className="orchard-lines" viewBox="0 0 340 200" fill="none" aria-hidden="true">
+          {Array.from({ length: 8 }, (_, i) => (
+            <path
+              key={i}
+              d={`M ${-60 + i * 8} ${220 + i * 8} C 160 ${155 + i * 5}, 280 ${150 + i * 8}, 325 ${-100 + i * 15}`}
+              stroke="currentColor"
+            />
+          ))}
+        </svg>
       </div>
-      <div className="hero-art" key={s.image}>
-        <img
-          className={s.image === 'hero' ? 'cutout' : 'studio'}
-          src={photo(s.image)}
-          alt={s.alt}
-          fetchPriority="high"
-        />
+      <div className={'cover-image issue-' + s.fruit}>
+        <img src={photo(s.image)} alt={s.alt} fetchPriority="high" />
+        <div className="cover-caption">
+          <span>FIELD NOTES / {String(n + 1).padStart(2, '0')}</span>
+          <b>{s.label}</b>
+        </div>
+        {choices.length > 1 && (
+          <div className="cover-paging">
+            <button onClick={() => move(-1)} aria-label="Previous seasonal highlight">
+              <ArrowLeft size={16} />
+            </button>
+            <i />
+            {String(n + 1).padStart(2, '0')} / {String(choices.length).padStart(2, '0')}
+            <i />
+            <button onClick={() => move(1)} aria-label="Next seasonal highlight">
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
-      <FreshSeal />
-      <Spark className="hero-star s1" />
-      <Spark className="hero-star s2" />
-      <svg className="hero-rays" viewBox="0 0 46 39" fill="none" aria-hidden="true">
-        <path
-          d="M2 21 11 31M18 5l4 17M37 2l-3 15"
-          stroke="currentColor"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-      </svg>
-      <svg className="hero-curl" viewBox="0 0 124 66" aria-hidden="true">
-        <path
-          d="M3 42c18 13 47 19 63 5 17-17 6-36-7-29-12 7-4 32 19 25 16-5 24-17 37-32m-13 3 15-6 1 14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <div className="slide-dots" aria-label="Choose a highlight">
-        {slides.map((x, i) => (
-          <button
-            key={x.class}
-            className={i === index ? 'on' : ''}
-            onClick={() => setIndex(i)}
-            aria-pressed={i === index}
-            aria-label={`Show highlight ${i + 1}: ${x.top} ${x.bottom}`}
-          />
-        ))}
+      <div className="grower-seal" aria-label="Local grower collective">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <defs>
+            <path id="seal-arc" d="M50,50m-35,0a35,35 0 1,1 70,0a35,35 0 1,1 -70,0" />
+          </defs>
+          <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" strokeDasharray="2 3" />
+          <text fontSize="9.5" fontWeight="700" letterSpacing="2.35">
+            <textPath href="#seal-arc" fill="currentColor">
+              GROWER COLLECTIVE • LOCAL •{' '}
+            </textPath>
+          </text>
+        </svg>
+        <Sprout size={34} />
       </div>
     </section>
   );
@@ -157,6 +172,12 @@ export function ProductCard({ p, saved, toggle, details, add, quantity }) {
         <div className="vendor-caption">
           <Store size={13} />
           {p.vendorName}
+          {!!p.reviews && (
+            <span className="star-score">
+              <Star size={11} fill="currentColor" />
+              {Number(p.rating).toFixed(1)}
+            </span>
+          )}
         </div>
         <button className="name-link" onClick={() => details(p)}>
           {p.name}
@@ -174,6 +195,9 @@ export function ProductCard({ p, saved, toggle, details, add, quantity }) {
             <Plus size={17} strokeWidth={2.3} />
           </button>
         </div>
+        {p.stock > 0 && p.stock <= p.warnAt && (
+          <small className="low-stock">Only {p.stock} left</small>
+        )}
         {!p.stock && <small className="out-of-stock">Sold out</small>}
       </div>
     </article>
@@ -199,11 +223,35 @@ export function Catalog({
   clear,
   shopHome,
 }) {
-  const [count, setCount] = useState(8);
+  const [count, setCount] = useState(8),
+    [shelf, setShelf] = useState('All picks'),
+    [advanced, expand] = useState(false);
+  const empty = { min: '', max: '', unit: '', available: false, rating: '' };
+  const [f, setF] = useState(empty);
+  const ch = (k, v) => {
+    setF({ ...f, [k]: v });
+    setCount(8);
+  };
+  const resetAll = () => {
+    clear();
+    setF(empty);
+    setShelf('All picks');
+    setCount(8);
+  };
+  const extra = Object.values(f).filter(Boolean).length;
   const selectedVendor = vendors.find((v) => v.id === vendor);
   let results = products.filter(
     (p) =>
       (!onlySaved || saved.includes(p.id)) &&
+      (shelf === 'All picks' ||
+        (shelf === 'Featured' && p.featured) ||
+        (shelf === 'Trending' && p.trending > 0) ||
+        (shelf === 'Reviewed' && p.reviews > 0)) &&
+      (!f.min || p.price >= Number(f.min)) &&
+      (!f.max || p.price <= Number(f.max)) &&
+      (!f.available || p.stock > 0) &&
+      (!f.unit || p.unit === f.unit) &&
+      (!f.rating || p.rating >= Number(f.rating)) &&
       (category === 'All fruits' || category === p.category) &&
       (!vendor || p.vendorId === vendor) &&
       (!query ||
@@ -211,6 +259,14 @@ export function Catalog({
           .toLowerCase()
           .includes(query.toLowerCase().trim())),
   );
+  if (sort === 'featured')
+    results.sort((a, b) =>
+      shelf === 'Trending'
+        ? b.trending - a.trending
+        : shelf === 'Reviewed'
+          ? b.rating - a.rating || b.reviews - a.reviews
+          : Number(b.featured) - Number(a.featured),
+    );
   if (sort === 'low') results.sort((a, b) => a.price - b.price);
   if (sort === 'high') results.sort((a, b) => b.price - a.price);
   if (sort === 'name') results.sort((a, b) => a.name.localeCompare(b.name));
@@ -224,14 +280,10 @@ export function Catalog({
               ? 'YOUR COLLECTION'
               : selectedVendor
                 ? 'VENDOR STOREFRONT'
-                : 'THE MARKETPLACE'}
+                : 'FRESH FROM THE GROWERS'}
           </Kicker>
           <h2>
-            {onlySaved
-              ? 'Saved fruits'
-              : selectedVendor
-                ? selectedVendor.name
-                : 'Shop fresh fruits'}
+            {onlySaved ? 'Saved fruits' : selectedVendor ? selectedVendor.name : 'The fruit stand'}
             <span className="title-dot">.</span>
           </h2>
         </div>
@@ -242,6 +294,86 @@ export function Catalog({
         </span>
       </div>
       {selectedVendor && <p className="subtext">{selectedVendor.bio}</p>}
+      <div className="collection-bar">
+        <div className="shelves" aria-label="Market collections">
+          {['All picks', 'Featured', 'Trending', 'Reviewed'].map((v) => (
+            <button
+              key={v}
+              className={shelf === v ? 'chosen' : ''}
+              aria-pressed={shelf === v}
+              onClick={() => {
+                setShelf(v);
+                setCount(8);
+              }}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        <div className="filter-actions">
+          <label className="inline-search">
+            <Search size={15} />
+            <input
+              aria-label="Search catalog"
+              value={query}
+              placeholder="Search the market…"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <button className="filter-btn" aria-expanded={advanced} onClick={() => expand(!advanced)}>
+            <SlidersHorizontal size={15} /> Filters{extra ? ' · ' + extra : ''}
+          </button>
+        </div>
+      </div>
+      {advanced && (
+        <div className="advanced-filters form-grid">
+          <label>
+            Grower
+            <select value={vendor} onChange={(e) => setVendor(e.target.value)}>
+              <option value="">All growers</option>
+              {vendors.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Unit
+            <select value={f.unit} onChange={(e) => ch('unit', e.target.value)}>
+              <option value="">All units</option>
+              {[...new Set(products.map((p) => p.unit))].map((u) => (
+                <option key={u}>{u}</option>
+              ))}
+            </select>
+          </label>
+          {['min', 'max'].map((k) => (
+            <label key={k}>
+              {k === 'min' ? 'Minimum' : 'Maximum'} price (৳)
+              <input type="number" min="0" value={f[k]} onChange={(e) => ch(k, e.target.value)} />
+            </label>
+          ))}
+          <label>
+            Rating
+            <select value={f.rating} onChange={(e) => ch('rating', e.target.value)}>
+              <option value="">Any rating</option>
+              <option value="4">4 stars or more</option>
+              <option value="5">5 stars</option>
+            </select>
+          </label>
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              checked={f.available}
+              onChange={(e) => ch('available', e.target.checked)}
+            />{' '}
+            In stock only
+          </label>
+          <button className="text-link" onClick={resetAll}>
+            Clear all
+          </button>
+        </div>
+      )}
       <div className="catalog-tools">
         <div className="chips" aria-label="Fruit categories">
           {categories.map((c) => (
@@ -319,14 +451,16 @@ export function Catalog({
         <Blank
           icon={onlySaved ? Heart : Search}
           title={onlySaved && !saved.length ? 'Save something sweet' : 'No fruits found'}
-          action={onlySaved && !saved.length ? shopHome : clear}
+          action={onlySaved && !saved.length ? shopHome : resetAll}
           label={onlySaved && !saved.length ? 'Explore the market' : 'Clear filters'}
         >
           {onlySaved && !saved.length
             ? 'Tap the heart on a fruit to keep it here for later.'
             : filtered
               ? 'Try another category, vendor or search term.'
-              : 'Our growers are preparing their next harvest. Check back soon.'}
+              : shelf === 'Trending'
+                ? 'Trending picks are based on delivered sales in the last 30 days.'
+                : 'Try another collection or filter to see more fruit.'}
         </Blank>
       )}
     </section>

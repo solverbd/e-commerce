@@ -22,8 +22,11 @@ class MarketIntegrationTest {
     ObjectMapper json;
     final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
+    @org.junit.jupiter.api.io.TempDir
+    static java.nio.file.Path backupDir;
+
     @BeforeAll
-    void start() {
+    void start() throws Exception {
         String url = System.getenv().getOrDefault(
             "MYSQL_TEST_URL",
             "jdbc:h2:mem:test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=UNIT"
@@ -31,6 +34,15 @@ class MarketIntegrationTest {
         if (
             !url.startsWith("jdbc:h2:mem:") && !url.matches("jdbc:mysql://[^/]+/fruitpop_test(?:\\?.*)?")
         ) throw new IllegalArgumentException("Use an isolated fruitpop_test database.");
+        // A Java-only checkout can exercise encryption without Node. When packaged, the real project resource takes precedence.
+        var sample = backupDir.resolve("source.zip");
+        try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(sample))) {
+            z.putNextEntry(new java.util.zip.ZipEntry("backend/src/main/resources/schema.sql"));
+            try (var in = getClass().getResourceAsStream("/schema.sql")) {
+                in.transferTo(z);
+            }
+            z.closeEntry();
+        }
         context = (ServletWebServerApplicationContext) new SpringApplicationBuilder(
             MarketApplication.class
         ).run(
@@ -40,6 +52,9 @@ class MarketIntegrationTest {
             "--spring.datasource.url=" + url,
             "--spring.datasource.username=" + System.getenv().getOrDefault("MYSQL_TEST_USER", "sa"),
             "--spring.datasource.password=" + System.getenv().getOrDefault("MYSQL_TEST_PASSWORD", ""),
+            "--app.backup-source=" + sample,
+            "--BACKUP_DIR=" + backupDir,
+            "--BACKUP_KEY=",
             "--spring.main.banner-mode=off",
             "--logging.level.root=WARN"
         );
@@ -51,19 +66,13 @@ class MarketIntegrationTest {
     @BeforeEach
     void reset() throws Exception {
         // Never run against a production database. Test fixtures live only in the isolated database above.
-        for (String t : List.of(
-            "shipments",
-            "integration_events",
-            "order_lines",
-            "market_orders",
-            "customers",
-            "fruits",
-            "shops",
-            "integrations",
-            "site_settings",
-            "market_visits"
-        ))
-            db.write("DELETE FROM " + t);
+        if ("MySQL".equals(db.engine())) assertEquals(
+            "fruitpop_test",
+            db.one("SELECT DATABASE() AS db").get("db")
+        );
+        var tables = new ArrayList<>(SnapshotWriter.TABLES);
+        Collections.reverse(tables);
+        for (String t : tables) db.write("DELETE FROM " + t);
         context.getBean(MarketSeed.class).run(null);
         var access = context.getBean(StaffAccess.class);
         access.windows.clear();
@@ -333,5 +342,544 @@ class MarketIntegrationTest {
         assertEquals(1, byPhone.path("customersTotal").asInt());
         assertEquals("Second Buyer", byPhone.at("/customers/0/name").asText());
         assertEquals(0, ok("/staff/workspace?view=orders&page=1", null, admin).path("orders").size());
+    }
+
+    static final String ST = "/staff/studio/";
+
+    Map<String, Object> config() {
+        var c = db.settings();
+        c.putAll(context.getBean(Studio.class).policy());
+        return c;
+    }
+
+    void deliver(String id) throws Exception {
+        ok("/staff/orders/" + id + "/status", Map.of("status", "Confirmed"), admin);
+        ok("/staff/orders/" + id + "/dispatch", Map.of("provider", "steadfast"), admin);
+        ok("/staff/orders/" + id + "/status", Map.of("status", "Delivered"), admin);
+    }
+
+    void net(String account, String expected) {
+        var actual = new java.math.BigDecimal(
+            db
+                .one(
+                    "SELECT COALESCE(SUM(debit-credit),0) AS net FROM gl_lines WHERE account_code=?",
+                    account
+                )
+                .get("net")
+                .toString()
+        );
+        assertEquals(
+            0,
+            actual.compareTo(new java.math.BigDecimal(expected)),
+            account + " balance was " + actual
+        );
+    }
+
+    @Test
+    void modeRoundtripPreservesPastOrdersAndSettlementTerms() throws Exception {
+        var old = order("COD");
+        var c = config();
+        c.put("vendorMode", "Single");
+        c.put("singleShop", "absent");
+        assertEquals(400, call("/staff/settings", c, admin).statusCode());
+        c.put("singleShop", "padma");
+        c.put("commissionPct", 30);
+        c.put("theme", "Citrus");
+        c.put("accent", "#955810");
+        ok("/staff/settings", c, admin);
+        var shop = ok("/store", null, null);
+        assertEquals(1, shop.get("vendors").size());
+        assertEquals(2, shop.get("products").size());
+        assertEquals("Citrus", shop.at("/settings/theme").asText());
+        assertEquals(409, call("/orders", basket("COD", List.of(item("strawberry", 1))), null).statusCode());
+        var paused = db.one("SELECT * FROM shops WHERE id='padma'");
+        paused.put("active", false);
+        assertEquals(400, call("/staff/vendors", paused, admin).statusCode());
+        String oid = old.get("id").asText();
+        deliver(oid);
+        net("4100", "-68");
+        net("2000", "-612");
+        net("4200", "-60");
+        net("1000", "740");
+        assertEquals(
+            2,
+            ok("/orders/track", Map.of("id", oid, "token", old.get("receiptToken").asText()), null)
+                .at("/invoice/lines")
+                .size()
+        );
+        var p = db.one("SELECT * FROM fruits WHERE id='mango'");
+        p.put("unitCost", "80.50");
+        ok("/staff/products", p, admin);
+        var sale = ok("/orders", basket("COD", List.of(item("mango", 2))), null);
+        c.put("vendorMode", "Multi");
+        ok("/staff/settings", c, admin);
+        deliver(sale.get("id").asText());
+        net("5000", "161");
+        net("4000", "-360");
+        net("1200", "-161");
+        assertEquals(4, ok("/store", null, null).get("vendors").size());
+        assertEquals(2, db.count("SELECT COUNT(*) FROM market_orders"));
+    }
+
+    @Test
+    void vendorSettlementCannotOverpayAndRetryIsSafe() throws Exception {
+        var o = order("COD");
+        deliver(o.get("id").asText());
+        var b = new HashMap<String, Object>();
+        b.put("vendorId", "padma");
+        b.put("amount", 325);
+        b.put("requestKey", UUID.randomUUID().toString());
+        assertEquals(400, call(ST + "settle", b, admin).statusCode());
+        b.put("amount", 324);
+        var entry = ok(ST + "settle", b, admin);
+        assertEquals(entry, ok(ST + "settle", b, admin));
+        net("2000", "-288");
+        net("1010", "-324");
+    }
+
+    @Test
+    void allUnitsHaveEnforcedMassAndProgressiveFees() throws Exception {
+        var p = db.one("SELECT * FROM fruits WHERE id='mango'");
+        p.put("weightGrams", 1234);
+        for (String unit : List.of("piece", "set", "dozen", "kg", "g", "মণ")) {
+            p.put("unit", unit);
+            ok("/staff/products", p, admin);
+            assertEquals(
+                Studio.MASS.getOrDefault(unit, 1234).intValue(),
+                db.count("SELECT weight_grams FROM fruits WHERE id='mango'")
+            );
+        }
+        var o = ok("/orders", basket("COD", List.of(item("mango", 1))), null);
+        assertEquals(800, o.get("delivery").asInt());
+        assertEquals(40000, o.at("/items/0/weightGrams").asInt());
+        var cfg = config();
+        assertEquals(60, Studio.fee(cfg, Studio.amount(100), 3000));
+        assertEquals(80, Studio.fee(cfg, Studio.amount(100), 3001));
+        assertEquals(80, Studio.fee(cfg, Studio.amount(100), 4000));
+        assertEquals(100, Studio.fee(cfg, Studio.amount(100), 4001));
+        assertEquals(0, Studio.fee(cfg, Studio.amount(1500), 40000));
+        p.put("unit", "bogus");
+        assertEquals(400, call("/staff/products", p, admin).statusCode());
+        p.put("unit", "set");
+        p.put("warnAt", 100);
+        p.put("stock", 10);
+        ok("/staff/products", p, admin);
+        assertTrue(
+            ok("/staff/reports/alerts", null, admin).get("rows").toString().contains("Himsagar Mango")
+        );
+    }
+
+    @Test
+    void quoteConversionFreezesCommercialTermsAndPostsOnce() throws Exception {
+        var q = new HashMap<String, Object>();
+        q.put("kind", "Quotation");
+        q.put("validUntil", Studio.today().plusDays(1).toString());
+        q.put("customer", "Dhaka Kitchen");
+        q.put("layout", "Classic");
+        q.put("heading", "Fruit supply offer");
+        q.put("accent", "#705253");
+        q.put("footer", "Net seven days");
+        q.put("lines", List.of(Map.of("productId", "mango", "quantity", 4, "price", 1)));
+        var doc = ok(ST + "documents", q, admin);
+        assertEquals(720, doc.path("subtotal").asInt());
+        assertEquals(80, doc.path("delivery").asInt());
+        assertEquals(0, db.count("SELECT COUNT(*) FROM gl_entries"));
+        var order = ok("/orders", basket("COD", List.of(item("mango", 4))), null);
+        assertEquals(order.get("total").asInt(), doc.get("total").asInt());
+        db.write("UPDATE fruits SET price=500,weight_grams=2000 WHERE id='mango'");
+        String endpoint = ST + "documents/" + doc.get("id").asText();
+        var inv = ok(endpoint, Map.of("action", "Convert"), admin);
+        assertEquals(inv.get("id"), ok(endpoint, Map.of("action", "Convert"), admin).get("id"));
+        assertEquals(800, inv.get("total").asInt());
+        assertEquals(1000, inv.at("/lines/0/weightGrams").asInt());
+        assertEquals("Classic", inv.get("layoutName").asText());
+        assertEquals("Net seven days", inv.get("footerNote").asText());
+        net("1100", "800");
+        net("4000", "-720");
+        net("4200", "-80");
+        ok(ST + "documents/" + inv.get("id").asText(), Map.of("action", "Paid"), admin);
+        net("1100", "0");
+        net("1000", "800");
+        assertEquals(
+            400,
+            call(ST + "documents/" + inv.get("id").asText(), Map.of("action", "Void"), admin).statusCode()
+        );
+        q.put("kind", "Invoice");
+        q.put(
+            "lines",
+            List.of(
+                Map.of(
+                    "description",
+                    "Gift box",
+                    "unit",
+                    "set",
+                    "weightGrams",
+                    225,
+                    "quantity",
+                    2,
+                    "price",
+                    "199.95"
+                )
+            )
+        );
+        var custom = ok(ST + "documents", q, admin);
+        assertEquals(459.90, custom.path("total").asDouble(), .001);
+        ok(ST + "documents/" + custom.get("id").asText(), Map.of("action", "Void"), admin);
+        net("1100", "0");
+    }
+
+    @Test
+    void customStationerySurvivesTemplateEditsAndIsUsedForShopInvoices() throws Exception {
+        var tmpl = new HashMap<String, Object>();
+        tmpl.put("title", "Wholesale compact");
+        tmpl.put("layoutName", "Minimal");
+        tmpl.put("accent", "#123456");
+        tmpl.put("heading", "Wholesale invoice");
+        tmpl.put("footerNote", "Supply desk");
+        tmpl.put("showAddress", false);
+        tmpl.put("showWeights", false);
+        tmpl.put("priceFirst", true);
+        String id = ok(ST + "templates", tmpl, admin)
+            .get("id")
+            .asText();
+        var cfg = config();
+        cfg.put("defaultTemplateId", id);
+        ok("/staff/settings", cfg, admin);
+        var o = order("COD");
+        deliver(o.get("id").asText());
+        var inv = ok(
+            "/orders/track",
+            Map.of("id", o.get("id").asText(), "token", o.get("receiptToken").asText()),
+            null
+        ).get("invoice");
+        assertEquals("Wholesale invoice", inv.get("heading").asText());
+        assertTrue(inv.at("/appearance/priceFirst").asBoolean());
+        assertFalse(inv.at("/appearance/showWeights").asBoolean());
+        tmpl.put("id", id);
+        tmpl.put("title", "New design");
+        tmpl.put("accent", "#339933");
+        ok(ST + "templates", tmpl, admin);
+        var old = ok(ST + "documents/" + inv.get("id").asText(), null, admin);
+        assertEquals("#123456", old.get("accent").asText());
+        assertEquals("Wholesale compact", old.at("/appearance/templateLabel").asText());
+        var q = ok(
+            ST + "documents",
+            Map.of(
+                "templateId",
+                id,
+                "kind",
+                "Quotation",
+                "validUntil",
+                Studio.today().toString(),
+                "customer",
+                "Wholesale Buyer",
+                "lines",
+                List.of(item("mango", 1))
+            ),
+            admin
+        );
+        var converted = ok(ST + "documents/" + q.get("id").asText(), Map.of("action", "Convert"), admin);
+        assertEquals("New design", converted.at("/appearance/templateLabel").asText());
+        assertEquals("#339933", converted.get("accent").asText());
+    }
+
+    @Test
+    void upgradeAddsRulesWithoutReseedingExistingShopData() throws Exception {
+        var o = order("COD");
+        String oid = o.get("id").asText();
+        db.write("UPDATE fruits SET name='Orchard original' WHERE id='mango'");
+        db.write("UPDATE site_settings SET name='Original store' WHERE id=1");
+        var tables = new ArrayList<>(SnapshotWriter.TABLES.subList(10, SnapshotWriter.TABLES.size()));
+        Collections.reverse(tables);
+        for (String t : tables) db.write("DELETE FROM " + t);
+        context.getBean(MarketSeed.class).run(null);
+        context.getBean(MarketSeed.class).run(null);
+        assertEquals(10, db.count("SELECT COUNT(*) FROM fruits"));
+        assertEquals(10, db.count("SELECT COUNT(*) FROM fruit_rules"));
+        assertEquals(14, db.count("SELECT COUNT(*) FROM gl_accounts"));
+        assertEquals("Original store", db.settings().get("name"));
+        assertEquals("Orchard original", ok("/store", null, null).at("/products/0/name").asText());
+        assertEquals(
+            "Himsagar Mango",
+            db.one("SELECT name FROM order_lines WHERE order_id=? AND product_id='mango'", oid).get("name")
+        );
+        deliver(oid);
+        net("2000", "-680");
+        net("4100", "0");
+    }
+
+    @Test
+    void manualBooksBalanceReverseAndPeriodLock() throws Exception {
+        var b = new HashMap<String, Object>();
+        b.put("date", Studio.today().toString());
+        b.put("memo", "Opening cash");
+        b.put("requestKey", UUID.randomUUID().toString());
+        b.put(
+            "lines",
+            List.of(Map.of("account", "1000", "debit", 50), Map.of("account", "3000", "credit", 51))
+        );
+        assertEquals(400, call(ST + "journal", b, admin).statusCode());
+        assertEquals(0, db.count("SELECT COUNT(*) FROM gl_entries"));
+        b.put(
+            "lines",
+            List.of(Map.of("account", "1000", "debit", 50), Map.of("account", "3000", "credit", 50))
+        );
+        var e = ok(ST + "journal", b, admin);
+        assertEquals(e, ok(ST + "journal", b, admin));
+        net("1000", "50");
+        ok(ST + "journal/" + e.get("id").asText() + "/reverse", Map.of(), admin);
+        net("1000", "0");
+        ok(ST + "close-period", Map.of("through", Studio.today().minusDays(1).toString()), admin);
+        b.put("requestKey", UUID.randomUUID().toString());
+        b.put("date", Studio.today().minusDays(1).toString());
+        assertEquals(400, call(ST + "journal", b, admin).statusCode());
+        assertEquals(
+            14,
+            ok(ST + "books", null, admin)
+                .get("accounts")
+                .size()
+        );
+        assertEquals(0, db.count("SELECT SUM(debit-credit) FROM gl_lines"));
+    }
+
+    @Test
+    void prepaidAccountsForAdvancesBeforeRevenue() throws Exception {
+        for (boolean cancel : List.of(true, false)) {
+            var o = order("Online");
+            String id = o.path("id").asText();
+            ok("/payments/" + id + "/demo-confirm", Map.of("token", o.get("receiptToken").asText()), null);
+            net("2100", "-740");
+            net("4100", "0");
+            if (cancel) {
+                ok("/staff/orders/" + id + "/status", Map.of("status", "Cancelled"), admin);
+                net("1010", "0");
+            } else {
+                deliver(id);
+                net("4100", "-68");
+                net("1010", "740");
+            }
+            net("2100", "0");
+        }
+    }
+
+    Map<String, Object> employee() {
+        var e = new HashMap<String, Object>();
+        e.put("name", "Support Teammate");
+        e.put("email", "agent@example.test");
+        e.put("designation", "Representative");
+        e.put("department", "Market care");
+        e.put("joinedOn", Studio.today().minusDays(60).toString());
+        e.put("salary", "20000.50");
+        e.put("active", true);
+        e.put("supportAgent", true);
+        e.put("password", "fixture-only-private-pass");
+        return e;
+    }
+
+    @Test
+    void employeeAttendancePayrollAndScopedDeskHandoff() throws Exception {
+        var e = employee();
+        String eid = ok(ST + "team", e, admin)
+            .get("id")
+            .asText();
+        e.put("id", eid);
+        ok(
+            ST + "attendance",
+            Map.of("employeeId", eid, "day", Studio.today().toString(), "presence", "Present"),
+            admin
+        );
+        var payroll = Map.of("employeeId", eid, "month", java.time.YearMonth.from(Studio.today()).toString());
+        ok(ST + "payroll", payroll, admin);
+        assertEquals(400, call(ST + "payroll", payroll, admin).statusCode());
+        net("5100", "20000.50");
+        net("1010", "-20000.50");
+        assertFalse(
+            ok(ST + "team", null, admin)
+                .toString()
+                .contains("password")
+        );
+        var rep = ok("/desk/login", e, null).get("token").asText();
+        assertEquals(403, call("/staff/workspace", null, rep).statusCode());
+        assertEquals(403, call(ST + "team", null, rep).statusCode());
+        var t = ok("/support", Map.of(), null);
+        String id = t.path("id").asText(),
+            key = t.path("token").asText(),
+            path = "/support/" + id;
+        assertEquals(404, call(path, null, "wrong").statusCode());
+        assertFalse(t.path("aiReady").asBoolean());
+        assertTrue(
+            ok(path, Map.of("text", "how much is shipping", "useAi", true), key)
+                .path("messages")
+                .toString()
+                .contains("3000")
+        );
+        ok(path, Map.of("handoff", true), key);
+        assertEquals(1, ok("/desk", null, rep).size());
+        ok("/desk/" + id, Map.of("text", "Hello from the desk"), rep);
+        assertTrue(ok(path, null, key).toString().contains("Hello from the desk"));
+        assertEquals("Assigned", ok(path, Map.of("text", "Thank you"), key).get("stateName").asText());
+        ok("/desk/" + id, Map.of("close", true), rep);
+        assertEquals(400, call(path, Map.of("text", "closed"), key).statusCode());
+        e.put("active", false);
+        ok(ST + "team", e, admin);
+        assertEquals(401, call("/desk", null, rep).statusCode());
+    }
+
+    @Test
+    void onlyDeliveredPurchasersReviewAndModerationControlsScores() throws Exception {
+        var o = order("COD");
+        String id = o.path("id").asText();
+        var b = new HashMap<String, Object>();
+        b.put("orderId", id);
+        b.put("token", o.get("receiptToken").asText());
+        b.put("stars", 3);
+        b.put("comment", "Good texture");
+        b.put("author", "Test buyer");
+        String path = "/fruits/mango/reviews";
+        assertEquals(404, call(path, b, null).statusCode());
+        deliver(id);
+        ok(path, b, null);
+        assertEquals(400, call(path, b, null).statusCode());
+        assertEquals(1, ok(path, null, null).size());
+        String review = Data.val(db.one("SELECT id FROM fruit_reviews WHERE order_id=?", id), "id");
+        ok(ST + "reviews/" + review, Map.of("state", "Published"), admin);
+        assertEquals(2, ok(path, null, null).size());
+        assertEquals(4, ok("/store", null, null).at("/products/0/rating").asInt());
+        assertEquals(2, ok("/store", null, null).at("/products/0/trending").asInt());
+        ok(ST + "reviews/" + review, Map.of("state", "Hidden"), admin);
+        assertEquals(1, ok(path, null, null).size());
+    }
+
+    @Test
+    void consentCampaignQueueAndUnsubscribe() throws Exception {
+        assertEquals(
+            400,
+            call("/newsletter/subscribe", Map.of("email", "reader@example.test"), null).statusCode()
+        );
+        var b = Map.of("email", "reader@example.test", "consent", true);
+        var pending = ok("/newsletter/subscribe", b, null);
+        var token = pending.get("previewConfirm").asText();
+        assertEquals(token, ok("/newsletter/subscribe", b, null).get("previewConfirm").asText());
+        assertEquals(1, db.count("SELECT COUNT(*) FROM mail_outbox"));
+        ok("/newsletter/confirm", Map.of("token", token), null);
+        var campaign = Map.of(
+            "subject",
+            "Grower notes",
+            "body",
+            "Today in the orchards",
+            "state",
+            "Scheduled"
+        );
+        String id = ok(ST + "news", campaign, admin)
+            .get("id")
+            .asText();
+        var news = context.getBean(Newsroom.class);
+        news.deliver();
+        news.deliver();
+        assertEquals(
+            1,
+            db.count("SELECT COUNT(*) FROM mail_outbox WHERE purpose=? AND state_name='Simulated'", id)
+        );
+        var stop = db.one("SELECT stop_key FROM subscribers").get("stopKey");
+        ok("/newsletter/unsubscribe", Map.of("token", stop), null);
+        assertEquals(400, call("/newsletter/confirm", Map.of("token", token), null).statusCode());
+        String next = ok(ST + "news", campaign, admin)
+            .get("id")
+            .asText();
+        news.deliver();
+        assertEquals(0, db.count("SELECT COUNT(*) FROM mail_outbox WHERE purpose=?", next));
+        assertFalse(
+            ok(ST + "news", null, admin)
+                .toString()
+                .contains(token)
+        );
+    }
+
+    @Test
+    void allReportsUseSafeProjectionsAndVendorScope() throws Exception {
+        order("COD");
+        String vendor = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        var list = ok("/staff/reports", null, admin);
+        assertEquals(Reports.specs.size(), list.size());
+        for (var s : list) {
+            String report = "/staff/reports/" + s.path("id").asText();
+            var r = ok(report, null, admin);
+            assertTrue(r.path("rows").isArray());
+            assertFalse(
+                r.toString().matches("(?s).*(receiptToken|passwordHash|requestKey|stopKey|confirmKey).*")
+            );
+        }
+        assertEquals(2, ok("/staff/reports/inventory", null, vendor).path("rows").size());
+        assertEquals(4, ok("/staff/reports", null, vendor).size());
+        for (String path : List.of(
+            "/staff/reports/payroll",
+            ST + "books",
+            ST + "team",
+            ST + "documents",
+            ST + "news",
+            ST + "backups",
+            "/desk"
+        ))
+            assertEquals(403, call(path, null, vendor).statusCode(), path);
+        assertEquals(
+            400,
+            call("/staff/reports/orders?from=2024-12-31&to=2024-01-01", null, admin).statusCode()
+        );
+    }
+
+    @Test
+    void encryptedSnapshotsVerifyAndRetentionNeverDeletesTheNewest() throws Exception {
+        ok(ST + "backups/plan", Map.of("backupAuto", true, "backupHours", 24, "backupKeep", 1), admin);
+        context.getBean(Backups.class).schedule();
+        context.getBean(Backups.class).schedule();
+        assertEquals(
+            1,
+            db.count("SELECT COUNT(*) FROM backup_runs WHERE trigger_kind='Automatic' AND state_name='Ready'")
+        );
+        var o = order("COD");
+        String id = ok(ST + "backups", Map.of(), admin)
+            .get("id")
+            .asText();
+        assertEquals(1, db.count("SELECT COUNT(*) FROM backup_runs WHERE state_name='Ready'"));
+        assertEquals(1, db.count("SELECT COUNT(*) FROM backup_runs WHERE state_name='Expired'"));
+        String path = ST + "backups/" + id;
+        assertEquals(401, call(path, null, null).statusCode());
+        var req = HttpRequest.newBuilder(URI.create(base + path))
+            .header("Authorization", "Bearer " + admin)
+            .GET()
+            .build();
+        var resp = client.send(req, HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200, resp.statusCode());
+        var bytes = resp.body();
+        String sha = HexFormat.of().formatHex(
+            java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        );
+        assertEquals(sha, db.one("SELECT sha256 FROM backup_runs WHERE id=?", id).get("sha256"));
+        var key = Base64.getDecoder().decode(
+            java.nio.file.Files.readString(backupDir.resolve("demo.key")).strip()
+        );
+        var cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(
+            javax.crypto.Cipher.DECRYPT_MODE,
+            new javax.crypto.spec.SecretKeySpec(key, "AES"),
+            new javax.crypto.spec.GCMParameterSpec(128, bytes, 6, 12)
+        );
+        var entries = new HashMap<String, byte[]>();
+        try (
+            var z = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(cipher.doFinal(bytes, 18, bytes.length - 18))
+            )
+        ) {
+            for (var e = z.getNextEntry(); e != null; e = z.getNextEntry()) entries.put(
+                e.getName(),
+                z.readAllBytes()
+            );
+        }
+        assertEquals(
+            SnapshotWriter.TABLES.size(),
+            json.readTree(entries.get("manifest.json")).get("tables").size()
+        );
+        assertTrue(entries.containsKey("project.zip"));
+        assertEquals(o.get("id"), json.readTree(entries.get("tables/market_orders.json")).get(0).get("id"));
     }
 }

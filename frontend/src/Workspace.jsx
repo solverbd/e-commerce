@@ -31,9 +31,14 @@ import {
   Eye,
   SlidersHorizontal,
   Power,
+  BriefcaseBusiness,
+  TriangleAlert,
 } from 'lucide-react';
 import { api, read, save, money, date, photo, pictures, categories } from './lib';
 import { Kicker, Modal, Field, Blank, Status, ErrorNote } from './ui';
+import Business from './Business';
+import { units, massUnits } from './lib';
+import { layouts } from './Trade';
 import './workspace.css';
 const menus = [
   ['overview', 'Overview', LayoutDashboard],
@@ -41,6 +46,7 @@ const menus = [
   ['customers', 'Customers', Users],
   ['inventory', 'Inventory', Boxes],
   ['vendors', 'Vendor shops', Store],
+  ['business', 'Business studio', BriefcaseBusiness],
   ['integrations', 'Integrations', Plug],
   ['settings', 'Site settings', Settings2],
   ['health', 'Store health', Activity],
@@ -55,6 +61,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [tab, setTab] = useState('overview'),
+    [studioStart, studioTab] = useState('books'),
     [dialog, setDialog] = useState(null),
     [term, setTerm] = useState(''),
     [filter, setFilter] = useState('All');
@@ -151,7 +158,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     );
   const admin = ws.role === 'Manager',
     menu = menus.filter(
-      ([i]) => admin || ['overview', 'orders', 'inventory', 'vendors'].includes(i),
+      ([i]) => admin || ['overview', 'orders', 'inventory', 'vendors', 'business'].includes(i),
     ),
     shop = ws.vendors.find((v) => v.id === ws.vendorId);
   const activeOrder = ws.orders.find((o) => o.id === dialog?.id);
@@ -267,7 +274,11 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           {menu.map(([id, label, I]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => choose(id)}>
               <I size={16} />
-              {!admin && id === 'vendors' ? 'My shop' : label}
+              {!admin && id === 'business'
+                ? 'Poster designer'
+                : !admin && id === 'vendors'
+                  ? 'My shop'
+                  : label}
             </button>
           ))}
         </div>
@@ -284,6 +295,15 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       </aside>
       <section className="workspace-main">
         <ErrorNote message={!dialog && error} />
+        {tab === 'business' && (
+          <Business
+            ws={ws}
+            token={auth.token}
+            refresh={() => Promise.all([refreshStore(), load()])}
+            notify={notify}
+            initial={admin ? studioStart : 'poster'}
+          />
+        )}
         {tab === 'overview' && (
           <>
             {head(
@@ -333,14 +353,18 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
             </div>
             <div className="work-panel">
               <div className="work-panel-head">
-                <h2>Stock watch</h2>
+                <h2>Stock warnings</h2>
                 <button className="text-link" onClick={() => choose('inventory')}>
                   Manage inventory
                   <ArrowRight size={14} />
                 </button>
               </div>
               <div className="stock-watch">
+                {!ws.products.some((p) => p.stock <= p.warnAt) && (
+                  <p className="empty-row">All stock levels are above their warning thresholds.</p>
+                )}
                 {[...ws.products]
+                  .filter((p) => p.stock <= p.warnAt)
                   .sort((a, b) => a.stock - b.stock)
                   .slice(0, 4)
                   .map((p) => (
@@ -350,7 +374,9 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                       </span>
                       <span>
                         <b>{p.name}</b>
-                        <small>{p.stock} units available</small>
+                        <small>
+                          {p.stock} left · Warning at {p.warnAt}
+                        </small>
                       </span>
                       <Pencil size={14} />
                     </button>
@@ -468,7 +494,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                           (filter === 'All' ||
                             (filter === 'Listed' && p.listed) ||
                             (filter === 'Hidden' && !p.listed) ||
-                            (filter === 'Low stock' && p.stock < 20)),
+                            (filter === 'Low stock' && p.stock <= p.warnAt)),
                       )
                       .map((p) => (
                         <tr key={p.id}>
@@ -490,6 +516,11 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                           </td>
                           <td>
                             <b>{p.stock}</b>
+                            {p.stock <= p.warnAt && (
+                              <small className="low-stock">
+                                <TriangleAlert size={12} /> Low stock
+                              </small>
+                            )}
                           </td>
                           <td>
                             <Status>{p.listed ? 'Active' : 'Archived'}</Status>
@@ -509,7 +540,8 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                 </table>
               </div>
               <div className="table-foot">
-                {ws.products.length} products in your inventory · Low stock is under 20 units.
+                {ws.products.length} products in your inventory · Alerts use each fruit’s warning
+                threshold.
               </div>
             </div>
           </>
@@ -663,6 +695,12 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
             {head('Site settings', 'Make this market your own and set delivery rules.')}
             <SettingsForm
               initial={ws.settings}
+              vendors={ws.vendors}
+              templates={ws.templates}
+              backup={() => {
+                studioTab('backups');
+                choose('business');
+              }}
               busy={busy}
               onSave={(b) => mutate('/settings', b, 'Site settings saved')}
             />
@@ -818,6 +856,13 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
   );
 }
 function SignIn({ vendorOnly, store, login, error: globalError }) {
+  const [shops, shopsSet] = useState(store.vendors);
+  useEffect(() => {
+    if (vendorOnly)
+      api('/vendor-directory')
+        .then(shopsSet)
+        .catch(() => {});
+  }, [vendorOnly]);
   const [pw, setPw] = useState(''),
     [vendor, setVendor] = useState(store.vendors[0]?.id || ''),
     [error, setError] = useState(''),
@@ -855,7 +900,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
           {vendorOnly && (
             <Field label="Choose your shop">
               <select value={vendor} onChange={(e) => setVendor(e.target.value)}>
-                {store.vendors.map((v) => (
+                {shops.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.name}
                   </option>
@@ -902,6 +947,9 @@ function ProductForm({ p, ws, busy, error, close, submit }) {
           stock: 10,
           weightGrams: 1000,
           unit: 'kg',
+          warnAt: 20,
+          unitCost: 0,
+          featured: false,
           badge: '',
           description: '',
           listed: true,
@@ -954,7 +1002,7 @@ function ProductForm({ p, ws, busy, error, close, submit }) {
           </Field>
           <Field label="Sell by">
             <select name="unit" value={f.unit} onChange={ch}>
-              {['kg', '500 g', '250 g', 'dozen', 'piece'].map((u) => (
+              {units.map((u) => (
                 <option key={u}>{u}</option>
               ))}
             </select>
@@ -986,10 +1034,44 @@ function ProductForm({ p, ws, busy, error, close, submit }) {
               min="1"
               max="100000"
               required
-              value={f.weightGrams}
+              value={massUnits[f.unit] || f.weightGrams}
+              disabled={!!massUnits[f.unit]}
               onChange={ch}
             />
           </Field>
+          <Field label="Stock warning threshold">
+            <input
+              type="number"
+              name="warnAt"
+              min="0"
+              max="1000000"
+              required
+              value={f.warnAt}
+              onChange={ch}
+            />
+          </Field>
+          <Field label="Unit cost (BDT)">
+            <input
+              type="number"
+              name="unitCost"
+              min="0"
+              max="9999999999"
+              step="0.01"
+              required
+              value={f.unitCost}
+              onChange={ch}
+            />
+          </Field>
+          {ws.role === 'Manager' && (
+            <label className="check-inline">
+              <input
+                type="checkbox"
+                checked={!!f.featured}
+                onChange={(e) => set({ ...f, featured: e.target.checked })}
+              />{' '}
+              Featured market pick
+            </label>
+          )}
           <Field label="Description" full>
             <textarea
               name="description"
@@ -1427,7 +1509,7 @@ function IntegrationForm({ c, busy, error, close, check, submit }) {
     </Modal>
   );
 }
-function SettingsForm({ initial, busy, onSave }) {
+function SettingsForm({ initial, vendors, templates, backup, busy, onSave }) {
   const [f, set] = useState({ ...initial });
   const ch = (e) => set({ ...f, [e.target.name]: e.target.value });
   return (
@@ -1438,7 +1520,12 @@ function SettingsForm({ initial, busy, onSave }) {
         onSave(f);
       }}
     >
-      <h2>Store identity</h2>
+      <div className="row-title">
+        <h2>Store identity</h2>
+        <button type="button" className="text-link" onClick={backup}>
+          Manual / automatic backup plan <ArrowUpRight size={14} />
+        </button>
+      </div>
       <div className="form-grid">
         <Field label="Store name">
           <input required minLength={2} maxLength={40} name="name" value={f.name} onChange={ch} />
@@ -1454,7 +1541,104 @@ function SettingsForm({ initial, busy, onSave }) {
           />
         </Field>
       </div>
+      <h2>Market model & books</h2>
+      <p className="muted-mini">
+        Switching changes what can be purchased, not existing shops, orders or accounts. New sales
+        use the terms selected here.
+      </p>
+      <div className="form-grid">
+        <Field label="Vendor mode">
+          <select name="vendorMode" value={f.vendorMode} onChange={ch}>
+            <option value="Multi">Multi-vendor marketplace</option>
+            <option value="Single">Single-vendor store</option>
+          </select>
+        </Field>
+        <Field label="Single storefront">
+          <select
+            name="singleShop"
+            required={f.vendorMode === 'Single'}
+            value={f.singleShop}
+            onChange={ch}
+          >
+            <option value="">Choose an active grower</option>
+            {vendors
+              .filter((v) => v.active)
+              .map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+          </select>
+        </Field>
+        <Field label="Marketplace commission (%)">
+          <input
+            name="commissionPct"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            required
+            value={f.commissionPct}
+            onChange={ch}
+          />
+        </Field>
+      </div>
+      <h2>Theme & stationery</h2>
+      <div className="form-grid">
+        <Field label="Store theme">
+          <select
+            name="theme"
+            value={f.theme}
+            onChange={(e) => {
+              const theme = e.target.value;
+              set({
+                ...f,
+                theme,
+                accent: { Orchard: '#245743', Berry: '#973b66', Citrus: '#9c5a14' }[theme],
+              });
+            }}
+          >
+            {['Orchard', 'Berry', 'Citrus'].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Custom accent">
+          <input name="accent" type="color" value={f.accent} onChange={ch} />
+        </Field>
+        <Field label="Default invoice template">
+          <select name="invoiceStyle" value={f.invoiceStyle} onChange={ch}>
+            {layouts.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Custom template override">
+          <select name="defaultTemplateId" value={f.defaultTemplateId || ''} onChange={ch}>
+            <option value="">Use predefined template</option>
+            {templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Invoice footer">
+          <input name="invoiceFooter" maxLength={300} value={f.invoiceFooter} onChange={ch} />
+        </Field>
+      </div>
       <h2>Delivery & fulfillment</h2>
+      <div className="form-grid">
+        {[
+          ['baseGrams', 'Included parcel weight (g)', 1, 1000000],
+          ['stepGrams', 'Additional weight step (g)', 100, 1000000],
+          ['stepFee', 'Fee per extra step (BDT)', 0, 10000],
+        ].map(([k, l, min, max]) => (
+          <Field key={k} label={l}>
+            <input name={k} type="number" required min={min} max={max} value={f[k]} onChange={ch} />
+          </Field>
+        ))}
+      </div>
       <div className="form-grid">
         <Field label="Delivery fee (BDT)">
           <input
