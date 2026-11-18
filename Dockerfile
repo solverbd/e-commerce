@@ -3,6 +3,13 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend ./frontend
+COPY backend/src ./backend/src
+COPY backend/pom.xml ./backend/pom.xml
+COPY scripts ./scripts
+COPY tests ./tests
+COPY docs ./docs
+COPY .github/workflows ./.github/workflows
+COPY .env.example .dockerignore .gitignore Dockerfile compose.yaml README.md playwright.config.js ./
 RUN npm run build
 
 FROM maven:3.9-eclipse-temurin-21 AS build
@@ -10,6 +17,7 @@ WORKDIR /build
 COPY backend/pom.xml ./
 RUN mvn -B -ntp dependency:go-offline
 COPY backend/src ./src
+COPY --from=ui /app/backend/target/backup-resources ./target/backup-resources
 COPY --from=ui /app/frontend/dist ./src/main/resources/static
 RUN mvn -B -ntp package
 
@@ -17,6 +25,7 @@ FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 RUN groupadd --system fruitpop && useradd --system --gid fruitpop --home-dir /app fruitpop
 COPY --from=build --chown=fruitpop:fruitpop /build/target/market-1.0.0.jar /app/market.jar
+RUN mkdir -p /app/backups && chown fruitpop:fruitpop /app/backups
 USER fruitpop
 EXPOSE 8080
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-Duser.timezone=UTC", "-jar", "/app/market.jar"]

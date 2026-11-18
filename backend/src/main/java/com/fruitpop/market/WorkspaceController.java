@@ -17,13 +17,22 @@ class WorkspaceController {
     final Orders orders;
     final Fulfillment delivery;
     final Connections ports;
+    final Studio studio;
 
-    WorkspaceController(Data db, StaffAccess access, Orders orders, Fulfillment delivery, Connections ports) {
+    WorkspaceController(
+        Data db,
+        StaffAccess access,
+        Orders orders,
+        Fulfillment delivery,
+        Connections ports,
+        Studio studio
+    ) {
         this.db = db;
         this.access = access;
         this.orders = orders;
         this.delivery = delivery;
         this.ports = ports;
+        this.studio = studio;
     }
 
     @GetMapping("/workspace")
@@ -44,7 +53,7 @@ class WorkspaceController {
         out.put(
             "products",
             db.rows(
-                "SELECT f.*,s.name AS vendor_name FROM fruits f JOIN shops s ON s.id=f.vendor_id " +
+                "SELECT f.*,s.name AS vendor_name,COALESCE(fr.featured,false) AS featured,COALESCE(fr.warn_at,20) AS warn_at,COALESCE(fr.unit_cost,0) AS unit_cost FROM fruits f JOIN shops s ON s.id=f.vendor_id LEFT JOIN fruit_rules fr ON fr.product_id=f.id " +
                     (admin ? "" : "WHERE f.vendor_id=? ") +
                     "ORDER BY position_no",
                 args
@@ -134,8 +143,21 @@ class WorkspaceController {
             }
         }
         out.put("orders", sales);
-        out.put("settings", db.settings());
+        var cfg = studio.publicSettings();
+        if (admin) cfg.putAll(studio.policy());
+        out.put("settings", cfg);
         if (admin) {
+            var templates = db.rows("SELECT * FROM stationery_templates ORDER BY title");
+            out.put("templates", templates);
+            cfg.put(
+                "defaultTemplateId",
+                templates
+                    .stream()
+                    .filter(t -> yes(t, "isDefault"))
+                    .map(t -> val(t, "id"))
+                    .findFirst()
+                    .orElse("")
+            );
             String customerFilter = "";
             var ca = new ArrayList<Object>();
             if (view.equals("customers") && !query.isEmpty()) {
@@ -247,7 +269,30 @@ class WorkspaceController {
                 id
             );
         }
-        db.write("UPDATE fruits SET weight_grams=? WHERE id=?", num(b, "weightGrams", 1, 100000), id);
+        db.write(
+            "UPDATE fruits SET weight_grams=? WHERE id=?",
+            Studio.grams(unit, num(b, "weightGrams", 1, 100000)),
+            id
+        );
+        var oldRule = db.rows("SELECT * FROM fruit_rules WHERE product_id=?", id);
+        var previous = oldRule.isEmpty() ? Map.<String, Object>of() : oldRule.get(0);
+        int warn = b.containsKey("warnAt")
+            ? num(b, "warnAt", 0, 1000000)
+            : ((Number) previous.getOrDefault("warnAt", 20)).intValue();
+        var cost = Studio.amount(b.getOrDefault("unitCost", previous.getOrDefault("unitCost", 0)));
+        require(cost.compareTo(new java.math.BigDecimal("9999999999.99")) <= 0, "Unit cost exceeds limit.");
+        boolean featured =
+            staff.admin() && b.containsKey("featured") ? yes(b, "featured") : yes(previous, "featured");
+        db.write(
+            "INSERT INTO fruit_rules VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE featured=?,warn_at=?,unit_cost=?",
+            id,
+            featured,
+            warn,
+            cost,
+            featured,
+            warn,
+            cost
+        );
         return Map.of("id", id);
     }
 
@@ -255,6 +300,7 @@ class WorkspaceController {
     @Transactional
     Map<String, String> saveVendor(@RequestBody Map<String, Object> b, HttpServletRequest r) {
         var user = access.get(r);
+        var locked = studio.lockPolicy();
         String id = val(b, "id");
         access.scope(user, id);
         String name = field(b, "name", 2, 90),
@@ -279,7 +325,16 @@ class WorkspaceController {
         } else {
             db.one("SELECT id FROM shops WHERE id=?", id);
             db.write("UPDATE shops SET name=?,location=?,bio=? WHERE id=?", name, location, bio, id);
-            if (user.admin()) db.write("UPDATE shops SET active=? WHERE id=?", yes(b, "active"), id);
+            if (user.admin()) {
+                var policy = locked;
+                require(
+                    yes(b, "active") ||
+                        !"Single".equals(policy.get("vendorMode")) ||
+                        !id.equals(policy.get("singleShop")),
+                    "Select a different single shop before pausing this one."
+                );
+                db.write("UPDATE shops SET active=? WHERE id=?", yes(b, "active"), id);
+            }
         }
         if (!pw.isBlank()) {
             db.write("UPDATE shops SET password_hash=? WHERE id=?", StaffAccess.hash(pw), id);
@@ -354,8 +409,10 @@ class WorkspaceController {
     }
 
     @PostMapping("/settings")
+    @Transactional
     Map<String, Boolean> settings(@RequestBody Map<String, Object> b, HttpServletRequest r) {
         access.owner(r);
+        if (b.containsKey("vendorMode")) studio.savePolicy(b);
         String name = field(b, "name", 2, 40),
             email = field(b, "supportEmail", 4, 120),
             courier = val(b, "preferredCourier");

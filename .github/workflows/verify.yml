@@ -1,10 +1,14 @@
 name: Verify FruitPop Market
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       mysql:
         image: mysql:8.4
@@ -28,11 +32,29 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
-      - run: mvn -B -ntp -f backend/pom.xml test
+      - name: Check deployment safety logic
+        run: bash tests/deploy-smoke.sh
+      - run: npm ci && npm run build
+      - name: Test H2 compatibility
+        run: mvn -B -ntp -f backend/pom.xml test
+      - name: Test real MySQL transactions
+        run: mvn -B -ntp -f backend/pom.xml test
         env:
           MYSQL_TEST_URL: jdbc:mysql://127.0.0.1:3306/fruitpop_test?allowPublicKeyRetrieval=true
           MYSQL_TEST_USER: fruitpop
           MYSQL_TEST_PASSWORD: ephemeral-ci-db
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Chromium storefront and studio journeys
+        # Use the Chrome installed on the pinned hosted runner rather than downloading a second browser.
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          "$CHROME_BIN" --version
+          npx playwright test
+      - name: Test artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-results
+          path: |
+            backend/target/surefire-reports/
+            test-results/
+          retention-days: 7

@@ -13,7 +13,14 @@ class Orders {
 
     final Data db;
 
-    Orders(Data db) {
+    final Studio studio;
+    final Ledger ledger;
+    final Documents docs;
+
+    Orders(Data db, Studio studio, Ledger ledger, Documents docs) {
+        this.studio = studio;
+        this.ledger = ledger;
+        this.docs = docs;
         this.db = db;
     }
 
@@ -37,6 +44,8 @@ class Orders {
         r.put("items", db.rows("SELECT * FROM order_lines WHERE order_id=? ORDER BY name", id));
         var s = db.rows("SELECT provider,mode_name,status,reference_no FROM shipments WHERE order_id=?", id);
         r.put("shipment", s.isEmpty() ? null : s.get(0));
+        var invoice = db.rows("SELECT id FROM trade_docs WHERE order_id=?", id);
+        if (!invoice.isEmpty()) r.put("invoice", docs.detail(val(invoice.get(0), "id")));
         return r;
     }
 
@@ -59,9 +68,11 @@ class Orders {
         String key = field(b, "requestKey", 32, 64),
             phone = phone(b);
         require(key.matches("[a-zA-Z0-9-]+"), "Invalid checkout key.");
+        // Linearize checkout against a model switch, before taking the catalog snapshot.
+        var terms = studio.lockPolicy();
         var prev = db.rows("SELECT * FROM market_orders WHERE request_key=? AND phone=?", key, phone);
         if (!prev.isEmpty()) return receipt(prev.get(0), true);
-        var cfg = db.settings();
+        var cfg = studio.publicSettings();
         if (yes(cfg, "maintenance")) throw new ResponseStatusException(
             SERVICE_UNAVAILABLE,
             "Checkout is paused for maintenance. Please visit again soon."
@@ -100,6 +111,8 @@ class Orders {
             wanted.put(pid, num(line, "quantity", 1, 99));
         }
         int subtotal = 0;
+        long grams = 0;
+        var cost = java.math.BigDecimal.ZERO;
         var goods = new ArrayList<Map<String, Object>>();
         for (var e : wanted.entrySet()) {
             var p = db.one(
@@ -107,16 +120,26 @@ class Orders {
                 e.getKey()
             );
             if (
-                !yes(p, "listed") || !yes(p, "active") || num(p, "stock", 0, 1000000) < e.getValue()
+                !Studio.eligible(cfg, p.get("vendorId")) ||
+                !yes(p, "listed") ||
+                !yes(p, "active") ||
+                num(p, "stock", 0, 1000000) < e.getValue()
             ) throw new ResponseStatusException(
                 CONFLICT,
                 val(p, "name") + " is no longer available in that quantity."
             );
             subtotal = Math.addExact(subtotal, Math.multiplyExact(num(p, "price", 1, 100000), e.getValue()));
+            grams += (long) (int) p.get("weightGrams") * e.getValue();
+            var rules = db.rows("SELECT unit_cost FROM fruit_rules WHERE product_id=?", e.getKey());
+            if (!rules.isEmpty()) cost = cost.add(
+                Studio.amount(rules.get(0).get("unitCost")).multiply(
+                    java.math.BigDecimal.valueOf(e.getValue())
+                )
+            );
             p.put("quantity", e.getValue());
             goods.add(p);
         }
-        int fee = subtotal >= num(cfg, "freeShipping", 0, 100000) ? 0 : num(cfg, "deliveryFee", 0, 10000);
+        int fee = Studio.fee(cfg, Studio.amount(subtotal), grams);
         // The unique phone key keeps one customer profile without trusting a browser customer ID.
         db.write(
             "INSERT INTO customers(phone,name,address,area) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE name=?,address=?,area=?",
@@ -167,6 +190,14 @@ class Orders {
                 p.get("weightGrams")
             );
         }
+        db.write(
+            "INSERT INTO sale_terms VALUES(?,?,?,?,?)",
+            id,
+            cfg.get("vendorMode"),
+            terms.get("commissionPct"),
+            grams,
+            cost
+        );
         event("order.created", id);
         return receipt(get(id), true);
     }
@@ -178,6 +209,7 @@ class Orders {
         if ("Paid".equals(r.get("paymentStatus"))) return;
         require("Awaiting payment".equals(r.get("status")), "This payment reservation is no longer active.");
         db.write("UPDATE market_orders SET payment_status='Paid',status='Placed' WHERE id=?", id);
+        ledger.deposit(id, r.get("total"));
         event("payment.received", id);
     }
 
@@ -216,6 +248,7 @@ class Orders {
                 id
             ))
                 db.write("UPDATE fruits SET stock=stock+? WHERE id=?", p.get("quantity"), p.get("productId"));
+            ledger.voidDeposit(id, r.get("total"));
             db.write("UPDATE market_orders SET payment_status='Voided' WHERE id=?", id);
         }
         if (to.equals("Packed")) db.write("UPDATE order_lines SET packed=true WHERE order_id=?", id);
@@ -224,6 +257,10 @@ class Orders {
             id
         );
         db.write("UPDATE market_orders SET status=? WHERE id=?", to, id);
+        if (to.equals("Delivered")) {
+            ledger.delivered(r);
+            docs.forOrder(r);
+        }
         event("order." + to.toLowerCase(Locale.ROOT), id);
     }
 }

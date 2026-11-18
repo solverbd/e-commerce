@@ -15,25 +15,35 @@ class StoreController {
     final Data db;
     final StaffAccess access;
     final Orders orders;
+    final Studio studio;
 
-    StoreController(Data db, StaffAccess access, Orders orders) {
+    StoreController(Data db, StaffAccess access, Orders orders, Studio studio) {
         this.db = db;
         this.access = access;
         this.orders = orders;
+        this.studio = studio;
+    }
+
+    @GetMapping("/vendor-directory")
+    Object directory() {
+        return db.rows("SELECT id,name FROM shops WHERE active=true ORDER BY name");
     }
 
     @GetMapping("/store")
     Map<String, Object> store() {
         var gateway = db.one("SELECT enabled,live_mode FROM integrations WHERE code='sslcommerz'");
+        var cfg = studio.publicSettings();
         return Map.of(
             "products",
-            db.rows(
-                "SELECT f.*,s.name AS vendor_name FROM fruits f JOIN shops s ON s.id=f.vendor_id WHERE f.listed=true AND s.active=true ORDER BY f.position_no,f.name"
-            ),
+            studio.catalog(cfg),
             "vendors",
-            db.rows("SELECT id,name,location,bio,color,active FROM shops WHERE active=true ORDER BY name"),
+            db.rows(
+                "SELECT id,name,location,bio,color,active FROM shops WHERE active=true AND (?='Multi' OR id=?) ORDER BY name",
+                cfg.get("vendorMode"),
+                cfg.get("singleShop")
+            ),
             "settings",
-            db.settings(),
+            cfg,
             "onlinePayment",
             yes(gateway, "enabled"),
             "paymentDemo",
@@ -43,6 +53,46 @@ class StoreController {
             "areas",
             AREAS
         );
+    }
+
+    @GetMapping("/fruits/{id}/reviews")
+    Object reviews(@PathVariable String id) {
+        var f = db.one(
+            "SELECT f.vendor_id FROM fruits f JOIN shops s ON s.id=f.vendor_id WHERE f.id=? AND f.listed=true AND s.active=true",
+            id
+        );
+        require(Studio.eligible(studio.policy(), f.get("vendorId")), "Unavailable product.");
+        return db.rows(
+            "SELECT author_name,stars,comment_text,created_at,CASE WHEN order_id IS NULL THEN false ELSE true END AS verified FROM fruit_reviews WHERE product_id=? AND state_name='Published' ORDER BY created_at DESC LIMIT 100",
+            id
+        );
+    }
+
+    @PostMapping("/fruits/{id}/reviews")
+    @org.springframework.transaction.annotation.Transactional
+    Object review(@PathVariable String id, @RequestBody Map<String, Object> b, HttpServletRequest r) {
+        access.limit(r, "review", 15);
+        String oid = field(b, "orderId", 3, 30);
+        orders.authorized(oid, val(b, "token"));
+        db.one("SELECT id FROM market_orders WHERE id=? AND status='Delivered' FOR UPDATE", oid);
+        require(
+            db.count("SELECT COUNT(*) FROM order_lines WHERE order_id=? AND product_id=?", oid, id) == 1,
+            "Only purchased fruit can be reviewed."
+        );
+        require(
+            db.count("SELECT COUNT(*) FROM fruit_reviews WHERE order_id=? AND product_id=?", oid, id) == 0,
+            "Already reviewed for this purchase."
+        );
+        db.write(
+            "INSERT INTO fruit_reviews(id,product_id,order_id,author_name,stars,comment_text,state_name) VALUES(?,?,?,?,?,?,'Pending')",
+            Studio.id(),
+            id,
+            oid,
+            field(b, "author", 2, 60),
+            num(b, "stars", 1, 5),
+            field(b, "comment", 4, 700)
+        );
+        return Map.of("state", "Pending");
     }
 
     @PostMapping("/visits")

@@ -19,6 +19,8 @@ import {
   PackageCheck,
   Info,
 } from 'lucide-react';
+import { Reviews, ReviewForm } from './Community';
+import { DocView } from './Trade';
 import { money, date, photo, api, uid } from './lib';
 import { Modal, Kicker, Qty, Blank, Field, ErrorNote, Totals, ProductBadge, Status } from './ui';
 export function Details({ p, cart, toggle, saved, add, onClose, shop }) {
@@ -75,6 +77,7 @@ export function Details({ p, cart, toggle, saved, add, onClose, shop }) {
           </div>
         </div>
       </div>
+      <Reviews p={p} />
     </Modal>
   );
 }
@@ -190,6 +193,10 @@ export function Basket({
           {invalid && (
             <ErrorNote message="Stock has changed. Reduce the highlighted quantity before checkout." />
           )}
+          <p className="basket-note">
+            Parcel weight: {lines.reduce((a, { p, q }) => a + p.weightGrams * q, 0)} g · Delivery
+            calculated by weight
+          </p>
           <div className="basket-list">
             {lines.map(({ p, q }) => (
               <div key={p.id} className="basket-item">
@@ -634,6 +641,15 @@ export function Tracking({ recent, startId, onPay, openShop }) {
           {order ? (
             <>
               <ReceiptView order={order} />
+              {order.invoice && (
+                <details className="review-list">
+                  <summary>Sales invoice</summary>
+                  <DocView doc={order.invoice} />
+                </details>
+              )}
+              {order.status === 'Delivered' && saved && (
+                <ReviewForm o={order} token={saved.token} />
+              )}
               {saved && order.status === 'Awaiting payment' && (
                 <button className="button dark block" onClick={() => onPay(order, saved.token)}>
                   Resume payment

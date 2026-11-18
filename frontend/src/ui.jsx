@@ -19,8 +19,8 @@ import { money } from './lib';
 export function Brand({ name = 'FruitPop', onClick }) {
   return (
     <a className="brand" href="#shop" onClick={onClick} aria-label={`${name} home`}>
-      <img src="/cherries.svg" alt="" />
-      {name}
+      <img src="/orchard.svg" alt="" />
+      <span>{name}</span>
       <i>.</i>
     </a>
   );

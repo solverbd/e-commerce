@@ -1,5 +1,7 @@
 .git
 .env
+.env.*
+!.env.example
 *.log
 .cache
 .data
@@ -8,3 +10,8 @@ frontend/dist
 backend/target
 test-results
 playwright-report
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+!.env.example

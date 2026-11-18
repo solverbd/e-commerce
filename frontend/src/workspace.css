@@ -757,3 +757,151 @@
   color: var(--muted);
   margin-right: auto;
 }
+.studio-menu {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+.studio-menu button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 650;
+  background: #fffefa;
+}
+.studio-menu button.on {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: white;
+}
+.studio-actions small {
+  color: var(--muted);
+}
+.empty-row {
+  padding: 15px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.desk-input {
+  min-width: 95px;
+  flex: 1;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+}
+.doc-line-form {
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 8px;
+}
+.trade-sheet {
+  border-top: 6px solid var(--doc-accent);
+  padding: 18px;
+  background: #fffef8;
+}
+.trade-sheet.layout-Classic {
+  background: #fff;
+  border-block: 2px solid var(--doc-accent);
+}
+.trade-sheet.layout-Minimal {
+  background: white;
+  border-top: 1px solid var(--line);
+}
+.trade-sheet > small {
+  color: var(--doc-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+.trade-sheet h2 {
+  font-family: var(--serif);
+  margin: 7px 0;
+}
+.trade-sheet.layout-Classic h2,
+.trade-sheet.layout-Minimal h2 {
+  font-family: var(--font);
+}
+.trade-sheet p {
+  margin: 6px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.trade-sheet h4 {
+  margin-top: 12px;
+}
+.doc-lines {
+  margin: 15px 0;
+  border-block: 1px solid var(--line);
+}
+.doc-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  font-size: 13px;
+}
+.doc-lines small {
+  display: block;
+  color: var(--muted);
+}
+.poster-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.poster-proof {
+  padding: 18px;
+  background: #e8e9dc;
+  border-radius: 9px;
+  text-align: center;
+  align-self: start;
+}
+.poster-proof canvas {
+  display: block;
+  width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+}
+.poster-proof small {
+  display: block;
+  margin-top: 9px;
+  letter-spacing: 1.8px;
+  font-size: 9px;
+}
+.workspace-title h1 {
+  font-family: var(--serif);
+  letter-spacing: -1.7px;
+}
+.settings-form .form-grid + .form-grid {
+  margin-top: 12px;
+}
+.settings-form .muted-mini {
+  margin-bottom: 12px;
+}
+.workspace-tabs button.on {
+  background: var(--celery);
+  color: var(--accent);
+}
+@media (max-width: 700px) {
+  .poster-grid {
+    grid-template-columns: 1fr;
+  }
+  .studio-menu {
+    gap: 4px;
+  }
+  .studio-menu button {
+    font-size: 10px;
+  }
+  .workspace-main {
+    min-width: 0;
+  }
+  .studio-actions .button {
+    font-size: 11px;
+  }
+}

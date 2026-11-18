@@ -15,19 +15,22 @@ import {
   Leaf,
   Box,
   LoaderCircle,
+  MessageCircle,
 } from 'lucide-react';
-import { api, read, save, money } from './lib';
+import { api, read, save, money, delivery } from './lib';
 import { Brand, Modal, Blank } from './ui';
 import { Hero, Catalog, MarketPerks, Vendors, Story } from './Storefront';
 import { Basket, Checkout, SearchPanel, Details, ReceiptView, Payment, Tracking } from './Shopping';
+import { Chat, Newsletter, RepPortal, SubscriptionLink } from './Community';
 import './styles.css';
+import './harvest.css';
 const Workspace = lazy(() => import('./Workspace'));
 const route = () => location.hash.slice(1).replace(/^\//, '') || 'shop';
 function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
   const [menu, setMenu] = useState(false);
   const links = [
-    ['shop', 'Shop'],
-    ['vendors', 'Our vendors'],
+    ['shop', 'Fruit market'],
+    ['vendors', data?.settings.vendorMode === 'Single' ? 'Our grower' : 'Our growers'],
     ['story', 'Our story'],
     ['track', 'Track order'],
   ];
@@ -39,9 +42,12 @@ function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
     <header>
       <div className="announcement">
         <div className="announce-inner">
+          <span className="location-ann">
+            <MapPin size={12} /> Dhaka, Bangladesh
+          </span>
           <span className="ship-ann">
             <Truck size={15} strokeWidth={1.8} />
-            Free delivery on orders over <b>{money(data?.settings?.freeShipping ?? 1500)}</b>
+            Free delivery on orders from <b>{money(data?.settings?.freeShipping ?? 1500)}</b>
           </span>
           <button onClick={() => go('manage')} className="manager-shortcut">
             Store manager
@@ -91,7 +97,11 @@ function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
               {savedCount > 0 && <i />}
             </button>
             <span className="nav-divider" />
-            <button className="cart-nav" onClick={() => open({ type: 'cart' })}>
+            <button
+              className="cart-nav"
+              aria-label={`View cart, ${cartCount} items`}
+              onClick={() => open({ type: 'cart' })}
+            >
               <ShoppingBag size={17} />
               <span>Cart</span>
               <b>{cartCount}</b>
@@ -147,6 +157,9 @@ function Footer({ data, nav, info }) {
             Vendor portal
             <ArrowUpRight size={12} />
           </button>
+          <button onClick={() => nav('desk')}>
+            Representative desk <ArrowUpRight size={12} />
+          </button>
         </div>
       </div>
       <div className="shell footer-bottom">
@@ -169,6 +182,7 @@ function App() {
     [cart, setCart] = useState(() => read('cart', {})),
     [saved, setSaved] = useState(() => read('saved', [])),
     [recent, setRecent] = useState(() => read('receipts', []));
+  const [catalogEpoch, resetCatalog] = useState(0);
   const [category, setCategory] = useState('All fruits'),
     [sort, setSort] = useState('featured'),
     [query, setQuery] = useState(''),
@@ -213,6 +227,11 @@ function App() {
   useEffect(() => {
     document.title = `${{ shop: 'Fresh fruit market', saved: 'Saved fruits', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || 'FruitPop'}`;
   }, [page, data?.settings?.name]);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = data?.settings.theme || 'Orchard';
+    root.style.setProperty('--accent', data?.settings.accent || '#245743');
+  }, [data?.settings.theme, data?.settings.accent]);
   const navigate = (p) => {
     setOverlay(null);
     if (route() === p) {
@@ -226,6 +245,7 @@ function App() {
     setVendor('');
   };
   const reset = () => {
+    resetCatalog((i) => i + 1);
     clear();
     setSort('featured');
     navigate('shop');
@@ -233,15 +253,14 @@ function App() {
   const market = () =>
     setTimeout(
       () =>
-        document
-          .getElementById('market')
-          ?.scrollIntoView({
-            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-            block: 'start',
-          }),
+        document.getElementById('market')?.scrollIntoView({
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          block: 'start',
+        }),
       60,
     );
   function shop(c = 'All fruits', v = '', q = '') {
+    resetCatalog((i) => i + 1);
     clear();
     setCategory(c);
     setVendor(v);
@@ -280,7 +299,8 @@ function App() {
   const subtotal = lines.reduce((a, { p, q }) => a + p.price * q, 0),
     n = lines.reduce((a, l) => a + l.q, 0),
     threshold = data?.settings.freeShipping ?? 1500,
-    fee = subtotal >= threshold ? 0 : (data?.settings.deliveryFee ?? 60);
+    weight = lines.reduce((a, { p, q }) => a + p.weightGrams * q, 0),
+    fee = data ? delivery(data.settings, subtotal, weight) : 0;
   async function placed(o) {
     setRecent((r) =>
       [{ id: o.id, token: o.receiptToken }, ...r.filter((x) => x.id !== o.id)].slice(0, 20),
@@ -357,10 +377,19 @@ function App() {
           )
         ) : catalogPage ? (
           <>
-            {page === 'shop' && <Hero shop={(c) => shop(c)} />}
-            <Catalog {...props} key={page} onlySaved={page === 'saved'} />
-            {page === 'shop' && <MarketPerks />}
+            {page === 'shop' && <Hero products={products} shop={(c) => shop(c)} />}
+            <Catalog {...props} key={page + catalogEpoch} onlySaved={page === 'saved'} />
+            {page === 'shop' && (
+              <>
+                <MarketPerks />
+                <Newsletter />
+              </>
+            )}
           </>
+        ) : page === 'desk' ? (
+          <RepPortal />
+        ) : page === 'newsletter' ? (
+          <SubscriptionLink key={path} path={path} />
         ) : page === 'vendors' ? (
           <Vendors data={data} onShop={(id) => shop('All fruits', id)} />
         ) : page === 'story' ? (
@@ -390,6 +419,17 @@ function App() {
         nav={(p) => (p === 'shop' ? reset() : navigate(p))}
         info={() => open({ type: 'delivery' })}
       />
+      {data && !overlay && !['manage', 'vendor-portal', 'desk'].includes(page) && (
+        <button
+          className="chat-launch"
+          aria-label="Open market support"
+          onClick={() => open({ type: 'chat' })}
+        >
+          <MessageCircle size={19} />
+          <span>Market help</span>
+        </button>
+      )}
+      {overlay?.type === 'chat' && <Chat close={close} />}
       {data && overlay?.type === 'details' && (
         <Details
           key={overlay.p.id}
@@ -470,9 +510,10 @@ function App() {
             <Truck size={34} />
             <h3>Delivery across Dhaka</h3>
             <p>
-              Standard delivery is {money(fee === 0 ? data.settings.deliveryFee : fee)} per order.
-              Orders of {money(threshold)} or more ship free, even when you shop from multiple
-              vendors.
+              Delivery is {money(data.settings.deliveryFee)} for the first {data.settings.baseGrams}{' '}
+              g, plus {money(data.settings.stepFee)} per additional started{' '}
+              {data.settings.stepGrams} g. Orders of {money(threshold)} or more ship free, even when
+              you shop from multiple vendors.
             </p>
             <h4>Delivery areas</h4>
             <p>{data.areas.join(' · ')}</p>

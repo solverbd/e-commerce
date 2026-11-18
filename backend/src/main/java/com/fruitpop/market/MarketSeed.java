@@ -12,20 +12,26 @@ class MarketSeed implements ApplicationRunner {
     final Data db;
     final ObjectMapper json;
     final boolean demo;
+    final Studio studio;
 
     MarketSeed(
         Data db,
         ObjectMapper json,
+        Studio studio,
         @org.springframework.beans.factory.annotation.Value("${app.demo}") boolean demo
     ) {
         this.db = db;
         this.json = json;
         this.demo = demo;
+        this.studio = studio;
     }
 
     @Transactional
     public void run(ApplicationArguments args) throws Exception {
-        if (db.count("SELECT COUNT(*) FROM site_settings") > 0) return;
+        if (db.count("SELECT COUNT(*) FROM site_settings") > 0) {
+            studio.seed(demo);
+            return;
+        }
         var seed = json.readTree(new ClassPathResource("seed.json").getInputStream());
         for (var s : seed.get("shops"))
             db.write(
@@ -75,5 +81,6 @@ class MarketSeed implements ApplicationRunner {
                 p[2],
                 demo
             );
+        studio.seed(demo);
     }
 }
