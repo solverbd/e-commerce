@@ -22,6 +22,7 @@ class Connections {
     final ObjectMapper json;
     final boolean allowed;
     final String publicUrl;
+    final ProviderRoutes routes;
     final HttpClient client = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5))
         .followRedirects(HttpClient.Redirect.NEVER)
@@ -50,11 +51,13 @@ class Connections {
 
     Connections(
         ObjectMapper json,
+        ProviderRoutes routes,
         @Value("${app.live}") boolean live,
         @Value("${app.demo}") boolean demo,
         @Value("${app.public-url}") String url
     ) {
         this.json = json;
+        this.routes = routes;
         allowed = live && !demo;
         publicUrl = url.replaceFirst("/+$", "");
     }
@@ -66,6 +69,8 @@ class Connections {
     boolean configured(String code) {
         return (
             allowed &&
+            KEYS.containsKey(code) &&
+            !routes.target(code).equals("disabled") &&
             KEYS.getOrDefault(code, List.of())
                 .stream()
                 .allMatch(k -> !env(k).isBlank())
@@ -73,7 +78,10 @@ class Connections {
     }
 
     void ready(String code) {
-        require(configured(code), "Set the required server credentials and enable live integrations first.");
+        require(
+            configured(code),
+            "Set the server credentials, select an approved provider environment and enable live integrations first."
+        );
     }
 
     Map<String, Object> send(
@@ -114,14 +122,9 @@ class Connections {
             .collect(Collectors.joining("&"));
     }
 
-    String paymentBase() {
-        return "production".equals(env("SSLCOMMERZ_ENV"))
-            ? "https://securepay.sslcommerz.com"
-            : "https://sandbox.sslcommerz.com";
-    }
-
     String startPayment(Map<String, Object> o) throws Exception {
         ready("sslcommerz");
+        routes.checkPayment(val(o, "paymentMode"));
         require(publicUrl.startsWith("https://"), "Set an HTTPS public callback URL first.");
         var b = new HashMap<String, Object>();
         b.putAll(
@@ -176,13 +179,13 @@ class Connections {
         b.put("ipn_url", publicUrl + "/api/payments/ipn");
         var result = send(
             "POST",
-            paymentBase() + "/gwprocess/v4/api.php",
+            routes.base("sslcommerz") + "/gwprocess/v4/api.php",
             Map.of("Content-Type", "application/x-www-form-urlencoded"),
             form(b)
         );
         String url = val(result, "GatewayPageURL");
         require(
-            "SUCCESS".equals(result.get("status")) && url.startsWith(paymentBase() + "/"),
+            "SUCCESS".equals(result.get("status")) && url.startsWith(routes.base("sslcommerz") + "/"),
             "The gateway did not create a checkout session."
         );
         return url;
@@ -190,6 +193,7 @@ class Connections {
 
     boolean verified(Map<String, Object> o, String validation) throws Exception {
         ready("sslcommerz");
+        routes.checkPayment(val(o, "paymentMode"));
         String query = form(
             Map.of(
                 "val_id",
@@ -204,14 +208,23 @@ class Connections {
                 "1"
             )
         );
-        var v = send("GET", paymentBase() + "/validator/api/validationserverAPI.php?" + query, Map.of(), "");
+        var v = send(
+            "GET",
+            routes.base("sslcommerz") + "/validator/api/validationserverAPI.php?" + query,
+            Map.of(),
+            ""
+        );
+        return matchesPayment(o, v);
+    }
+
+    static boolean matchesPayment(Map<String, Object> o, Map<String, Object> v) {
         return (
             List.of("VALID", "VALIDATED").contains(val(v, "status")) &&
             o.get("id").equals(v.get("tran_id")) &&
             "BDT".equals(v.get("currency")) &&
             new java.math.BigDecimal(val(v, "amount")).compareTo(new java.math.BigDecimal(val(o, "total"))) ==
                 0 &&
-            !"1".equals(val(v, "risk_level"))
+            "0".equals(val(v, "risk_level"))
         );
     }
 
@@ -235,7 +248,7 @@ class Connections {
             h.put("Secret-Key", env("STEADFAST_SECRET"));
             var result = send(
                 "POST",
-                "https://portal.packzy.com/api/v1/create_order",
+                routes.base(code) + "/create_order",
                 h,
                 json.writeValueAsString(
                     Map.of(
@@ -291,12 +304,7 @@ class Connections {
                     )
                 );
                 reference = val(
-                    send(
-                        "POST",
-                        "https://openapi.redx.com.bd/v1.0.0-beta/parcel",
-                        h,
-                        json.writeValueAsString(b)
-                    ),
+                    send("POST", routes.base(code) + "/parcel", h, json.writeValueAsString(b)),
                     "tracking_id"
                 );
             } else {
@@ -304,7 +312,7 @@ class Connections {
                     area.path("city").asInt() > 0 && area.path("zone").asInt() > 0,
                     "Missing Pathao city / zone mapping."
                 );
-                String base = "https://api-hermes.pathao.com/aladdin/api/v1";
+                String base = routes.base(code);
                 var auth = send(
                     "POST",
                     base + "/issue-token",

@@ -41,16 +41,13 @@ class Fulfillment {
             boolean live = yes(c, "liveMode");
             if (live) {
                 ports.ready(provider);
-                require(
-                    !"demo".equals(o.get("paymentMode")),
-                    "Demo-paid orders cannot create real shipments."
-                );
+                ports.routes.checkShipment(provider, val(o, "paymentMode"));
             }
             db.write(
                 "INSERT INTO shipments(order_id,provider,mode_name,status,reference_no,message) VALUES(?,?,?,?,?,?)",
                 id,
                 provider,
-                live ? "live" : "demo",
+                live ? ports.routes.target(provider) : "demo",
                 "Booking",
                 "",
                 ""
@@ -74,15 +71,16 @@ class Fulfillment {
                 "Courier booking needs review. Check the provider portal; no automatic retry will be made."
             );
         }
-        complete(id, ref);
+        complete(id, ref, live ? "Reference returned by provider" : "Local simulation");
         return db.one("SELECT * FROM shipments WHERE order_id=?", id);
     }
 
-    void complete(String id, String ref) {
+    void complete(String id, String ref, String message) {
         tx.executeWithoutResult(s -> {
             db.write(
-                "UPDATE shipments SET status='Booked',reference_no=?,message='' WHERE order_id=?",
+                "UPDATE shipments SET status='Booked',reference_no=?,message=? WHERE order_id=?",
                 ref,
+                message,
                 id
             );
             db.write("UPDATE market_orders SET status='Dispatched' WHERE id=?", id);

@@ -13,3 +13,9 @@ test-results/
 playwright-report/
 __pycache__/
 *.pyc
+.idea/
+*.iml
+.vscode/settings.json
+.vscode/launch.json
+.run/
+*.fpop

@@ -142,6 +142,8 @@ class Ledger {
                 o.get("total")
             )
         );
+        // Store-funded vouchers: vendor merchandise dues and commission remain on gross prices.
+        legs.add(dr("5300", o.get("discount")));
         legs.add(cr("4200", o.get("delivery")));
         if ("Multi".equals(t.get("vendorMode"))) {
             for (var v : db.rows(

@@ -2680,3 +2680,67 @@ summary {
     top: 38%;
   }
 }
+
+.checkout-voucher,
+.voucher-card,
+.voucher-owner {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 16px 0;
+  background: var(--paper, #fffdf8);
+}
+.checkout-voucher h3 {
+  margin: 0 0 5px;
+}
+.voucher-input,
+.voucher-code,
+.voucher-owner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voucher-input {
+  align-items: flex-end;
+  margin-top: 12px;
+}
+.voucher-input .field {
+  flex: 1;
+}
+.voucher-input .button {
+  min-height: 38px;
+}
+.voucher-card small,
+.voucher-owner small {
+  display: block;
+  color: var(--muted);
+  margin: 4px 0;
+}
+.voucher-code {
+  justify-content: space-between;
+  background: #f2f4eb;
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+.voucher-code code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.voucher-heading {
+  margin-top: 24px;
+}
+.checkout-voucher > small:not(:empty) {
+  display: block;
+  margin-top: 8px;
+}
+.coupon-saving {
+  color: #245743;
+}
+
+.checkout-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}

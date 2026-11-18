@@ -43,7 +43,10 @@ class Documents {
     }
 
     Map<String, Object> detail(String id) {
-        var d = db.one("SELECT * FROM trade_docs WHERE id=?", id);
+        var d = db.one(
+            "SELECT d.*,d.subtotal+d.delivery-d.total AS discount FROM trade_docs d WHERE id=?",
+            id
+        );
         d.put("appearance", appearance(id));
         d.put("lines", db.rows("SELECT * FROM trade_lines WHERE doc_id=? ORDER BY line_no", id));
         return d;
@@ -136,6 +139,7 @@ class Documents {
             footer,
             subtotal,
             fee,
+            subtotal.add(fee),
             weight,
             lines
         );
@@ -160,6 +164,7 @@ class Documents {
         String footer,
         BigDecimal sub,
         BigDecimal fee,
+        BigDecimal total,
         long weight,
         List<Map<String, Object>> lines
     ) {
@@ -181,7 +186,7 @@ class Documents {
             footer,
             sub,
             fee,
-            sub.add(fee),
+            total,
             weight
         );
         int n = 0;
@@ -238,6 +243,7 @@ class Documents {
             (String) style.getOrDefault("footerNote", p.get("invoiceFooter")),
             amount(o.get("subtotal")),
             amount(o.get("delivery")),
+            amount(o.get("total")),
             g,
             ls
         );
@@ -276,6 +282,7 @@ class Documents {
                 val(d, "footerNote"),
                 sub,
                 fee,
+                sub.add(fee),
                 ((Number) d.get("totalGrams")).longValue(),
                 db.rows("SELECT * FROM trade_lines WHERE doc_id=? ORDER BY line_no", id)
             );

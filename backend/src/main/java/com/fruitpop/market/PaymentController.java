@@ -42,10 +42,10 @@ class PaymentController {
         String id = field(b, "tran_id", 4, 30),
             v = field(b, "val_id", 1, 120);
         var o = orders.get(id);
-        require("live".equals(o.get("paymentMode")), "Not a live payment.");
+        ports.routes.checkPayment(val(o, "paymentMode"));
         try {
             require(ports.verified(o, v), "Payment could not be verified.");
-            orders.paid(id, "live");
+            orders.paid(id, val(o, "paymentMode"));
         } catch (Exception e) {
             throw bad("Payment has not been verified. Contact the store with your transaction reference.");
         }

@@ -596,7 +596,7 @@ class MarketIntegrationTest {
         context.getBean(MarketSeed.class).run(null);
         assertEquals(10, db.count("SELECT COUNT(*) FROM fruits"));
         assertEquals(10, db.count("SELECT COUNT(*) FROM fruit_rules"));
-        assertEquals(14, db.count("SELECT COUNT(*) FROM gl_accounts"));
+        assertEquals(15, db.count("SELECT COUNT(*) FROM gl_accounts"));
         assertEquals("Original store", db.settings().get("name"));
         assertEquals("Orchard original", ok("/store", null, null).at("/products/0/name").asText());
         assertEquals(
@@ -634,7 +634,7 @@ class MarketIntegrationTest {
         b.put("date", Studio.today().minusDays(1).toString());
         assertEquals(400, call(ST + "journal", b, admin).statusCode());
         assertEquals(
-            14,
+            15,
             ok(ST + "books", null, admin)
                 .get("accounts")
                 .size()
@@ -836,7 +836,9 @@ class MarketIntegrationTest {
             1,
             db.count("SELECT COUNT(*) FROM backup_runs WHERE trigger_kind='Automatic' AND state_name='Ready'")
         );
-        var o = order("COD");
+        customerFixture();
+        var v = ok(VOUCHERS, terms("Fixed", 55, 0, 0, 1), admin);
+        var o = ok("/orders", withCoupon(v, "COD", List.of(item("mango", 1))), null);
         String id = ok(ST + "backups", Map.of(), admin)
             .get("id")
             .asText();
@@ -880,6 +882,300 @@ class MarketIntegrationTest {
             json.readTree(entries.get("manifest.json")).get("tables").size()
         );
         assertTrue(entries.containsKey("project.zip"));
+        assertEquals(
+            1,
+            json.readTree(entries.get("tables/customer_coupons.json")).at("/0/used_count").asInt()
+        );
+        assertEquals(
+            55,
+            json.readTree(entries.get("tables/coupon_redemptions.json")).at("/0/discount_amount").asInt()
+        );
         assertEquals(o.get("id"), json.readTree(entries.get("tables/market_orders.json")).get(0).get("id"));
+    }
+
+    static final String VOUCHERS = "/staff/customers/01700000000/coupons";
+
+    void customerFixture() {
+        db.write(
+            "INSERT INTO customers VALUES('01700000000','Returning buyer','House 12, Test Road','Dhanmondi')"
+        );
+    }
+
+    Map<String, Object> terms(String kind, int value, int min, int cap, int uses) {
+        return new HashMap<>(
+            Map.of(
+                "kind",
+                kind,
+                "faceValue",
+                value,
+                "minSubtotal",
+                min,
+                "maxDiscount",
+                cap,
+                "useLimit",
+                uses,
+                "startsOn",
+                Studio.today().toString(),
+                "endsOn",
+                Studio.today().toString()
+            )
+        );
+    }
+
+    Map<String, Object> withCoupon(JsonNode voucher, String method, List<Map<String, Object>> items) {
+        var b = basket(method, items);
+        b.put("couponCode", voucher.get("redeemCode").asText().toLowerCase(Locale.ROOT));
+        return b;
+    }
+
+    int used(JsonNode v) {
+        return db.count("SELECT used_count FROM customer_coupons WHERE id=?", v.get("id").asText());
+    }
+
+    @Test
+    void privateCouponsRequireManagerMobileAndSecret() throws Exception {
+        customerFixture();
+        var t = terms("Percent", 7, 180, 0, 1);
+        String vendor = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        assertEquals(401, call(VOUCHERS, null, null).statusCode());
+        assertEquals(403, call(VOUCHERS, null, vendor).statusCode());
+        assertEquals(403, call(VOUCHERS, t, vendor).statusCode());
+        t.put("faceValue", 101);
+        assertEquals(400, call(VOUCHERS, t, admin).statusCode());
+        t.put("faceValue", 7);
+        var v = ok(VOUCHERS, t, admin);
+        var code = v.get("redeemCode").asText();
+        assertEquals(code, ok(VOUCHERS, null, admin).at("/0/redeemCode").asText());
+        var b = withCoupon(v, "COD", List.of(item("mango", 1)));
+        var toggle = "/staff/coupons/" + v.get("id").asText() + "/state";
+        assertEquals(403, call(toggle, Map.of("enabled", false), vendor).statusCode());
+        b.put("phone", "01711111111");
+        var other = call("/coupons/preview", b, null);
+        assertEquals(400, other.statusCode());
+        assertEquals(400, call("/orders", b, null).statusCode());
+        b.put("phone", "+880 1700-000000");
+        b.put("couponCode", "FP-BAD");
+        assertEquals(
+            json.readTree(other.body()).get("message"),
+            json.readTree(call("/coupons/preview", b, null).body()).get("message")
+        );
+        b.put("couponCode", code);
+        b.put("discount", 999999);
+        b.put("subtotal", 999999);
+        assertEquals(12, ok("/coupons/preview", b, null).get("discount").asInt()); // floor(180 * .07)
+        assertEquals(0, used(v));
+        ok(toggle, Map.of("enabled", false), admin);
+        assertEquals(400, call("/orders", b, null).statusCode());
+        ok(toggle, Map.of("enabled", true), admin);
+        b.put("expectedTotal", 1);
+        assertEquals(400, call("/orders", b, null).statusCode());
+        assertEquals(0, used(v));
+        assertEquals(85, stock("mango"));
+        b.put("expectedTotal", 228);
+        var order = ok("/orders", b, null);
+        assertEquals(228, order.get("total").asInt());
+        assertFalse(order.toString().contains(code));
+        assertFalse(ok("/store", null, null).toString().contains(code));
+        var vendOrder = ok("/staff/workspace", null, vendor).at("/orders/0");
+        assertFalse(vendOrder.has("discount"));
+        assertEquals(180, vendOrder.path("total").asInt());
+    }
+
+    @Test
+    void futureExpiredAndBelowMinimumCouponsCannotReserveStock() throws Exception {
+        customerFixture();
+        var t = terms("Fixed", 80, 181, 0, 1);
+        var tomorrow = Studio.today().plusDays(1).toString();
+        t.put("startsOn", tomorrow);
+        assertEquals(400, call(VOUCHERS, t, admin).statusCode());
+        t.put("endsOn", tomorrow);
+        var v = ok(VOUCHERS, t, admin);
+        var b = withCoupon(v, "COD", List.of(item("mango", 2)));
+        assertEquals(400, call("/orders", b, null).statusCode());
+        db.write(
+            "UPDATE customer_coupons SET starts_on=?,ends_on=?",
+            Studio.today().minusDays(2),
+            Studio.today().minusDays(1)
+        );
+        assertEquals(400, call("/coupons/preview", b, null).statusCode());
+        assertEquals(400, call("/orders", b, null).statusCode());
+        db.write("UPDATE customer_coupons SET ends_on=?", Studio.today());
+        b.put("items", List.of(item("mango", 1)));
+        assertEquals(400, call("/orders", b, null).statusCode());
+        assertEquals(85, stock("mango"));
+        assertEquals(0, used(v));
+    }
+
+    @Test
+    void couponLastUseIsAtomicAndCancellationRestoresOnlyOnce() throws Exception {
+        customerFixture();
+        var v = ok(VOUCHERS, terms("Fixed", 40, 0, 0, 1), admin);
+        var a = withCoupon(v, "COD", List.of(item("mango", 1)));
+        var b = withCoupon(v, "COD", List.of(item("mango", 1)));
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var raced = pool.invokeAll(
+                List.<Callable<HttpResponse<String>>>of(
+                    () -> call("/orders", a, null),
+                    () -> call("/orders", b, null)
+                )
+            );
+            var first = raced.get(0).get();
+            var second = raced.get(1).get();
+            assertEquals(Set.of(201, 400), new HashSet<>(List.of(first.statusCode(), second.statusCode())));
+            var winner = first.statusCode() == 201 ? a : b;
+            var o = ok("/orders", winner, null);
+            var id = o.get("id").asText();
+            assertEquals(1, used(v));
+            assertEquals(84, stock("mango"));
+            for (int i = 0; i < 2; i++) ok(
+                "/staff/orders/" + id + "/status",
+                Map.of("status", "Cancelled"),
+                admin
+            );
+            assertEquals(0, used(v));
+            assertEquals(85, stock("mango"));
+            var cancelled = ok("/orders", winner, null); // also a transport replay after cancellation
+            assertEquals("Cancelled", cancelled.get("status").asText());
+            assertEquals(40, cancelled.get("discount").asInt());
+            var next = ok("/orders", first.statusCode() == 201 ? b : a, null);
+            assertNotEquals(id, next.get("id").asText());
+            assertEquals(1, used(v));
+            assertEquals(2, db.count("SELECT COUNT(*) FROM coupon_redemptions"));
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void cappedCouponFlowsThroughPrepaymentInvoiceReportsAndVendorPayable() throws Exception {
+        customerFixture();
+        var v = ok(VOUCHERS, terms("Percent", 15, 680, 80, 2), admin);
+        var b = withCoupon(v, "Online", List.of(item("mango", 2), item("strawberry", 1)));
+        assertEquals(660, ok("/coupons/preview", b, null).get("total").asInt());
+        var o = ok("/orders", b, null);
+        String id = o.get("id").asText();
+        assertEquals(680, o.get("subtotal").asInt());
+        assertEquals(80, o.get("discount").asInt());
+        var token = Map.of("token", o.get("receiptToken").asText());
+        for (int i = 0; i < 2; i++) ok("/payments/" + id + "/demo-confirm", token, null);
+        net("2100", "-660");
+        net("1010", "660");
+        net("5300", "0");
+        ok("/staff/coupons/" + v.get("id").asText() + "/state", Map.of("enabled", false), admin);
+        deliver(id);
+        net("2100", "0");
+        net("5300", "80");
+        net("2000", "-612");
+        net("4100", "-68");
+        net("4200", "-60");
+        assertEquals(0, db.count("SELECT SUM(debit-credit) FROM gl_lines"));
+        var receipt = ok("/orders/track", Map.of("id", id, "phone", "01700000000"), null);
+        assertEquals(80, receipt.at("/invoice/discount").asInt());
+        assertEquals(660, receipt.at("/invoice/total").asInt());
+        for (String report : List.of("orders", "invoice")) {
+            var row = ok("/staff/reports/" + report, null, admin).at("/rows/0");
+            assertEquals(680, row.get("subtotal").asInt());
+            assertEquals(80, row.get("discount").asInt());
+            assertEquals(660, row.get("total").asInt());
+        }
+    }
+
+    @Test
+    void fullVoucherPreservesGrossFreeShippingAndNeverChargesZeroOnline() throws Exception {
+        customerFixture();
+        var c = config();
+        c.put("vendorMode", "Single");
+        c.put("singleShop", "padma");
+        ok("/staff/settings", c, admin);
+        var v = ok(VOUCHERS, terms("Fixed", 3000, 0, 0, 1), admin);
+        var b = withCoupon(v, "Online", List.of(item("mango", 9)));
+        var pre = ok("/coupons/preview", b, null);
+        assertEquals(1620, pre.get("discount").asInt());
+        assertEquals(0, pre.get("delivery").asInt());
+        assertEquals(0, pre.get("total").asInt());
+        assertEquals(400, call("/orders", b, null).statusCode());
+        assertEquals(0, used(v));
+        b.put("paymentMethod", "COD");
+        var o = ok("/orders", b, null);
+        deliver(o.get("id").asText());
+        net("1000", "0");
+        net("4000", "-1620");
+        net("5300", "1620");
+        net("2000", "0");
+    }
+
+    @Test
+    void providerTargetsFailClosedAndNeverTurnASandboxSaleIntoRealDispatch() {
+        var sandbox = new ProviderRoutes("sandbox", "sandbox");
+        assertEquals("https://sandbox.sslcommerz.com", sandbox.base("sslcommerz"));
+        assertEquals("https://sandbox.redx.com.bd/v1.0.0-beta", sandbox.base("redx"));
+        assertEquals("https://courier-api-sandbox.pathao.com/aladdin/api/v1", sandbox.base("pathao"));
+        assertThrows(RuntimeException.class, () -> sandbox.base("steadfast"));
+        var invalid = new ProviderRoutes("oops", "disabled");
+        assertThrows(RuntimeException.class, () -> invalid.base("sslcommerz"));
+        assertThrows(RuntimeException.class, () -> invalid.base("redx"));
+        var production = new ProviderRoutes("production", "production");
+        assertThrows(RuntimeException.class, () -> production.checkPayment("sandbox"));
+        assertThrows(RuntimeException.class, () -> production.checkShipment("redx", "sandbox"));
+        assertThrows(RuntimeException.class, () -> sandbox.checkShipment("pathao", "demo"));
+    }
+
+    @Test
+    void validatorMustMatchDiscountedTotalOrderCurrencyAndLowRisk() {
+        var order = Map.<String, Object>of("id", "fixture-order", "total", 660);
+        var response = new HashMap<String, Object>(
+            Map.of(
+                "status",
+                "VALID",
+                "risk_level",
+                "0",
+                "tran_id",
+                "fixture-order",
+                "amount",
+                "660.00",
+                "currency",
+                "BDT"
+            )
+        );
+        assertTrue(Connections.matchesPayment(order, response));
+        for (var wrong : Map.of(
+            "status",
+            "FAILED",
+            "risk_level",
+            "1",
+            "tran_id",
+            "other-order",
+            "amount",
+            "740.00",
+            "currency",
+            "USD"
+        ).entrySet()) {
+            var v = new HashMap<>(response);
+            v.put(wrong.getKey(), wrong.getValue());
+            assertFalse(Connections.matchesPayment(order, v));
+        }
+        response.remove("risk_level");
+        assertFalse(Connections.matchesPayment(order, response));
+    }
+
+    @Test
+    void stagingMailAllowlistAndAcknowledgementAreNotMailboxDelivery() throws Exception {
+        var news = new Newsroom(
+            db,
+            context.getBean(StaffAccess.class),
+            context.getBean(org.springframework.transaction.support.TransactionTemplate.class),
+            json,
+            "",
+            "",
+            "",
+            "operator@example.test",
+            false
+        );
+        assertTrue(news.permitted("Operator@Example.Test"));
+        assertFalse(news.permitted("other@example.test"));
+        assertTrue(news.accepted(200, "{\"id\":\"test-acknowledgement\"}"));
+        assertFalse(news.accepted(200, "{}"));
+        assertFalse(news.accepted(429, "{}"));
     }
 }

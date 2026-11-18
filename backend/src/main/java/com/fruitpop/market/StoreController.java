@@ -16,8 +16,10 @@ class StoreController {
     final StaffAccess access;
     final Orders orders;
     final Studio studio;
+    final Connections ports;
 
-    StoreController(Data db, StaffAccess access, Orders orders, Studio studio) {
+    StoreController(Data db, StaffAccess access, Orders orders, Studio studio, Connections ports) {
+        this.ports = ports;
         this.db = db;
         this.access = access;
         this.orders = orders;
@@ -45,7 +47,9 @@ class StoreController {
             "settings",
             cfg,
             "onlinePayment",
-            yes(gateway, "enabled"),
+            yes(gateway, "enabled") && (!yes(gateway, "liveMode") || ports.configured("sslcommerz")),
+            "paymentEnvironment",
+            yes(gateway, "liveMode") ? ports.routes.target("sslcommerz") : "demo",
             "paymentDemo",
             !yes(gateway, "liveMode"),
             "demo",
@@ -102,6 +106,12 @@ class StoreController {
         db.write(
             "INSERT INTO market_visits(visit_day,views) VALUES(CURRENT_DATE,1) ON DUPLICATE KEY UPDATE views=views+1"
         );
+    }
+
+    @PostMapping("/coupons/preview")
+    Object preview(@RequestBody Map<String, Object> b, HttpServletRequest r) {
+        access.limit(r, "coupon", 25);
+        return orders.preview(b);
     }
 
     @PostMapping("/orders")

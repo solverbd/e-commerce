@@ -58,7 +58,9 @@ class SnapshotWriter {
         "mail_outbox",
         "backup_runs",
         "stationery_templates",
-        "doc_appearance"
+        "doc_appearance",
+        "customer_coupons",
+        "coupon_redemptions"
     );
     final Data db;
     final ObjectMapper json;

@@ -177,13 +177,19 @@ export function ErrorNote({ message }) {
     </p>
   ) : null;
 }
-export function Totals({ subtotal, delivery, total }) {
+export function Totals({ subtotal, delivery, discount = 0, total }) {
   return (
     <div className="totals">
       <div>
         <span>Subtotal</span>
         <b>{money(subtotal)}</b>
       </div>
+      {discount > 0 && (
+        <div className="coupon-saving">
+          <span>Customer discount</span>
+          <b>−{money(discount)}</b>
+        </div>
+      )}
       <div>
         <span>Delivery</span>
         <b>{delivery ? money(delivery) : <em>Free</em>}</b>

@@ -41,6 +41,7 @@ export function DocView({ doc: d }) {
         })),
         tail: [
           'Subtotal: ' + money(d.subtotal),
+          ...(d.discount > 0 ? ['Customer discount: −' + money(d.discount)] : []),
           'Delivery' + (showWeight ? ' (' + d.totalGrams + ' g)' : '') + ': ' + money(d.delivery),
           'Total due / paid: ' + money(d.total) + ' · ' + d.stateName,
           d.footerNote,
@@ -84,8 +85,9 @@ export function DocView({ doc: d }) {
         ))}
       </div>
       <p>
-        Subtotal {money(d.subtotal)} · Delivery {money(d.delivery)}{' '}
-        {showWeight && `(${d.totalGrams} g)`}
+        Subtotal {money(d.subtotal)}
+        {d.discount > 0 && ` · Customer discount −${money(d.discount)}`} · Delivery{' '}
+        {money(d.delivery)} {showWeight && `(${d.totalGrams} g)`}
       </p>
       <h3>Total {money(d.total)}</h3>
       <p>{d.footerNote}</p>
