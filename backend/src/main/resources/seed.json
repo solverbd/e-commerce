@@ -1,0 +1,20 @@
+{
+  "shops": [
+    {"id":"padma","name":"Padma Orchards","location":"Rajshahi","color":"#fff0bf","bio":"A family-run orchard on the banks of the Padma. We pick our mangoes at just the right moment for a naturally honey-sweet bite."},
+    {"id":"berry","name":"Berry Fields","location":"Gazipur","color":"#ffdae6","bio":"Small-batch berry growers with a soft spot for the little things: a careful handpick, a bright red berry, and a happy customer."},
+    {"id":"green","name":"Green Valley Farm","location":"Sylhet","color":"#e0efce","bio":"From rolling citrus groves to fragrant pineapples, our farm brings the bright flavors of Sylhet straight to the city."},
+    {"id":"hill","name":"Hilltop Harvest","location":"Rangamati","color":"#e8def6","bio":"A collective of hill growers and fruit specialists sharing colorful tropical picks and carefully sourced orchard favorites."}
+  ],
+  "fruits": [
+    ["mango","padma","Himsagar Mango","Tropical",180,"kg",85,"Bestseller","mango","#fff0bd","Fragrant, fiberless and wonderfully sweet. These golden Rajshahi mangoes are handpicked for a smooth, buttery bite."],
+    ["strawberry","berry","Sweet Strawberries","Berries",320,"500 g",48,"In season","strawberries","#ffe0e8","Bright red berries with a delicate sweetness and a little tang. Perfect with breakfast or straight out of the punnet."],
+    ["orange","green","Malta Oranges","Citrus",240,"kg",74,"","oranges","#ffe6cf","Sun-ripened sweet oranges with juicy segments and a fragrant peel. A refreshing everyday essential from our citrus growers."],
+    ["kiwi","hill","Green Kiwi","Exotic",390,"500 g",36,"Farm pick","kiwi","#e5efcd","Soft, emerald-green flesh with a bright tang and a satisfying crunch of tiny seeds. Scoop, slice and enjoy."],
+    ["banana","padma","Sabri Bananas","Tropical",95,"dozen",60,"","bananas","#fff1c9","A small, fragrant local favorite. Each bunch is carefully selected for creamy texture and a mellow, honey-like sweetness."],
+    ["apple","hill","Royal Gala Apples","Orchard",310,"kg",52,"","apples","#ffe4db","Crisp, fragrant apples with streaks of red and gold. A naturally sweet addition to your daily fruit bowl."],
+    ["dragon","hill","Pink Dragon Fruit","Exotic",280,"kg",26,"In season","dragon","#f0dff4","A vibrant tropical fruit with snowy white flesh, tiny crunchy seeds and a refreshingly light, delicate flavor."],
+    ["pineapple","green","Honey Pineapple","Tropical",150,"piece",32,"Farm pick","pineapple","#f6ebc2","A golden pineapple from the hills of Sylhet. Slice through the textured skin for juicy, sun-sweet tropical flavor."],
+    ["blueberry","berry","Plump Blueberries","Berries",450,"250 g",18,"","blueberries","#e5e2f5","A punnet of deep-blue berries, selected for a soft pop of sweetness. Lovely on yogurt, pancakes or all on their own."],
+    ["pomegranate","hill","Ruby Pomegranate","Orchard",360,"kg",42,"","pomegranate","#f9dce1","A jewel-red fruit filled with crisp, sweet-tart arils. Sprinkle over salads or enjoy by the spoonful."]
+  ]
+}
