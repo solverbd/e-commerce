@@ -16,7 +16,7 @@ OUT = DOCS / 'FruitPop-Guide.bn.html'
 FONT = ROOT / 'node_modules/@fontsource/noto-sans-bengali'
 PAGES = [ROOT / 'README.md', *(DOCS / name for name in (
     'setup-local.bn.md', 'user-guide.bn.md', 'local-month.bn.md', 'backup-restore.bn.md',
-    'studio.md', 'verification.md', 'setup-vps.bn.md', 'integrations.md', 'staging.bn.md',
+    'studio.md', 'verification.md', 'setup-vps.bn.md', 'integrations.md', 'staging.bn.md', 'backend-architecture.bn.md',
 ))]
 ANCHORS = {path: f'chapter-{i}' for i, path in enumerate(PAGES)}
 CSS = '''
