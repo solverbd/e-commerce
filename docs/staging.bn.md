@@ -1,63 +1,85 @@
-# Operator staging acceptance: কী চালাবেন, কী প্রমাণ রাখবেন
+# ৯ · নিজের অ্যাকাউন্ট দিয়ে বাইরের সেবার আলাদা পরীক্ষা
 
-**বর্তমান অবস্থা (২০২৬-১১-১৮ UTC): BLOCKED — কোনো authenticated provider acceptance হয়নি।** এই workspace-এ operator-এর public HTTPS staging origin, merchant sandbox account/credentials, test inbox/sender বা AI key/model provision করা নেই। এই sandbox থেকে ঐ provider host-গুলিতে outbound access-ও নেই। কোনো charge, parcel, email বা AI call করা হয়নি। নিচের ধাপগুলি operator-এর অনুমোদিত staging VPS/network থেকে চালাতে হবে। **Key/password/token চ্যাট, PR, screenshot বা Git-এ দেবেন না।**
+**আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।** লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। সেই মাসের `fruitpop_month`, গ্রাহকের তালিকা, password বা backup এই পরীক্ষায় নেবেন না।
 
-| সেবা | এই run-এর ফল | কোন প্রমাণ ছাড়া sign-off নয় |
+**স্টেজিং** মানে জনসাধারণের দোকান খোলার আগে নিয়ন্ত্রিত আলাদা দোকান। **Sandbox** এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। **Acceptance** মানে একই ঘটনার প্রমাণ *দুই জায়গায়* মেলা: FruitPop-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।
+
+**শেষ নথিভুক্ত অবস্থা (১৮ নভেম্বর ২০২৬, UTC): বাহ্যিক যাচাই হয়নি (`BLOCKED`)।** অনুমোদিত public HTTPS staging origin, operator-এর merchant sandbox credentials, test inbox/sender বা model account নিয়ে পরীক্ষা হয়নি। কোনো টাকা কাটা, পার্সেল বুক, বাইরের mail বা AI call-কে সফল বলা হচ্ছে না। নিচের ধাপগুলি **আপনি/আপনার অনুমোদিত অপারেটর নিজের credentials দিয়ে নিজের পরিবেশে** করবেন। চাবি, password, OTP, test card বা private link চ্যাট/Git-এ দেবেন না।
+
+## ১. শুরু করার অনুমতি ও আলাদা জায়গা
+
+1. [VPS নির্দেশিকা](setup-vps.bn.md) দিয়ে স্বাভাবিক প্রোফাইলে **স্বতন্ত্র staging** তৈরি করুন: নিজস্ব ডোমেইন, DB, volume, Compose project name, manager password, `.fpop` চাবি ও সুরক্ষিত env-file (যেমন `/etc/fruitpop/staging.env`, অনুমতি ৬০০)। Production dump/প্রাপকের তালিকা import নয়। একই host-এ দুই দোকান রাখলে app port-ও আলাদা হতে হবে ও Nginx সঠিক port-এ যাবে; নতুনদের জন্য আলাদা VPS সহজ।
+2. দায়িত্বপ্রাপ্ত ব্যক্তি, পরীক্ষার সময়, কোন account/inbox ব্যবহার করবেন ও অনুমোদিত খরচ লিখুন। Auto-dispatch, CRM ও analytics বন্ধ। পুরোনো campaign/queued job/booking নেই নিশ্চিত করুন। একবারে এক সেবা পরীক্ষা করুন। সেবাদাতার সঙ্গে **পরীক্ষায় সত্যিই pickup/টাকা নেওয়া হবে না** নিশ্চিত না হলে সেখানে থামুন।
+3. আপনার **নিজের** merchant/provider console থেকে **sandbox-এর** চাবি/ID সংগ্রহ করুন। অফিসিয়াল নথি/সহায়তা থেকে বর্তমান API, endpoint, এলাকার পরিচয় ও test instrument মেলান। কেবল production access পাওয়া গেলে সেটিকে পরীক্ষার চাবি হিসেবে ব্যবহার নয়। ইমেইলে শুধু নিজের নিয়ন্ত্রিত প্রাপক, AI-এ সীমিত quota। Credentials সার্ভারে বসান, React বা UI-র textbox-এ নয়।
+
+| সেবা | সুরক্ষিত server environment-এ যা লাগবে | কী না পেলে থামবেন |
 |---|---|---|
-| SSLCommerz | BLOCKED | sandbox portal-এ order ID/BDT/amount, verified Paid, callback/IPN, একবার advance posting |
-| RedX / Pathao | উভয়ই BLOCKED | সংশ্লিষ্ট sandbox merchant-এ অনন্য parcel/consignment, সঠিক weight/COD/area |
-| Steadfast | BLOCKED, sandbox booking নিষিদ্ধ | provider-confirmed non-dispatching test endpoint/account ও অনুমোদিত adapter না পাওয়া পর্যন্ত নয় |
-| Resend mail | BLOCKED | provider acceptance **ও** নিজের mailbox-এ confirmation/campaign, কার্যকর unsubscribe |
-| External AI | BLOCKED | explicit consent-এর পর প্রকৃত model response **ও** নিজের account-এর matching request log |
+| SSLCommerz | সঠিক HTTPS `PUBLIC_URL`, `ENABLE_LIVE_INTEGRATIONS=true`, `SSLCOMMERZ_ENV=sandbox`, `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_PASSWORD` | test merchant portal ও public callback দুটোই চাই |
+| RedX | `ENABLE_LIVE_INTEGRATIONS=true`, `COURIER_ENV=sandbox`, `REDX_TOKEN`, `COURIER_AREAS`-এ নির্বাচিত এলাকার অনুমোদিত `redx` ID | `sandbox.redx.com.bd`-এর test account-এ parcel দেখা যাবে |
+| Pathao | একই courier flags, `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`, `PATHAO_USERNAME`, `PATHAO_PASSWORD`, `PATHAO_STORE_ID`, `COURIER_AREAS`-এ `city`, `zone`, প্রয়োজনে `area` | `courier-api-sandbox.pathao.com`-এর test store ও area মেলে |
+| Steadfast | **এই সংস্করণে কোনো অনুমোদিত non-dispatching sandbox route নেই** | `BLOCKED` লিখুন। `portal.packzy.com` production; সেখানে পরীক্ষার parcel নয় |
+| Resend | `PUBLIC_URL`, `ENABLE_LIVE_MAIL=true`, `NEWSLETTER_API_KEY`, যাচাইকৃত `NEWSLETTER_FROM`; **`NEWSLETTER_TEST_RECIPIENT` = কেবল নিজের অনুমোদিত inbox** | sender যাচাই ও প্রকৃত inbox পড়ার ক্ষমতা চাই। এই recipient বাঁধা থাকলে অন্য ঠিকানায় subscription/queued delivery যায় না |
+| বাহ্যিক AI | নিজের সীমিত `AI_CHAT_KEY`, `AI_CHAT_MODEL`, `AI_CHAT_URL`-এ বিশ্বস্ত HTTPS chat-completions-এর **পূর্ণ endpoint**, শুধু domain নয় | provider-এর request/model log দেখা চাই |
 
-`demo` স্থানীয় test double। `sandbox` এখানে বাস্তব বহিরাগত **test API**, production নয়। `Check saved config`, কেবল HTTP 200, offline test বা portal login একা acceptance নয়।
+`COURIER_AREAS`-এর রূপ: `{"Dhanmondi":{"redx":<সংখ্যা>,"city":<সংখ্যা>,"zone":<সংখ্যা>}}`। `<সংখ্যা>` কোনো বৈধ ID নয়; নিজের ঐ পরিবেশের integer বসিয়েই বৈধ JSON হয়। Sandbox থেকে production-এ নীরব fallback নেই।
 
-## নিরাপদ প্রস্তুতি
+4. Env change-এর পরে **staging** app container নতুন করে তৈরি করুন; যেমন আলাদা VPS-এ সেই ফাইল ও প্রকল্প দিয়ে স্টেজিং স্থাপনের পর `sudo docker compose -p fruitpop-staging --env-file /etc/fruitpop/staging.env up -d --no-deps --force-recreate market` (প্রকল্পের মূলে, নিজের স্থাপিত project name ব্যবহার করুন)। Site settings-এ **Automatic delivery booking** বন্ধ আছে দেখুন। Manager → Integrations → Configure → দরকারি সেবায় Enable this connection → **External (sandbox)** → **Save connection**। `Check saved config` সবুজ হলেও তা merchant লেনদেন নয়। Mail/AI-র মান server-এই থাকে।
+5. আগেই Bash terminal-এ `RUN_START=$(date -u +%FT%TZ)` দিন ও সময়টি ব্যক্তিগত খাতায় লিখুন। পরে এই একই terminal রাখুন। সব সিস্টেমে ঘড়ি সঠিক থাকা চাই। পরীক্ষার **পরে** সময় নিলে script আগের রেকর্ড গ্রহণ করবে না।
 
-1. [VPS setup](setup-vps.bn.md) অনুসরণ করে আলাদা DB/volumes/domain/Compose project নামের **non-demo staging** চালান। production backup/PII/recipient list import নয়। Network egress শুধু অনুমোদিত provider-এ; payment callback paths public HTTPS। Test budget/অনুমোদিত প্রাপক, operator ও সময়সীমা লিখে রাখুন। Auto-dispatch, CRM ও analytics **বন্ধ**; পুরোনো queued job/campaign নেই নিশ্চিত করুন।
-2. **নিজের provider console** থেকে sandbox store, test merchant/area IDs, নিজের inbox ও সীমিত AI project credentials সংগ্রহ করুন। Provider-এর docs/support-এ বর্তমান base URL, API version ও sandbox সক্ষমতা নিশ্চিত করুন। `/etc/fruitpop/staging.env` mode `0600` বা secret manager দিয়ে কেবল server-এ দিন; নতুন key ঢোকালে container recreate করুন। Login ও secret-এর **মান নয়**, শুধু environment নামগুলি নিচে আছে।
+**ঐচ্ছিক প্রাথমিক তালিকা:** secret manager থেকে private process-এ মানগুলি আগে থেকেই দেওয়া থাকলে প্রকল্পের মূলে `python3 scripts/staging-check.py`। এই রূপে network ব্যবহার/কাউকে login করে না এবং `.env` নিজে পড়ে না। `CONFIG_ONLY` = মান উপস্থিত, authentication হয়নি। `BLOCKED` = প্রয়োজন মেটেনি; কোনো blocker থাকলে exit 2, Steadfast-এর ক্ষেত্রে এ সংস্করণে প্রত্যাশিত। `env`, `set -x` বা পুরো Compose config print করে গোপন মান প্রকাশ করবেন না।
 
-| সেবা | server-এ প্রয়োজন |
-|---|---|
-| Payment | `PUBLIC_URL=https://<staging-domain>`, `ENABLE_LIVE_INTEGRATIONS=true`, `SSLCOMMERZ_ENV=sandbox`, `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_PASSWORD` |
-| RedX | `ENABLE_LIVE_INTEGRATIONS=true`, `COURIER_ENV=sandbox`, `REDX_TOKEN`, `COURIER_AREAS`-এ checkout area-র **আসল sandbox** `redx` ID |
-| Pathao | একই courier flags, `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`, `PATHAO_USERNAME`, `PATHAO_PASSWORD`, `PATHAO_STORE_ID`; `COURIER_AREAS`-এ sandbox `city`, `zone`, প্রয়োজনে `area` |
-| Mail | `PUBLIC_URL`, `ENABLE_LIVE_MAIL=true`, `NEWSLETTER_API_KEY`, verified `NEWSLETTER_FROM`, `NEWSLETTER_TEST_RECIPIENT` = **একটি নিজের অনুমোদিত inbox**। শেষটি set থাকলে অন্য ঠিকানায় subscription/queued delivery-ও যায় না |
-| AI | trusted HTTPS **chat-completions endpoint** `AI_CHAT_URL` (শুধু host নয়), `AI_CHAT_KEY`, `AI_CHAT_MODEL`। নিজের সীমিত quota/budget ও log access |
+## ২. কী করবেন → কোন প্রমাণ রাখবেন
 
-`COURIER_AREAS`-এর JSON shape যেমন `{"Dhanmondi":{"redx":<number>,"city":<number>,"zone":<number>}}` — `<number>` **নমুনা placeholder**, বৈধ JSON integer দিয়ে প্রতিস্থাপন করুন। Sandbox-এ RedX host `sandbox.redx.com.bd`, Pathao `courier-api-sandbox.pathao.com`; অন্য host-এ silent fallback নেই। Steadfast-এর `portal.packzy.com` **production**, `COURIER_ENV=production` দিয়ে test করা বিকল্প নয়। Merchant শুধুমাত্র production access দিলে সেবাটিকে blocked-ই রাখুন।
+### ক. পেমেন্ট — কেবল sandbox
 
-3. Manager → **Integrations → Configure** থেকে প্রয়োজনীয় payment/courier-টি enable করে **External (sandbox)** mode save করুন। `Check saved config`-এ credential presence দেখলেও এখনও **NOT TESTED**। Mail/AI settings server-side; demo profile-এ বন্ধ। পরীক্ষার আগেই `date -u +%FT%TZ` লিখে রাখুন (`RUN_START`)। ঘড়ি sync রাখুন।
-4. ঐচ্ছিক offline preflight: secret manager থেকে একই server variables আগে থেকেই private shell/process environment-এ inject থাকলে `python3 scripts/staging-check.py`। এটি `.env` নিজে খোলে না, network ব্যবহার করে না; **শুধু missing variable-এর নাম**, `CONFIG_ONLY` বা `BLOCKED` দেখায়। Blocker থাকলে exit 2 (Steadfast sandbox এই সংস্করণে সবসময় blocked)। Secret দেখতে `env`, `set -x` বা `docker compose config` dump করবেন না।
+- আগে test mobile দিয়ে COD অর্ডার করে profile বানান। [ব্যক্তিগত কুপন](user-guide.bn.md) দিন। নতুন discounted checkout-এ **Online** ও নিজের পরীক্ষার email বাছুন। net অঙ্ক নোট করুন। Hosted page-টি `https://sandbox.sslcommerz.com/…` কি না দেখুন; **provider-এর test instrument**, বাস্তব কার্ড নয়।
+- সফল হলে `FP-…`-এর সঙ্গে merchant portal-এর transaction ID, **একই net BDT**, valid status ও risk `0`, এবং return/IPN মেলান। App server-to-server যাচাইয়ের পর `Paid` ও `Placed`, Accounting-এ একটি advance চাই। Provider-এর সমর্থিত callback পুনঃপ্রেরণেও দ্বিতীয় posting নয়। Browser success পাতা একা যথেষ্ট নয়।
+- পৃথক disposable order-এ fail/cancel-এ `Paid` নয় দেখুন। Pending অঙ্ক portal-এ মেলানোর আগে stock release নয়; স্বয়ংক্রিয় external refund দাবি নয়।
 
-## নিয়ন্ত্রিত লেনদেন — প্রতিটি ধাপ আলাদা
+### খ. কুরিয়ার — RedX ও Pathao আলাদাভাবে
 
-**১. SSLCommerz.** নিজের test mobile/profile-এ private coupon issue করে checkout-এ Apply দিন, Online বাছুন। আগে net BDT ও `FP-…` নোট করুন। Hosted page অবশ্যই `https://sandbox.sslcommerz.com/…`; **sandbox-এর test instrument**, নিজের real card নয়। সফল flow-তে portal amount/currency/transaction ↔ app total মিলান। Gateway-এর return ও IPN রেকর্ড দেখুন; app server-to-server validation-এ order, amount, BDT, valid status ও risk `0` মেলায়। `Paid/Placed`, Accounting-এ একটাই advance/deposit; provider-supported callback replay-তেও duplicate নয়। আরেক disposable order-এ hosted cancel/fail → `Paid` নয়। শুধু browser success URL দেখিয়ে sign-off নয়। Pending external payment নিজের থেকে release হয় না; portal reconcile করে তবেই cancel।
+প্রতিটির জন্য একটি **আলাদা** discounted COD order নিন। অনুমোদিত test recipient/ঠিকানা, সঠিক mapped area ও provider গ্রহণ করে এমন parcel weight দিন। Confirm order → Book delivery; চূড়ান্ত বার্তা **provider sandbox** না বললে Confirm **করবেন না**। সঠিক হলে একবার করুন। Provider-এর sandbox portal-এ একই merchant order, একটিই parcel/consignment, ফেরত reference, area, gram/kg, COD-তে `cash_collection_amount` বা `amount_to_collect` = net payable (prepaid-এ শূন্য) মেলান। নকল reference বা হাতে link-করা tracking স্বয়ংক্রিয় booking-এর প্রমাণ নয়।
 
-**২. Courier.** প্রতি testable courier-এর জন্য **আলাদা** discounted COD order, কেবল operator-approved sandbox delivery details, provider-এর গ্রহণযোগ্য weight। Confirm → Book delivery → **provider sandbox** নাম দেখে একবার confirm। Returned reference, order ID, gram/kg ও `cash_collection_amount`/`amount_to_collect` ↔ net COD portal-এ মিলান (prepaid হলে COD `0`)। Demo `DEMO-…` বা manager-এর হাতে link-করা reference automatic API acceptance নয়। Timeout/`Needs review` → সঙ্গে সঙ্গে থামুন, invoice দিয়ে sandbox portal-এ খুঁজুন। Parcel পাওয়া গেলে verified reference link; না থাকার লিখিত প্রমাণ ছাড়া retry নয়। কোনো বাস্তব pickup/start dispatch চাইবেন না।
+Timeout/`Needs review`-তে আবার বুক নয়। Portal-এ invoice দিয়ে খুঁজুন; থাকলে **Link verified booking**। নেই নিশ্চিত করার পরে তবেই **I verified no booking was made**। বাস্তব pickup নয়। Steadfast-এর ঘরে লিখুন “চালানো হয়নি—নিরাপদ test route নেই”।
 
-**৩. Email.** একমাত্র অনুমোদিত test inbox নিয়ে footer newsletter consent দিন। Provider dashboard-এ accepted ও inbox-এ confirmation আসা দুইটিই দেখুন (worker প্রায় ১৫ সেকেন্ড অন্তর কাজ করে)। Link খুলে confirm → Active। Unique test subject দিয়ে campaign schedule করুন; provider event ও inbox-এ বার্তাটি মেলান। Unsubscribe link → preferences confirm → Unsubscribed। পরের test campaign-এ সেই inbox-এ নতুন delivery/Accepted নেই যাচাই করুন। Demo preview, `Simulated`, `Skipped`, `Finished` বা শুধু `Accepted` দেখা inbox delivery প্রমাণ নয়।
+### গ. ইমেইল — দুটি জায়গায় মিলতে হবে
 
-**৪. External AI.** নিজের project console-এর request log দেখার ব্যবস্থা রাখুন। নতুন Market help thread-এ consent **না দিয়ে** সাধারণ delivery প্রশ্ন করুন → `Market guide`, provider call নয়। এবার AI checkbox-এ সম্মতি দিয়ে অ-ব্যক্তিগত test question পাঠান; matching সময়/model/request log ও UI-তে **AI assistant**-এর non-empty reply চাই। Fallback `AI is unavailable…`/`Market guide` **fail**, AI success নয়। **Request a representative** করলে thread manager-এর Support inbox-এ দৃশ্যমান হবে।
+1. একমাত্র অনুমোদিত inbox-এ দোকানের newsletter form-এ সম্মতি দিন। পটভূমির worker প্রায় ১৫ সেকেন্ড অন্তর কাজ দেখে। Provider-এ acceptance এবং **inbox-এ আসল confirmation mail** দুটিই দেখুন। Link খুলে নিশ্চিত করলে `Active`।
+2. **Business studio → Newsletter**-এ অনন্য subject দিয়ে ছোট পরীক্ষার campaign schedule করুন। `Accepted` মানে Resend-এর 2xx ও অখালি ID, inbox delivery নয়। Provider event **এবং** নিজের inbox-এ ঐ subject মিলান।
+3. Inbox-এর unsubscribe link খুলে নিশ্চিত করুন → `Unsubscribed`। পরের test campaign-এ ঐ inbox-এর জন্য নতুন delivery/Accepted নেই দেখুন। `Skipped`, `Simulated` বা campaign `Finished` মানেই চিঠি পৌঁছায়নি বা পৌঁছেছে—কোনোটিই একা প্রমাণ নয়। সন্দেহে provider মিলিয়ে তবে retry।
 
-## একই record পুনরায় যাচাই (read-only evidence collector)
+### ঘ. বাহ্যিক AI — সম্মতি ছাড়া নয়
 
-এটি payment শুরু, booking, mail পাঠানো বা AI invocation করে না। Operator-এর মালিকানাধীন HTTPS origin-এ non-demo পরীক্ষা করে private terminal-এ manager password prompt করে স্বল্পস্থায়ী session খোলে ও শেষে logout করে। চাইলে runtime secret store-এ `STAGING_MANAGER_TOKEN` আগে inject করুন (তাহলে ঐ session-এ logout করে না)। Provider secret এই script-এর দরকার নেই। Redirect follow করে না। **Origin নিজে যাচাই করুন।**
+Market help-এ নতুন আলোচনায় **সম্মতি না দিয়ে** delivery প্রশ্ন করুন: স্থানীয় `Market guide` উত্তর দেবে, নিজের provider log-এ call নেই। এবার **Send my question to the external AI assistant** বেছে অ-ব্যক্তিগত একটি প্রশ্ন করুন। UI-তে `AI assistant`-এর অখালি উত্তর **এবং** ঐ UTC সময় ও model-এর provider-side request log চাই। স্থানীয় fallback বা “AI is unavailable” বাহ্যিক সাফল্য নয়। শেষে **Request a representative** করলে manager-এর Support inbox-এ সেই thread দেখা যায়; তখন নিচের checker-ও তা পড়তে পারে।
 
-```sh
-# Operator terminal. RUN_START ধার্য করুন *পরীক্ষার আগে*, শেষে নয়।
-export STAGING_ORIGIN=https://staging.example.com
-RUN_START=$(date -u +%FT%TZ)
-# উপরের UI ধাপগুলি এখন চালান; কেবল নিজের সদ্য তৈরি record IDs স্থানীয়ভাবে নিচের variables-এ বসান।
+## ৩. একই রেকর্ডের অ্যাপ-পাশের প্রমাণ আবার পড়ুন
+
+নিচের script charge/booking/mail/model call করে না। *আপনার নিয়ন্ত্রিত* HTTPS domain-এ manager হিসেবে সাময়িক login করে নির্দিষ্ট রেকর্ড পড়ে logout করে। URL নিজের কি না নিজেই মিলান; অন্য origin-এ password দেওয়া নয়। `STAGING_MANAGER_TOKEN` private runtime-এ আগে দিলে সেটি ব্যবহার করে, সেই ধার করা session-এ logout করে না। কোনো provider secret script-কে দিতে হয় না। Redirect অনুসরণ করে না।
+
+আগের `RUN_START`-সহ সেই একই Bash terminal-এ project root থেকে **যেটি পরীক্ষা করেছেন শুধু তার লাইন** চালান। `<…>` পেস্ট না করে `read`-এর প্রশ্নে স্থানীয় রেকর্ড নম্বর দিন:
+
+```bash
+read -rp 'Staging HTTPS origin: ' STAGING_ORIGIN; export STAGING_ORIGIN
+read -rp 'Payment order ID: ' PAYMENT_ORDER_ID
 python3 scripts/staging-check.py --case payment --ref "$PAYMENT_ORDER_ID" --since "$RUN_START"
-python3 scripts/staging-check.py --case redx    --ref "$REDX_ORDER_ID"    --since "$RUN_START"
-python3 scripts/staging-check.py --case pathao  --ref "$PATHAO_ORDER_ID"  --since "$RUN_START"
-python3 scripts/staging-check.py --case mail    --ref "$CAMPAIGN_ID"      --since "$RUN_START"
-python3 scripts/staging-check.py --case ai      --ref "$THREAD_ID"        --since "$RUN_START"
+read -rp 'RedX order ID: ' REDX_ORDER_ID
+python3 scripts/staging-check.py --case redx --ref "$REDX_ORDER_ID" --since "$RUN_START"
+read -rp 'Pathao order ID: ' PATHAO_ORDER_ID
+python3 scripts/staging-check.py --case pathao --ref "$PATHAO_ORDER_ID" --since "$RUN_START"
+read -rp 'Campaign ID: ' CAMPAIGN_ID
+python3 scripts/staging-check.py --case mail --ref "$CAMPAIGN_ID" --since "$RUN_START"
+read -rp 'Handed-off thread ID: ' THREAD_ID
+python3 scripts/staging-check.py --case ai --ref "$THREAD_ID" --since "$RUN_START"
 ```
 
-Order ID রসিদে। Campaign UUID ও handed-off conversation UUID প্রয়োজনে নিজের manager session-এর Network tab-এ `/api/staff/studio/news`-এর `campaigns[].id` ও `/api/desk`-এর `id` থেকে নিন; **token নয়**, পুরো response/HAR export করবেন না। Mail checker নিজের inbox prompt করে; নতুন test inbox/confirmation ব্যবহার করুন। News deliveries সাম্প্রতিক ১০০টি দেখায়—বিচ্ছিন্ন test store-এ run-এর পরপর check করুন। `--case steadfast` সরাসরি blocked ফেরায়।
+Order ID রসিদে। Campaign/আলোচনার UUID দরকার হলে নিজের manager browser-এ Developer tools → Network → সংশ্লিষ্ট তালিকা আবার খুলুন। `/api/staff/studio/news`-এ `campaigns[].id`, `/api/desk`-এ আলোচনার `id` নিন, **token নয়**। পূর্ণ response/HAR export নয়। Mail checker নিজের পরীক্ষার inbox আলাদাভাবে চাইবে; সদ্য করা confirmation/campaign ব্যবহার করুন, delivery log-এ সাম্প্রতিক ১০০টি থাকে। `--case steadfast` কোনো অনুরোধ না করেই blocked ফেরায়।
 
-`APP_EVIDENCE` + exit 0 = ঐ run-এ app-side evidence মিলেছে, **provider-side চূড়ান্ত sign-off নয়**। `NOT_VERIFIED`/nonzero = record, consent, time window, credentials বা outcome মেলেনি; কারণ না মিটিয়ে live করবেন না। `--since`-এর পরের record ছাড়া পুরোনো সাফল্য গ্রহণ করে না।
+`APP_EVIDENCE` ও exit 0 = নির্দিষ্ট সময়ের পরে অ্যাপের রেকর্ড মেলেছে; **চূড়ান্ত ছাড়পত্র নয়**। `NOT_VERIFIED` বা nonzero হলে কারণ না মেটা পর্যন্ত live নয়। শুধু আগের test-এর রসিদ দিয়ে নতুন তারিখে pass দেখাবেন না।
 
-**Private sign-off sheet:** এক সারিতে `service | UTC run window | tested commit/image | record fingerprint | app outcome | redacted portal/inbox/log evidence | negative-case result | reviewer | PASS/FAIL/BLOCKED`। পূর্ণ transaction mapping operator-এর protected system-এ রাখুন; ticket-এ masked reference ও ফলাফলই যথেষ্ট। Raw gateway payload, address, email, private code, conversation, key, password বা confirm/unsubscribe URL প্রকাশ নয়। শেষে test integrations/flags বন্ধ, scheduled jobs ও unresolved payments/bookings reconcile, test keys revoke/rotate, temporary staff session logout করুন। এক সেবার pass অন্যটির বদলি নয়।
+## ৪. সই করার আগে খাতা
+
+| সেবা | UTC সময় / tested commit | রেকর্ডের আড়াল-করা পরিচয় | অ্যাপের ফল | portal / inbox / model-এর প্রমাণ | ব্যর্থ হওয়ার পরীক্ষার ফল | দায়িত্বপ্রাপ্ত / সিদ্ধান্ত |
+|---|---|---|---|---|---|---|
+| … | … | … | … | … | … | … · পাস / ব্যর্থ / অবরুদ্ধ |
+
+পূর্ণ transaction map শুধু অনুমোদিত ব্যক্তির কাছে রাখুন। Ticket-এ পূর্ণ মোবাইল, ঠিকানা, coupon, conversation, gateway payload বা unsubscribe/confirmation link নয়। শেষে সংযোগ ও flags বন্ধ করে app recreate, pending payment/booking/campaign মেলান, সাময়িক session logout ও পরীক্ষার চাবি প্রয়োজনমতো revoke/rotate করুন। **এক সেবার পাস অন্যটির ছাড়পত্র নয়।**
