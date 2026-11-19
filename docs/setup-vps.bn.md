@@ -53,6 +53,7 @@ sudoedit /etc/fruitpop/market.env
 | কোন নাম | কী মান নেবেন |
 |---|---|
 | `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, `ADMIN_PASSWORD` | **তিনটি পৃথক** শক্ত মান; প্রতিটির জন্য ব্যক্তিগত terminal-এ আলাদা `openssl rand -hex 32`। প্রথমটি DB প্রশাসক, দ্বিতীয়টি অ্যাপের DB user, তৃতীয়টি Store manager |
+| `JWT_SECRET` | কর্মীর JWT স্বাক্ষরের জন্য `openssl rand -base64 32` দিয়ে **আলাদা** চাবি। ফাঁকা রাখলে startup-এ নতুন চাবি হয়। restart-এ আগের session ফেরে না |
 | `BACKUP_KEY` | `openssl rand -base64 32`-এর পুরো এক লাইন; আলাদা গোপন কপি না থাকলে backup হারাতে পারেন |
 | `STORE_BIND`, `STORE_PORT` | যথাক্রমে `127.0.0.1`, `8080`। সামনের Nginx ছাড়া কেউ সরাসরি app port পাবে না |
 | `PUBLIC_URL` | `https://shop.example.com`-এর বদলে নিজের সম্পূর্ণ HTTPS নাম, শেষে slash নয় |

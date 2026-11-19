@@ -85,3 +85,15 @@ CREATE TABLE IF NOT EXISTS coupon_redemptions (
  FOREIGN KEY(order_id) REFERENCES market_orders(id), FOREIGN KEY(coupon_id) REFERENCES customer_coupons(id),
  CHECK(discount_amount > 0)
 );
+
+-- Additive identity mapping for Spring Data auditing. Not credentials or login sessions.
+CREATE TABLE IF NOT EXISTS audit_actors (
+ actor_id INT AUTO_INCREMENT PRIMARY KEY, role_name VARCHAR(24) NOT NULL, subject_id VARCHAR(42) NOT NULL,
+ UNIQUE(role_name,subject_id)
+);
+CREATE TABLE IF NOT EXISTS inventory_edits (
+ id VARCHAR(36) PRIMARY KEY, product_id VARCHAR(42) NOT NULL UNIQUE, revision_no INT NOT NULL,
+ created_by INT NOT NULL, created_at DATETIME(6) NOT NULL, update_by INT NOT NULL, update_at DATETIME(6) NOT NULL,
+ is_active BOOLEAN NOT NULL, FOREIGN KEY(product_id) REFERENCES fruits(id),
+ FOREIGN KEY(created_by) REFERENCES audit_actors(actor_id), FOREIGN KEY(update_by) REFERENCES audit_actors(actor_id)
+);

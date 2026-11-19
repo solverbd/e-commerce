@@ -1,0 +1,69 @@
+package com.fruitpop.market.service.impl;
+
+import static com.fruitpop.market.utility.Inputs.*;
+import static com.fruitpop.market.utility.MarketRules.amount;
+import static com.fruitpop.market.utility.MarketRules.grams;
+
+import com.fruitpop.market.authentication.StaffPrincipal;
+import com.fruitpop.market.model.*;
+import com.fruitpop.market.repository.InventoryEditRepository;
+import com.fruitpop.market.repository.InventoryRepository;
+import com.fruitpop.market.service.InventoryService;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+class InventoryServiceImpl implements InventoryService {
+    private final InventoryRepository inventory;
+    private final InventoryEditRepository edits;
+
+    InventoryServiceImpl(InventoryRepository inventory, InventoryEditRepository edits) {
+        this.inventory = inventory;
+        this.edits = edits;
+    }
+
+    /** The product lock serializes editors with checkout; JDBC changes and JPA audit share one transaction. */
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public String saveProduct(Map<String, Object> fields, StaffPrincipal staff) {
+        String id = val(fields, "id"), vendor = field(fields, "vendorId", 1, 42);
+        staff.workspace().requireShop(vendor);
+        boolean create = id.isEmpty();
+        if (create) id = UUID.randomUUID().toString();
+        else {
+            var current = inventory.lock(id);
+            staff.requireShop(current.vendorId()); // Also check the *stored* owner when transferring a product.
+            if (fields.containsKey("previousStock")) require(num(fields, "previousStock", 0, 1000000) == current.stock(),
+                "Stock has changed. Refresh and review the current quantity.");
+        }
+        inventory.requireShop(vendor);
+        var details = details(vendor, fields);
+        var previous = create ? ProductRules.DEFAULTS : inventory.rules(id);
+        var cost = amount(fields.getOrDefault("unitCost", previous.unitCost()));
+        require(cost.compareTo(new BigDecimal("9999999999.99")) <= 0, "Unit cost exceeds limit.");
+        var rules = new ProductRules(
+            staff.admin() && fields.containsKey("featured") ? yes(fields, "featured") : previous.featured(),
+            fields.containsKey("warnAt") ? num(fields, "warnAt", 0, 1000000) : previous.warnAt(), cost);
+
+        if (create) inventory.insert(id, details);
+        else inventory.update(id, details);
+        inventory.saveRules(id, rules);
+        var edit = edits.findByProductId(id).orElse(null);
+        if (edit == null) edit = new InventoryEdit(id);
+        edit.recordEdit();
+        edits.save(edit);
+        return id;
+    }
+
+    private ProductDetails details(String vendor, Map<String, Object> b) {
+        String category = val(b, "category"), photo = val(b, "photo"), unit = field(b, "unit", 1, 24);
+        require(CATEGORIES.contains(category) && PHOTOS.containsKey(photo), "Select a valid category and product photo.");
+        return new ProductDetails(vendor, field(b, "name", 2, 90), category, num(b, "price", 1, 100000), unit,
+            num(b, "stock", 0, 1000000), field(b, "badge", 0, 24), photo, PHOTOS.get(photo), field(b, "description", 5, 700),
+            yes(b, "listed"), grams(unit, num(b, "weightGrams", 1, 100000)));
+    }
+}

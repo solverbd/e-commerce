@@ -125,6 +125,7 @@ npm run build
 | `DB_USER` | `fruitpop_app` |
 | `DB_PASSWORD` | ধাপ ৩-এ MySQL যে মান দিয়েছে |
 | `ADMIN_PASSWORD` | ম্যানেজারের জন্য **অন্য** নতুন পাসওয়ার্ড, অন্তত ১২ অক্ষর (সীমা ১৮০)। স্থানীয় টার্মিনালে `node -p "require('node:crypto').randomBytes(24).toString('hex')"` দিয়ে তৈরি করতে পারেন |
+| `JWT_SECRET` | ঐচ্ছিক; খালি থাকলে startup-এ নতুন JWT signing key হয়। স্থায়ী মান ও login/session নিয়ম [ব্যাকএন্ড অধ্যায়ে](backend-architecture.bn.md) |
 | `BACKUP_KEY` | স্থানীয় টার্মিনালে **একবার** `node -p "require('node:crypto').randomBytes(32).toString('base64')"`। ফল পুরোটা রাখুন, শেষের `=` বাদ নয়। মাসজুড়ে একই চাবি; আলাদা নিরাপদ কপি রাখুন |
 | `BACKUP_DIR` | ধাপ ৪-এর **পুরো** পথ, যেমন নিজের `C:\Users\…\FruitPopPrivate\backups` বা `/home/…/FruitPopPrivate/backups`। উদাহরণের `…` নয়, নিজের আসল পথ দিন |
 | `SERVER_ADDRESS` | `127.0.0.1` — শুধু এই কম্পিউটার থেকে ব্যাকএন্ডে ঢুকতে পারবেন |
