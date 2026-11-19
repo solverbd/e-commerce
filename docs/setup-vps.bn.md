@@ -1,11 +1,24 @@
-# VPS-এ FruitPop: private MySQL, HTTPS ও স্থায়ী ডেটা
+# ৭ · পরে নিজের VPS-এ দোকান চালানো
 
-এটি **একটি app instance**-এর উদাহরণ: Ubuntu 24.04 LTS + Docker Compose v2 + host Nginx + Let's Encrypt। Browser → `https://shop.example.com` → Nginx → `127.0.0.1:8080` → Spring/React → private `db:3306`। VPS-এ Node, IntelliJ বা Maven লাগবে না; multi-stage Dockerfile সেগুলি দিয়ে build করে। নিচের domain/path নিজেরটি দিয়ে বদলান। নতুন server দিয়ে শুরু করুন; বিদ্যমান দোকান upgrade করলে আগে নিচের **Upgrade** পড়ুন।
+**এখন শুধু নিজের কম্পিউটারে পরীক্ষা করবেন? এই পাতা লাগবে না।** [লোকাল সেটআপ](setup-local.bn.md) ও [এক মাসের পরিকল্পনা](local-month.bn.md) অনুসরণ করুন। নিচের কাজগুলি **পরে**, দোকান ইন্টারনেটে তোলার সিদ্ধান্ত হলে। মাসের ব্যক্তিগত পরীক্ষার DB সরাসরি public server-এ তুলে দেবেন না।
 
-## ১. নেটওয়ার্ক ও runtime
+## ১. আগে বুঝে নিন কোথায় কী থাকবে
 
-- SSH key-সহ sudo user রাখুন। domain-এর DNS A record VPS-এর public IPv4-এ দিন; ব্যবহারযোগ্য IPv6 থাকলেই AAAA দিন। cloud firewall ও host firewall-এ HTTP 80/HTTPS 443 এবং **শুধু আপনার SSH port** অনুমোদন করুন। 3306, 5173, 8080 বাইরে খুলবেন না। SSH access পরীক্ষা না করে firewall enable করবেন না।
-- distro-র Docker packages ব্যবহার করলে (আগেই official Docker CE থাকলে দ্বিতীয় engine বসাবেন না):
+**VPS** মানে ভাড়া নেওয়া এমন একটি কম্পিউটার যেটি আপনার ল্যাপটপ বন্ধ থাকলেও চালু থাকে। **ডোমেইন** তার মনে রাখার মতো নাম। **DNS** সেই নাম থেকে ঠিকানা খুঁজে দেয়। **SSH** দিয়ে আপনি দূরের কম্পিউটারের terminal ব্যবহার করবেন। **Docker image** হল চালানোর জন্য প্যাকেট; **container** তার চলমান রূপ; **volume** হল container বদলালেও অক্ষত থাকার পৃথক ডিস্কের জায়গা। **HTTPS** মানে ব্রাউজার ও সার্ভারের মধ্যের তথ্য এনক্রিপ্টেড।
+
+নিচের পথ **একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance** ধরে। ব্রাউজার → `https://shop.example.com` → সামনের দরজা Nginx → `127.0.0.1:8080`-এ Spring/React → container-এর ব্যক্তিগত `db:3306`-এ MySQL। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। **`shop.example.com` আপনার কেনা নাম নয়**; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।
+
+## ২. সার্ভার ভাড়া, প্রবেশ ও নাম বসানো
+
+1. VPS প্রদানকারীর control panel-এ Ubuntu 24.04 LTS নিন। disk-এ MySQL, build ও backup-এর জায়গা রাখুন। কোন region, খরচ, snapshot ও recovery console পাচ্ছেন নোট করুন। Live ও staging হলে সম্ভব হলে পৃথক VPS নিন।
+2. নিজের PC-তে আগে SSH key না থাকলে `ssh-keygen -t ed25519` দিয়ে বানান। **পুরোনো key overwrite নয়**, passphrase রাখুন। provider-কে কেবল `.pub`-তে শেষ হওয়া *public* অংশ দিন; private ফাইল নয়। provider-এর নির্দেশ অনুযায়ী SSH key-সহ sudo ব্যবহারের অনুমতিপ্রাপ্ত account বানান। IP, account ও SSH port লিখে রাখুন।
+3. নিজের PC-র terminal-এ `ssh USER@SERVER_IP` (`USER`, `SERVER_IP` **বদলে** দিন; অন্য port হলে `ssh -p PORT USER@SERVER_IP`)। প্রথমবার host key fingerprint provider-এর console-এর সঙ্গে মিলিয়ে নিন। এবার `whoami` ও `hostname` দিন। ফল VPS-এর হলে পরের কমান্ডগুলি **VPS-এই**, নিজের PC-তে নয়। `sudo` প্রশাসকের অনুমতিতে একটি কমান্ড চালায়।
+4. ডোমেইনের DNS panel-এ দোকানের নামের **A record** VPS-এর public IPv4-তে দিন। সত্যিই কাজ করছে এমন IPv6 না থাকলে AAAA দেবেন না। DNS বদল ছড়াতে সময় লাগে; নিজের PC-তে `nslookup shop.example.com`-এ সঠিক IP আসে কি দেখুন।
+5. Provider-এর cloud firewall ও host firewall-এ **80/tcp, 443/tcp** এবং প্রশাসকের **সঠিক SSH port** (সম্ভব হলে কেবল আপনার IP থেকে) অনুমোদন করুন। `3306`, `5173`, `8080` public নয়। বিদ্যমান SSH সংযোগ রেখে **দ্বিতীয় terminal থেকে login পরীক্ষা করে** ও recovery console নিশ্চিত করে তবেই firewall নীতি প্রয়োগ করুন। SSH port অনুমোদনের আগে firewall চালু করে নিজেকে আটকে ফেলবেন না।
+
+## ৩. VPS-এ সরঞ্জাম ও প্রকল্প রাখুন
+
+নতুন stock Ubuntu-র package ব্যবহার করলে:
 
 ```sh
 sudo apt update
@@ -14,27 +27,42 @@ sudo systemctl enable --now docker nginx
 sudo docker compose version
 ```
 
-এখানে `sudo docker` ব্যবহার করেছি। `docker` group মূলত root-এর সমান ক্ষমতা দেয়। build-এর জন্য RAM/disk পর্যাপ্ত রাখুন বা CI-তে তৈরি **যাচাই করা image digest** ব্যবহার করুন। staging ও production-এ পৃথক database, Compose project, domain, env-file, key ও backup রাখুন।
+`v2...` চাই। আগে থেকেই official Docker Engine/Compose থাকলে পাশাপাশি আরেক engine বসাবেন না। এখানে `sudo docker` ব্যবহার করা হয়েছে; Docker group কার্যত root-সম ক্ষমতা পায়।
 
-## ২. কোড ও server-only configuration
+কোড ব্যক্তিগত রিপোজিটরির। প্রয়োজনে সার্ভারের জন্য **আলাদা read-only deploy key**-এর public অংশ repo-র অনুমোদিত administrator-কে দিয়ে access দিন। নিজের personal private key সার্ভারে কপি করবেন না। নিচের SSH clone-পথে GitHub-এর host fingerprint-ও প্রথমবার অফিসিয়ালটির সঙ্গে মিলান। বিকল্প: অনুমোদিত মাধ্যমে **পরীক্ষিত release-এর source tree** এনে `/opt/fruitpop/app`-এ রাখুন। পাসওয়ার্ড/টোকেন command line বা Git URL-এ নয়।
 
 ```sh
 sudo install -d -o "$USER" -g "$(id -gn)" -m 750 /opt/fruitpop
-git clone https://github.com/solverbd/e-commerce.git /opt/fruitpop/app
+git clone git@github.com:solverbd/e-commerce.git /opt/fruitpop/app
 cd /opt/fruitpop/app
-git rev-parse HEAD   # রিলিজের পরীক্ষিত commit-এর সঙ্গে মিলিয়ে নিন
+git rev-parse HEAD
+```
+
+release দায়িত্বপ্রাপ্ত ব্যক্তির পরীক্ষিত commit-এর সঙ্গে SHA মিলিয়ে তবেই চলুন। `Permission denied` বা `Repository not found` হলে অনুমতি/সঠিক repo দেখুন। শুরুতেই প্রতি reboot-এ clone করতে হবে না।
+
+## ৪. গোপন সেটিংস — প্রথম installation-এ একবার
+
+```sh
 sudo install -d -m 700 /etc/fruitpop
-sudo install -m 600 .env.example /etc/fruitpop/market.env   # শুধু নতুন installation-এ
+sudo test ! -e /etc/fruitpop/market.env && sudo install -m 600 .env.example /etc/fruitpop/market.env
 sudoedit /etc/fruitpop/market.env
 ```
 
-- `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, `ADMIN_PASSWORD`-এ **তিনটি পৃথক random** দিন (`openssl rand -hex 32` প্রতিটির জন্য; clipboard/terminal নিরাপদ রাখুন)। `.env`-তে কোনো উদাহরণ password অপরিবর্তিত রাখবেন না। DB root শুধু DB admin-এ ব্যবহৃত হয়।
-- `STORE_BIND=127.0.0.1`, `STORE_PORT=8080`, `PUBLIC_URL=https://shop.example.com` (শেষে slash নয়)। `BACKUP_KEY` = `openssl rand -base64 32`-এর output; encrypted archive-এর বাইরে offline escrow রাখুন।
-- প্রথম start-এ `ENABLE_LIVE_INTEGRATIONS=false`, `ENABLE_LIVE_MAIL=false`, AI URL/key/model খালি। **`SPRING_PROFILES_ACTIVE=demo` দেবেন না।** Staging verification শেষ না করে production payment/courier চালু করবেন না। `.env` Git, source ZIP, CI logs বা support chat-এ যাবে না। Compose-এর পূর্ণ rendered config-এ secret দেখা যেতে পারে; যাচাইয়ে `--quiet` ব্যবহার করুন।
+`test ! -e` আগের ফাইল ওভাররাইট রোধ করে। `sudoedit`-এ খোলা ফাইলে প্রতি লাইনে `নাম=মান` (আসল নাম ইংরেজিতে যেমন নিচে)। editor যদি nano হয়, শেষে `Ctrl+O`, Enter, `Ctrl+X`। ফাইল শুধু প্রশাসকের পড়ার অধিকার (৬০০), Git project-এর বাইরে থাকবে।
 
-## ৩. Build, start ও smoke check
+| কোন নাম | কী মান নেবেন |
+|---|---|
+| `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, `ADMIN_PASSWORD` | **তিনটি পৃথক** শক্ত মান; প্রতিটির জন্য ব্যক্তিগত terminal-এ আলাদা `openssl rand -hex 32`। প্রথমটি DB প্রশাসক, দ্বিতীয়টি অ্যাপের DB user, তৃতীয়টি Store manager |
+| `BACKUP_KEY` | `openssl rand -base64 32`-এর পুরো এক লাইন; আলাদা গোপন কপি না থাকলে backup হারাতে পারেন |
+| `STORE_BIND`, `STORE_PORT` | যথাক্রমে `127.0.0.1`, `8080`। সামনের Nginx ছাড়া কেউ সরাসরি app port পাবে না |
+| `PUBLIC_URL` | `https://shop.example.com`-এর বদলে নিজের সম্পূর্ণ HTTPS নাম, শেষে slash নয় |
+| বাহ্যিক সেবা | প্রথমে `ENABLE_LIVE_INTEGRATIONS=false`, `COURIER_ENV=disabled`, `ENABLE_LIVE_MAIL=false`। AI URL/model/key এবং provider চাবি খালি। স্বাভাবিক MySQL প্রোফাইলই রাখুন |
 
-নিচের shell function-টি একই terminal-এ সংজ্ঞায়িত করুন। পরে নতুন SSH session-এ আবার দিন। **project name পরিবর্তন করলে নতুন volumes দেখা যাবে**। আগে থেকে চলা deployment-এ তার বর্তমান project name-ই ব্যবহার করুন।
+পূর্ণ `docker compose config` print করলে secret দেখা যেতে পারে; নিচের মতো `--quiet` দিন। লগ বা configuration কারও সঙ্গে শেয়ার করার আগে ব্যক্তিগত মান বাদ দিন।
+
+## ৫. প্রথম build ও ভেতরের স্বাস্থ্য পরীক্ষা
+
+নিচে `market` একটি ছোট shell function: একই project name, config ও ফাইল ব্যবহার করে। **এটি কোনো ইনস্টল করা কমান্ড নয়**, নতুন SSH session-এ function-এর লাইনটি আবার দিন। এখানে নতুন VPS-এ project `fruitpop`; পুরোনো দোকানে তার **বিদ্যমান project name** ছাড়া চালালে অন্য volume দেখাবে। Staging-এর জন্য আলাদা host/env/project/domain/keys, production ফাংশন কপি করে দুই দোকান একই volume-এ নয়।
 
 ```sh
 cd /opt/fruitpop/app
@@ -43,14 +71,15 @@ market config --quiet
 market up -d --build
 market ps
 market logs --tail=50 market
-curl -fsS http://127.0.0.1:8080/api/store | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["demo"] is False; print("OK; fruits:",len(s["products"]))'
+market port market 8080
+curl -fsS http://127.0.0.1:8080/api/store | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["demo"] is False; print("OK",len(d["products"]))'
 ```
 
-Feature release এখনো `main`-এ না থাকলে clone-এর বদলে একই পরীক্ষিত source tree ব্যবহার করুন; deployment-এর SHA মিলিয়ে নিন। প্রথম build/DB init-এ সময় লাগে। `db` healthy ও `market` running চাই। `market port market 8080`-এ `127.0.0.1:8080`; DB-র host port নেই। App private MySQL user দিয়ে schema/seed একবার বসায়। DB অপ্রাপ্য হলে app-কে demo-তে নামাবেন না।
+`-d` মানে SSH বন্ধ করলেও পটভূমিতে চলে। প্রথম build/init-এ কয়েক মিনিট লাগতে পারে। `db` healthy, `market` running, প্রকাশিত app port `127.0.0.1:8080`, নতুন catalog হলে `OK 10`। নতুন DB-তে পণ্য/দোকান বসে; পরের শুরুতে পুরোনো অর্ডার মুছে না। Ready না হলে `market logs --tail=50 db` ও app logs দেখুন; বারবার volume ফেলে শুরু নয়।
 
-## ৪. DNS, Nginx ও TLS
+## ৬. ডোমেইন দিয়ে HTTPS পাতা খোলা
 
-`/etc/nginx/sites-available/fruitpop`-এ নিজের domain দিয়ে:
+VPS-এ `sudoedit /etc/nginx/sites-available/fruitpop` → নিচে **নিজের** domain বসিয়ে সংরক্ষণ করুন। Nginx ব্রাউজারের `/` এবং `/api/`—দুটিই একই app-এ পাঠাবে।
 
 ```nginx
 server {
@@ -68,36 +97,37 @@ server {
 ```
 
 ```sh
-sudo ln -s /etc/nginx/sites-available/fruitpop /etc/nginx/sites-enabled/fruitpop   # একবার
+sudo ln -s /etc/nginx/sites-available/fruitpop /etc/nginx/sites-enabled/fruitpop
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d shop.example.com --redirect
 sudo certbot renew --dry-run
 curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; assert json.load(sys.stdin)["demo"] is False; print("HTTPS OK")'
 ```
 
-`/` ও `/api/` **একই origin**। `/api/payments/ipn` এবং `/api/payments/return/{success,fail,cancel}`-এ provider-এর POST ঢুকতে হবে; এগুলিকে static route, blanket Basic Auth বা cache-এ ঢেকে দেবেন না। `#manage` ইত্যাদি hash browser-এ ব্যবহৃত হয়, Nginx-এ আলাদা rewrite নয়। Staging-এ operator ছাড়া কেউ checkout না করতে পারে এমন access control রাখুন, কিন্তু যাচাইকৃত callback paths-এ gateway পৌঁছাতে পারবে কি না পরীক্ষা করুন। Proxy পেছনে rate-limit hits এক IP-তে জমলে trusted proxy/client-IP configuration পর্যালোচনা করুন; public forwarded header অন্ধভাবে বিশ্বাস করবেন না।
+প্রথম link কমান্ডটি একবার। `nginx -t` ব্যর্থ হলে reload নয়, ফাইল ও বানান ঠিক করুন। Certbot আপনার নিয়ন্ত্রিত নামের certificate নেয় ও renewal প্রস্তুত করে; prompts পড়ুন। নিজের PC-তে `https://নিজের-ডোমেইন`-এ নিরাপদ সংযোগ দেখুন, **Store manager**-এ password লাগে নিশ্চিত করুন। `502` হলে আগে VPS-এ `127.0.0.1:8080/api/store`; certificate না হলে DNS, A/AAAA ও 80/443 যাচাই করুন। Certificate সংক্রান্ত warning অগ্রাহ্য করে password দেবেন না।
 
-**হস্তান্তরের আগে:** private window-এ দোকান খুলুন → manager login-এ password চাইতে হবে → Site settings-এ নাম, support email, charges, vendor mode দিন → Inventory-তে seed weight/price/stock, Vendor shops-এ password ঠিক করুন। লোকাল বা staging-এ [কেনা থেকে ডেলিভারি](user-guide.bn.md) পুরোটা চালান। Real provider mode-এর আগে [স্টেজিং গেট](staging.bn.md) পূরণ করুন।
+Payment এলে `/api/payments/ipn` ও `/api/payments/return/{success,fail,cancel}`-তে provider-এর POST পৌঁছাতে হবে। এগুলি static page/cache নয়। `#manage`-এর মতো অংশ ব্রাউজারেই থাকে। Staging-এ access সীমিত রাখুন কিন্তু নির্দিষ্ট callback পথটি অনুমোদিত provider-এর জন্য সচল কি না পরীক্ষা করুন। Proxy-র পেছনে সব login একই IP-র rate-limit-এ পড়লে trusted proxy/client-IP নীতি দেখুন; ইন্টারনেটের যেকোনো forwarded header সত্য ধরবেন না।
 
-## ৫. দৈনন্দিন কাজ, backup, upgrade ও rollback
+## ৭. বন্ধ/চালু, রক্ষণাবেক্ষণ ও উদ্ধার
 
-| কাজ | পদ্ধতি |
+| কাজ | কী করবেন |
 |---|---|
-| দেখা / থামানো / চালু | `market ps`, `market logs --since=10m market`, `market stop`, `market start`; `restart: unless-stopped` host reboot-এ সহায়তা করে |
-| env পরিবর্তন | `sudoedit /etc/fruitpop/market.env`, তারপর `market up -d --no-deps --force-recreate market`। শুধু `restart` নতুন env পড়ে না। চলমান DB volume-এর password `.env` বদলালে DB-তে বদলায় না; আগে DB-র জন্য সমন্বিত rotation plan করুন |
-| ডেটা | named volumes `market-data` (MySQL) ও `market-backups`। **`down -v`, volume prune, live DB-র ফাইল কপি করবেন না।** Disk space, logs, TLS expiry ও off-host backup নিয়মিত monitor করুন |
-| Backup | Business studio → Project backups → Back up now → Ready → Download archive। Automatic interval/retention ঠিক করুন। `.fpop` encrypted হলেও তাতে customer PII, private voucher ও database আছে; access-restricted off-host storage-এ নিন। Source bundle-এ deploy secrets নেই |
+| অবস্থা দেখা | `market ps`, `market logs --since=10m market`। disk space (`df -h`), backup, TLS renewal ও service uptime পর্যবেক্ষণের দায়িত্ব ঠিক করুন |
+| বন্ধ / চালু | `market stop` / `market start`; `restart: unless-stopped` reboot-এ সহায়ক। `market-data`-তে DB, `market-backups`-এ archive। **`down -v` বা volume prune নয়**, live data files কপি করে backup নয় |
+| app environment বদল | `sudoedit /etc/fruitpop/market.env`, তারপর `market up -d --no-deps --force-recreate market`। সাধারণ restart ফাইলের নতুন মান নেয় না। DB password ঘোরানো হলে আগে DB-তেও সুরক্ষিত সমন্বিত পরিবর্তনের পরিকল্পনা; পুরোনো volume-এ env edit মাত্রে password বদলায় না |
+| ব্যাকআপ | Project backups থেকে `Ready` archive নামিয়ে **VPS-এর বাইরের কপি** ও আলাদা key রাখুন। [সম্পূর্ণ restore drill](backup-restore.bn.md) recovery machine-এর নতুন খালি `fruitpop_restore_*`-এ করুন, VPS-এর চলন্ত দোকানের ওপর নয় |
 
-**Restore drill** (production ছুঁয়ে নয়): আলাদা recovery machine/venv-তে `python3 -m venv .venv` → `. .venv/bin/activate` → `pip install cryptography pymysql` → `python scripts/restore.py /private/path/backup.fpop`। Key prompt-এ দিন। Source উদ্ধার করতে `--project-zip /private/path/new-sources.zip`। DB ফেরাতে MySQL-এ **খালি** `fruitpop_restore_drill` schema ও শুধু তার user তৈরি করে:
+ব্যবহারের আগে manager name/email, পণ্যের আসল stock/ওজন/মূল্য, fee, সক্রিয় দোকান ও vendor password ঠিক করুন। [ভূমিকা ও অর্ডারের অনুশীলন](user-guide.bn.md) করুন। কেবল HTTPS পাতা চলা পেমেন্ট বা delivery প্রস্তুত হওয়ার প্রমাণ নয়; [নিজের অ্যাকাউন্টে স্টেজিং যাচাই](staging.bn.md) আলাদা।
 
-```sh
-python scripts/restore.py /private/path/backup.fpop --database fruitpop_restore_drill --host 127.0.0.1 --port 3306 --user fruitpop_restore
-```
+## ৮. সংস্করণ বদল ও প্রয়োজনে আগেরটিতে ফেরা
 
-এটি recovery DB-র local/private address, live Compose DB নয়। key ও DB password prompt হয়। non-empty schema-তে restore প্রত্যাখ্যাত হয়। DDL আংশিক হলে নতুন খালি schema নিন। Restore-এর পরে outbound বন্ধ, maintenance চালু; আলাদা **non-demo** instance-এ provider key ছাড়াই পরীক্ষা করুন। Manifest counts, invoice net total, coupon usage, ledger debit=credit ও stock মিলিয়ে নিন। Archive storage, TLS, `.env` ও encryption key আলাদাভাবে ফিরিয়ে আনতে হবে।
+1. বর্তমান commit, image digest (প্যাকেটের অপরিবর্তনীয় পরিচয়), env ও Compose project name নোট করুন। Maintenance on, auto-dispatch off; pending payment, parcel, mail মেলান এবং নতুন লেখা থামান। off-host archive নিয়ে **সত্যি restore করে** দেখুন।
+2. আগে বিচ্ছিন্ন staging-এ নতুন সংস্করণ/স্কিমা পরীক্ষা। কুপন সংস্করণে দুই সম্পর্কিত টেবিল ও GL `5300` যোগ হয়; পুরোনো অর্ডার আবার লেখা হয় না। পুরোনো `live`-লেবেলধারী sandbox payment থাকলে **পুরোনো পরিবেশে** আগে মেলান। বাস্তব কুরিয়ারের `COURIER_ENV=production` স্পষ্ট opt-in ছাড়া চলবে না। দূরের load balancer থাকলে loopback bind-এর জন্য বেসরকারি routing আলাদা পরিকল্পনা করুন।
+3. নিজের পরীক্ষিত source tree থেকে `market up -d --build`; অথবা পরীক্ষিত private registry digest ব্যবহার করলে `market.env`-এ **আসল** `MARKET_IMAGE=ghcr.io/…@sha256:…` নির্ধারণ করে অনুমোদিত registry login-সহ `market pull market`, `market up -d --no-build market`। পুরোনো DB/user/volumes একই রাখুন। ভেতরে ও HTTPS-এ health, password login, আগের রসিদ ও হিসাব মেলার পরে তবেই maintenance ছাড়ুন।
+4. ব্যর্থ হলে নতুন checkout খুলবেন না। আগের যাচাই করা image/config নিয়ে ফের চালানোকে **rollback** বলে। এতে MySQL-এ ইতিমধ্যে হওয়া লেনদেন/স্কিমা ফিরে যায় না। ছাড়সহ অর্ডার হলে কুপন বোঝে না এমন পুরোনো binary দিয়ে fulfilment নয়। প্রয়োজন হলে verified কপি একটি **নতুন** DB-তে তুলে মাঝের সব লেনদেন মিলিয়ে পরিকল্পিতভাবে বদলান।
 
-**Upgrade:** (১) maintenance on, auto-dispatch off; pending payment/parcel/mail reconcile, নতুন writes থামান। (২) off-host backup + restore যাচাই; পুরোনো commit/image digest এবং volume/project name নোট করুন। (৩) staging-এ প্রথমে নতুন code/image ও schema চালান। কুপন upgrade-এ দুই companion table ও GL `5300` যোগ হয়; পুরোনো অর্ডার rewrite হয় না। (৪) VPS-এ পরীক্ষিত revision নিয়ে `market up -d --build` (published digest হলে env-তে `MARKET_IMAGE=ghcr.io/...@sha256:...`, `market pull market` → `market up -d --no-build market`)। উপরের দুই smoke check, manager login, tracking ও history যাচাই করে maintenance ছাড়ুন।
+### ঐচ্ছিক: স্বয়ংক্রিয় যাচাই ও প্রকাশ (CI/CD)
 
-**এই সংস্করণের সতর্কতা:** authenticated courier-এর জন্য `COURIER_ENV=production` এখন **explicit opt-in**; missing/ভুল value-তে real booking বন্ধ। `STORE_BIND`-এর default loopback; আগে দূরের load balancer ব্যবহার করলে আগে private routing/firewall ঠিক করুন। নতুন sandbox payment-এর mode `sandbox`; আগের `live`-লেবেলযুক্ত sandbox pending order থাকলে **পুরোনো instance/merchant portal-এ আগে reconcile** করুন। পুরোনো DB/keys দিয়ে sandbox ↔ production বদলে pending order মেটাবেন না।
+এটি লোকাল মাস বা হাতে VPS install-এর পূর্বশর্ত নয়। `.github/workflows/verify.yml` build, H2 ও বিচ্ছিন্ন MySQL 8.4, তারপর Ubuntu 24.04-এ Chromium পরীক্ষা করে। সফল **push to main** যাচাইয়ের পরে `release.yml` পরীক্ষিত commit-এর `ghcr.io/<owner>/<repo>:sha-<commit>` image প্রকাশের জন্য বানানো; PR যাচাই নিজে প্রকাশ/deploy নয়।
 
-**Rollback:** নতুন checkout না খুলে maintenance রেখেই আগের digest/config-এ ফিরুন। **ছাড়সহ অর্ডার থাকলে পুরোনো coupon-না-বোঝা binary-তে fulfilment চালাবেন না** (invoice/ledger ভুল হবে)। Image rollback ডেটা rollback নয়; প্রয়োজনে verified backup একটি *নতুন* DB-তে ফিরিয়ে intervening transactions মিলিয়ে তারপর cutover। কোনো test এই VPS-এ deployment বা সফল rollback প্রমাণ করে না। Protected runner/CD-র বিকল্প নির্দেশনা [studio.md](studio.md)-তে।
+স্বয়ংক্রিয় deploy চাইলে কেবল বিশ্বস্ত **পৃথক** self-hosted Linux runner (`fruitpop-production` label), registry access, Docker Compose v2, Python 3, curl ও reviewers-সহ সুরক্ষিত `production` environment রাখুন। repo variable `ENABLE_MARKET_DEPLOY=true`, `COMPOSE_ENV_FILE` = host-এর আগে থেকে থাকা সুরক্ষিত env-file-এর পথ (runner-এর প্রয়োজনমতো সীমিত পড়ার অনুমতি), `MARKET_COMPOSE_PROJECT` = ঠিক **বিদ্যমান** project name। pipeline tag নয়, তৈরি হওয়া **digest** pull করে, `/api/store` ও স্বাভাবিক প্রোফাইল মেলায়। readiness ব্যর্থ হলে আগের স্থানীয় image ফিরিয়ে চালানোর চেষ্টা করে; DB rollback করে না। Workflow রাখা মানেই আপনার VPS/চাবি প্রস্তুত বা deploy সফল হয়েছে এমন নয়।

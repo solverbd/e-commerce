@@ -1,122 +1,53 @@
-# FruitPop Market
+# FruitPop Market — বাংলা নির্দেশিকা
 
-বাংলাদেশের ফলের জন্য **React + Java Spring Boot + MySQL** সিঙ্গেল ও মাল্টি-ভেন্ডর ই-কমার্স অ্যাপ। ৪টি নমুনা দোকান, ১০ ধরনের ফল, স্থানীয় ছবি, টাকায় দাম এবং ঢাকা শহরের ডেলিভারি এলাকা দিয়ে শুরু হয়। একই অ্যাপ স্টোরফ্রন্ট এবং ম্যানেজমেন্ট ওয়ার্কস্পেস পরিবেশন করে।
+**আপনার লক্ষ্য:** নিজের কম্পিউটারে ফলের দোকান চালাবেন, অর্ডার সত্যিই MySQL-এ জমা হবে, পরদিন কম্পিউটার চালু করেও গতকালের অর্ডার পাবেন। এভাবে **এক মাস** দোকানটি পরীক্ষা করবেন। এর জন্য ডোমেইন কিনতে, VPS ভাড়া নিতে, কার্ড দিতে বা কোনো কুরিয়ারের অ্যাকাউন্ট খুলতে হবে না।
 
-## নির্দেশিকা: কোথা থেকে শুরু করবেন
+**প্রথম কাজ → [ধাপে ধাপে লোকাল সেটআপ খুলুন](docs/setup-local.bn.md)** (`docs/setup-local.bn.md`)। শুরুতে শুধু এই পাতাটি অনুসরণ করুন। তারপর [প্রথম অর্ডার দিন](docs/user-guide.bn.md) এবং [এক মাসের খাতা](docs/local-month.bn.md) খুলুন। এখানে প্রদর্শনী নয়; স্বাভাবিক পাসওয়ার্ড-সুরক্ষিত অ্যাপ ও ডিস্কে রাখা MySQL ব্যবহার করবেন।
 
-| আপনার কাজ | বাংলা গাইড |
-|---|---|
-| নিজের কম্পিউটারে development | [VS Code-এ React, IntelliJ IDEA-তে Spring Boot: demo ও MySQL](docs/setup-local.bn.md) |
-| VPS-এ install, চালানো, backup ও upgrade | [Docker Compose + Nginx + HTTPS](docs/setup-vps.bn.md) |
-| দোকান ব্যবহার ও নির্দিষ্ট গ্রাহককে ছাড় দেওয়া | [ক্রেতা, ম্যানেজার, ভেন্ডর ও প্রতিনিধির ব্যবহারবিধি](docs/user-guide.bn.md) |
-| নিজের credentials দিয়ে provider যাচাই | [Staging acceptance: পদ্ধতি, evidence ও বর্তমান blockers](docs/staging.bn.md) |
+**এক ফাইলে পড়তে চাইলে:** [সম্পূর্ণ অফলাইন বাংলা সহায়িকা](docs/FruitPop-Guide.bn.html) (`docs/FruitPop-Guide.bn.html`) সংরক্ষণ করে ডাবল-ক্লিক করুন। সেটি ব্রাউজারে খুলবে; সূচি, বাংলা ফন্ট ও সব অধ্যায় ফাইলটির মধ্যেই আছে। পড়তে সাইন ইন বা কোনো অ্যাপ চালানোর প্রয়োজন নেই। Print → Save as PDF দিয়ে নিজের PDF-ও রাখতে পারেন।
 
-**Customer coupons:** Store manager → Customers → গ্রাহকের সারির টিকিট চিহ্ন। নির্দিষ্ট টাকা বা শতাংশ, ন্যূনতম কেনাকাটা, সর্বোচ্চ ছাড়, মেয়াদ ও ব্যবহারসীমা দিন। গ্রাহক একই delivery mobile ও private code দিয়ে checkout-এ Apply করবেন। ছাড় দোকান বহন করে; invoice, collection ও হিসাব net অঙ্কে মেলে।
+## আগে চারটি জিনিস বুঝুন
 
-## ব্যবহার করে দেখুন
+একটি অর্ডারের পথ: **ব্রাউজারে ফল বাছাই → Spring Boot দাম ও মজুত যাচাই → MySQL-এ অর্ডার লেখা → ব্রাউজারে রসিদ**। মাঝখানে Java বন্ধ থাকলে শুধু সুন্দর পাতা খুললেও অর্ডার যাবে না।
 
-- **Shop** — ক্যাটাগরি, সার্চ, দাম অনুযায়ী সাজানো, পণ্যের বিবরণ, পছন্দের তালিকা ও কার্ট। এক অর্ডারেই একাধিক দোকানের পণ্য নেওয়া যায়।
-- **Our growers** — বিক্রেতার প্রোফাইল ও নিজস্ব ক্যাটালগ।
-- **Checkout → Track order** — ক্যাশ অন ডেলিভারি বা সক্রিয় অনলাইন গেটওয়ে। রসিদের অর্ডার নম্বর ও মোবাইল নম্বর দিয়ে স্ট্যাটাস দেখুন। একই ডিভাইসে সাম্প্রতিক রসিদও থাকে।
-- **Store manager** — উপরের বারে। অর্ডার, গ্রাহকের প্রোফাইল, স্টক, পণ্যের দাম, দোকান, পেমেন্ট ও কুরিয়ার, সাইট সেটিংস এবং সার্ভিস হেলথ এখান থেকে পরিচালনা করুন।
-- **Vendor portal** — ফুটারে। বিক্রেতা কেবল নিজের পণ্য, দোকান ও অর্ডারের নিজস্ব অংশ দেখতে ও প্যাক করতে পারেন। ম্যানেজার দোকান সম্পাদনার সময় বিক্রেতার পাসওয়ার্ড সেট করেন।
+| কী | সহজ অর্থ | এই প্রকল্পে কোথায় |
+|---|---|---|
+| React (ফ্রন্টএন্ড) | ক্রেতা বা ম্যানেজার যে পর্দায় ক্লিক করেন | `frontend/`; VS Code-এ সম্পাদনা, Vite দিয়ে চালানো |
+| Spring Boot (ব্যাকএন্ড) | Java-তে লেখা দোকানের নিয়ম: কে কী করতে পারে, কত টাকা, কত মজুত | `backend/`; IntelliJ IDEA-তে চালানো |
+| MySQL (ডেটাবেস) | ডিস্কে রাখা খাতা। টেবিলে একেকটি সারি একেকটি রেকর্ড | মাসের ম্যানুয়াল পরীক্ষায় `fruitpop_month` |
+| API | পর্দা ও ব্যাকএন্ডের মধ্যে প্রশ্ন–উত্তরের ঠিকানা | যেমন `/api/store` থেকে দোকানের তথ্য আসে |
 
-**ডেমোতে বাস্তব টাকা কাটা বা পার্সেল বুক হয় না।** প্রদর্শনীর ওয়ার্কস্পেসে `Enter demo workspace` চাপলেই ঢোকা যায়। নমুনা ঠিকানা/নম্বর ব্যবহার করুন। এই মোডে বাস্তব গ্রাহকের তথ্য রাখবেন না।
+`127.0.0.1` মানে **যে কম্পিউটারে বসে ব্রাউজার খুলেছেন, সেই কম্পিউটার**। কোলনের পরের সংখ্যা দরজার নম্বর বা *পোর্ট*: `5173` দোকানের পর্দা, `8080` ব্যাকএন্ড, `3306` MySQL। MySQL-এর দরজা ব্রাউজারে খুলতে হয় না। IDE মানে কোড খোলা ও চালানোর সফটওয়্যার; টার্মিনাল মানে যেখানে কমান্ড লিখে Enter চাপেন।
 
-## নতুন স্টুডিও কোথায় পাবেন
+## কোন পর্যায়ে কোন পাতা পড়বেন
 
-| প্রয়োজন | মেনু |
-| --- | --- |
-| দোকানের মডেল বদল, থিম/রং, ওজনভিত্তিক চার্জ, ইনভয়েস ডিফল্ট | Store manager → Site settings |
-| হিসাব, জার্নাল, ভেন্ডর পাওনা, কোটেশন ও ইনভয়েস | Business studio → Accounting / Trade documents |
-| কর্মী, হাজিরা, বেতন ও সাপোর্ট প্রতিনিধি | Business studio → Employees / Support inbox |
-| পোস্টার (PNG), নিউজলেটার, রিভিউ, সব রিপোর্টের PDF ও Excel | Business studio → Poster designer / Newsletter / Review moderation / Reports |
-| ম্যানুয়াল ও অটোমেটিক ব্যাকআপ, রিটেনশন, আর্কাইভ | Business studio → Project backups |
-| Featured / Trending / Reviewed, উন্নত ফিল্টার, লাইভ প্রতিনিধির অনুরোধ | Fruit market → The fruit stand / Market help |
+| কখন | নির্দেশিকা | শেষে কী মিলিয়ে দেখবেন |
+|---|---|---|
+| শুরুতে | [১. কম্পিউটার প্রস্তুত, MySQL, IntelliJ ও VS Code](docs/setup-local.bn.md) | ম্যানেজারের পাসওয়ার্ড লাগে; স্বাস্থ্য পাতায় `MySQL` |
+| প্রথম দিন | [২. ক্রেতা, ম্যানেজার, বিক্রেতা ও প্রতিনিধির কাজ](docs/user-guide.bn.md) | একই অর্ডার নম্বর ক্রেতার রসিদ ও ম্যানেজারের তালিকায় |
+| প্রতিদিন | [৩. এক মাসের লোকাল পরীক্ষা ও ফল লেখার ছক](docs/local-month.bn.md) | পুনরায় চালুর পরও অর্ডার আছে; প্রতিদিনের ফল নিজের খাতায় |
+| প্রথম দিন থেকেই | [৪. ব্যাকআপ নেওয়া ও আলাদা ডেটাবেসে ফিরিয়ে দেখা](docs/backup-restore.bn.md) | কেবল ফাইল নয়, সেটি থেকে সত্যিই তথ্য ফেরে |
+| হিসাব শেখার সময় | [৫. ব্যবসা স্টুডিও: কোটেশন, ইনভয়েস, হিসাব, কর্মী ও রিপোর্ট](docs/studio.md) | আলাদা ইনভয়েসের আদায় ও হিসাবের দুই দিক মেলে |
+| সফটওয়্যারের নিজস্ব পরীক্ষা চাইলে | [৬. নিরাপদ MySQL পরীক্ষা ও আগের যাচাইয়ের ফল](docs/verification.md) | শুধু ফেলে দেওয়ার `fruitpop_test`-এ স্বয়ংক্রিয় পরীক্ষা |
+| **পরে**, অনলাইনে তোলার সিদ্ধান্ত হলে | [৭. VPS, Nginx, HTTPS ও সংস্করণ বদল](docs/setup-vps.bn.md) | সার্ভার ও সার্টিফিকেট যাচাই; ডেটাবেস প্রকাশিত নয় |
+| **পরে**, বাইরের সেবা লাগলে | [৮. সংযোগ ও API অভিধান](docs/integrations.md) · [৯. নিজের অ্যাকাউন্টে স্টেজিং যাচাই](docs/staging.bn.md) | পেমেন্ট/কুরিয়ার প্রতিষ্ঠানের রেকর্ডের সঙ্গে অঙ্ক মেলে |
 
-একই স্টোরে Single ↔ Multi বদলালে পুরোনো অর্ডার, দোকান বা হিসাব মুছে যায় না। **[স্টুডিও ও ব্যাকআপ গাইড](docs/studio.md)**-এ ওজনের সূত্র, হিসাবের পোস্টিং, কাস্টম টেমপ্লেট, রিস্টোর ও CI/CD কনফিগারেশন দেওয়া আছে। **[SQA রেকর্ড](docs/verification.md)**-এ যাচাই করা কাজ ও সীমাবদ্ধতা আলাদা করা আছে।
+যদি প্রথম দিন থেকেই IDE না খুলে দীর্ঘসময় দোকান চালু রাখতে চান, ৩ নম্বর পাতার **বিকল্প Compose ব্যবস্থা** আগে পড়ুন। সেটি নিজের আলাদা MySQL ভান্ডার বানায়; মাসের মাঝখানে IDE-পথ ছেড়ে সেখানে গেলে আগের অর্ডার নিজে থেকে আসবে না।
 
-## MySQL দিয়ে চালানো (Docker Compose)
+**লিংক না খুললে:** এগুলি এই প্রকল্পের ফাইল, `arena.ai/agent/docs/...` ওয়েব ঠিকানা নয়। Arena-র ফাইল ভিউয়ার বা VS Code-এ `e-commerce` ফোল্ডারের `docs` খুলে ফাইলটি বেছে নিন। VS Code-এ Markdown (`.md`) খোলা অবস্থায় Windows/Linux-এ `Ctrl+Shift+V`, Mac-এ `⌘+Shift+V` দিলে সাজানো লেখা দেখবেন। ইন্টারনেট ছাড়াও নিজের কপি পড়া যায়। GitHub-এ দেখতে ব্যক্তিগত রিপোজিটরিটির অনুমতিযুক্ত অ্যাকাউন্টে সাইন ইন করতে হবে।
 
-Docker Engine এবং Compose v2 প্রয়োজন।
+## খাতা তিনটি গুলিয়ে ফেলবেন না
 
-```bash
-cp .env.example .env
-# Set separate random MYSQL_ROOT_PASSWORD, DB_PASSWORD and ADMIN_PASSWORD in .env.
-# ADMIN_PASSWORD must be at least 12 characters.
-docker compose up --build -d
-```
+- **`fruitpop_month`** — আপনি পর্দায় বসে যে পরীক্ষা করবেন তার ধারাবাহিক ইতিহাস। কখনো খালি করবেন না, টেস্ট স্যুট চালাবেন না। নিচের সব মূল নির্দেশনা এই লোকাল MySQL-এর জন্য।
+- **`fruitpop_test`** — ইচ্ছা করলে একই কম্পিউটারে আলাদা MySQL ডেটাবেস ও আলাদা ব্যবহারকারী দিয়ে স্বয়ংক্রিয় পরীক্ষা। স্যুট প্রতি পরীক্ষার আগে এখানকার টেবিল খালি করে। এটি দোকান চালানোর ডেটাবেস নয়।
+- **`fruitpop_restore_w1`** (পরে ভিন্ন নাম) — ব্যাকআপ খুলে পরীক্ষা করার শুরুতে **খালি** খাতা। পুরোনো খাতা মুছে নতুন পরীক্ষা নয়।
 
-Open **http://localhost:8080**. This starts MySQL 8.4 on the private Compose network and builds the React frontend into the Spring Boot JAR. The database is not published. Data is retained in the `market-data` volume across restarts. The first successful startup creates the schema and seeds the catalog once; later restarts do not overwrite shop changes.
+শুরুতে ৪টি দোকান ও ১০টি ফল অ্যাপ নিজে বসায়। এগুলি সম্পাদনা করা যায়; প্রথমবার টেবিল বানানো আর প্রতিদিন ডেটা রিসেট এক জিনিস নয়। প্রকল্প একবারে একটি ব্যাকএন্ড চালানোর জন্য তৈরি। কার্ট ও পছন্দের তালিকা ব্রাউজারে থাকে; চূড়ান্ত দাম, মজুত, অর্ডার ও হিসাবের কর্তৃত্ব MySQL-সহ ব্যাকএন্ডের।
 
-The default profile always uses MySQL and requires the manager password. Payment, courier and webhook connections start **disabled** on a fresh non-demo database. COD checkout works without third-party credentials. Set a real support email in **Site settings**, rotate secrets, and put a TLS reverse proxy in front of the app before accepting real customers. Do not share a production database with demo or test instances.
+**এই মাসের সীমা:** সম্মত পরীক্ষার তথ্য ব্যবহার করুন। ক্যাশ অন ডেলিভারি বেছে রসিদ বানানো মানে টাকা আদায় নয়। পেমেন্ট, কুরিয়ার, ইমেইল, বাহ্যিক AI ও স্বয়ংক্রিয় পাঠানো বন্ধ রাখুন। পাসওয়ার্ড, ব্যাকআপের চাবি, রসিদের গোপন টোকেন বা ব্যক্তিগত কুপন Git-এ, রিপোর্টের স্ক্রিনশটে বা চ্যাটে রাখবেন না।
 
-## Local development
+## ফোল্ডারগুলির কাজ (কোনোটিই আপনার অর্ডারের খাতা নয়)
 
-Requirements: Node 22, JDK 17 or 21, Maven 3.9+, and (for the default profile) MySQL 8.x.
+`frontend/`-এ পর্দা, ছবি ও নকশা; `backend/`-এ Java ও টেবিলের কাঠামো; `tests/`-এ ব্রাউজারের পরীক্ষা; `scripts/`-এ backup ফেরানো ও release-এর সহায়ক নির্দেশ; `docs/`-এ এই বইয়ের অধ্যায়। `Dockerfile`, `compose.yaml` ও `.env.example` কেবল প্যাকেট/সার্ভার তৈরির পথে দরকার। **কোডের ZIP নামানো আর MySQL-এর অর্ডার বাঁচিয়ে রাখা আলাদা কাজ।**
 
-```bash
-# Terminal 1: start the API. Create the MySQL database/user first.
-export DB_URL='jdbc:mysql://127.0.0.1:3306/fruitpop?connectionTimeZone=UTC'
-export DB_USER=fruitpop
-# Export DB_PASSWORD and ADMIN_PASSWORD from a local secret store.
-mvn -f backend/pom.xml spring-boot:run
-
-# Terminal 2: React with hot reload; /api is proxied to Spring Boot.
-npm ci
-npm run dev
-```
-
-Visit the Vite URL (default port 5173). All browser requests use relative URLs; no browser-to-localhost API URLs, remote image hosts or externally hosted fonts are required.
-
-**Self-contained development demo:** `./scripts/demo.sh` builds the UI and runs Spring Boot at port 8080. This explicit `demo` profile uses a file-backed H2 database by default; to use a dedicated **MySQL** demo database instead, set `DEMO_DB_URL`, `DEMO_DB_USER`, `DEMO_DB_PASSWORD`. H2 is optional and is never a silent fallback when MySQL is unavailable. Live provider calls are blocked in the demo profile regardless of environment credentials.
-
-## Included catalog
-
-| Vendor | Location | Fruits |
-| --- | --- | --- |
-| Padma Orchards | Rajshahi | Himsagar Mango, Sabri Bananas |
-| Berry Fields | Gazipur | Sweet Strawberries, Plump Blueberries |
-| Green Valley Farm | Sylhet | Malta Oranges, Honey Pineapple |
-| Hilltop Harvest | Rangamati | Green Kiwi, Royal Gala Apples, Pink Dragon Fruit, Ruby Pomegranate |
-
-The seed is in `backend/src/main/resources/seed.json`. All shop identities are illustrative. The generated fruit photographs are optimized local WebP assets.
-
-## Order and operations workflow
-
-1. Checkout validates quantities, active listings and vendors, and computes BDT prices/delivery **on the server**. Transactions lock product rows in a consistent order. An idempotency key prevents a repeated checkout from deducting stock twice. Order lines snapshot price, vendor, pack size and shipping weight.
-2. COD orders start as **Placed**. Online orders reserve stock as **Awaiting payment**. Simulated payments never request card data; abandoned demo reservations expire after 30 minutes.
-3. In **Orders**, confirm, pack, book a courier, then mark delivery/collection. If **Site settings → Automatic delivery booking** is enabled, a background worker books the preferred enabled courier after confirmation (checks every 20 seconds). A single booking reservation prevents duplicate consignments. The courier reference is available on the customer tracking page.
-4. Cancelling an eligible order releases its stock exactly once. Booked shipments cannot be silently cancelled. A live paid order requires external refund reconciliation; the app does **not** invent a completed refund. Delivery completion is confirmed by staff, not inferred from creating a consignment.
-5. **Store health** reports measured database query latency, engine, uptime and visit counts. Maintenance mode keeps browsing/tracking available while blocking new checkouts and automatic dispatch. Order/customer search and pagination are server-side. Images are lazy-loaded, static assets are cached and compressed, and the workspace bundle loads on demand.
-
-See **[integration setup & API reference](docs/integrations.md)** for SSLCommerz, Steadfast, RedX, Pathao and signed CRM/analytics webhooks. A successful configuration check is not a live provider acceptance test. Verify your merchant account, area mappings, pricing and callback delivery in staging before going live.
-
-## Verification
-
-```bash
-# Integration suite on an isolated in-memory H2 database
-mvn -f backend/pom.xml test
-
-# Same suite against MySQL: use ONLY a disposable database named fruitpop_test.
-export MYSQL_TEST_URL='jdbc:mysql://127.0.0.1:3306/fruitpop_test?connectionTimeZone=UTC'
-export MYSQL_TEST_USER=fruitpop
-# Set MYSQL_TEST_PASSWORD locally. The tests replace fixtures in fruitpop_test.
-mvn -f backend/pom.xml test
-
-# Real browser journeys. Starts a separate in-memory test server on port 18081.
-npm ci
-npx playwright install --with-deps chromium
-npm run test:e2e
-```
-
-Tests cover totals, atomic reservations, last-unit concurrency, retries, cancellation, vendor isolation, demo payment authorization, all three automatic courier adapters, maintenance, search, editing profiles/listings and tracking. Browser tests cover desktop browsing and a mobile multi-vendor purchase through fulfillment. CI runs the API suite on both H2 and MySQL, and the storefront and business-studio browser journeys on an isolated fixture. The release workflow publishes only a verified main build.
-
-## Repository layout
-
-- `frontend/` — React storefront, checkout, tracking and staff workspaces; bundled fonts and local fruit imagery.
-- `backend/` — Spring Boot 3.5, JDBC, relational schema, seed, fulfillment worker and provider adapters.
-- `tests/` — Playwright end-to-end journeys.
-- `Dockerfile`, `compose.yaml`, `.env.example` — single-origin deployment and secret configuration.
-
-Staff bearer sessions are short-lived (8 hours), server-side and invalidated on restart; vendor passwords are salted PBKDF2 hashes. Customer tracking uses the order number plus mobile or an unguessable receipt token. Cart/favorites and receipt tokens are kept on the customer's device, not used as an authoritative order database. This deployment is intended for a single application instance. For a larger rollout, add managed backups, external monitoring and shared staff sessions, and agree provider-specific refund and customer-data retention policies.
+রক্ষণাবেক্ষণকারীর জন্য: লেখা বদলালে প্রথমে সংশ্লিষ্ট `.md` ফাইল সম্পাদনা করুন। `npm ci` দিয়ে প্রকল্পের বাংলা ফন্ট বসিয়ে, আলাদা Python পরিবেশে `python -m pip install markdown-it-py==4.0.0` ও প্রকল্পের মূলে `python scripts/export-guide.py` চালালে এক ফাইলের সহায়িকা নতুন লেখায় তৈরি হবে। এগুলি **পাঠকের করার কাজ নয়**।

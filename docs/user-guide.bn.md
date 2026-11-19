@@ -1,62 +1,81 @@
-# FruitPop ব্যবহারবিধি
+# ২ · দোকান ব্যবহার: প্রথম অর্ডার থেকে নিজের গ্রাহককে ছাড়
 
-প্রথমবার? **[লোকাল: VS Code + IntelliJ IDEA](setup-local.bn.md)** অথবা **[VPS: Docker + HTTPS](setup-vps.bn.md)** দিয়ে শুরু করুন। বাইরের সেবায় আসল অনুরোধ করার আগে **[স্টেজিং যাচাই](staging.bn.md)** পড়ুন। নিচের menu/button-এর নাম UI-তে যেমন আছে তেমনই দেওয়া।
+[নিজের কম্পিউটারে সেটআপ](setup-local.bn.md) শেষ? ব্রাউজারে দোকান খুলুন। নিচে **মোটা ইংরেজি লেখা হল পর্দার বোতাম/মেনুর আসল নাম**। বাংলা ব্যাখ্যা দেখে সেগুলিই চাপবেন। মূল অনুশীলনে টাকা পাঠানো, ফোনে বার্তা পাঠানো বা পার্সেল বুক করা হবে না।
 
-## গ্রাহক: প্রথম অর্ডার থেকে ইনভয়েস
+## কে কোন দরজা দিয়ে ঢুকবেন?
 
-1. **Fruit market**-এ ফল, একক (`kg`, `piece`, `set` ইত্যাদি), বিক্রেতা, দাম ও stock দেখুন। Search/filter/sort ব্যবহার করুন; হৃদয় চিহ্নে পছন্দের ফল এই device-এ থাকে। Add to cart → Cart-এ পরিমাণ ঠিক করে **Continue to checkout**।
-2. নাম, বাংলাদেশি মোবাইল, ঢাকা এলাকার নাম ও ঠিকানা দিন। **কুপন থাকলে** নির্ধারিত delivery mobile দিয়ে `Customer coupon → Coupon code → Apply coupon`। সবুজ **Customer discount** ও `Place order`-এর অঙ্ক দেখে তবেই অর্ডার করুন। ভুল কোডে বেশি দাম নিয়ে গোপনে অর্ডার হয় না: সঠিক কোড Apply করুন বা ঘর খালি করুন। প্রয়োগের পরে `Remove`-এ আগের মোট ফিরবে।
-3. **Cash on delivery** অথবা সক্রিয় থাকলে Online বাছুন। `demo` মানে স্থানীয় simulation; `sandbox` মানে provider-এর test gateway, production টাকা নয়। আসল gateway-তে payment details শুধু তার hosted page-এই দিন। রসিদ, order ID ও কত টাকা বাকি তা রাখুন। পুনরায় পেমেন্টের আগে একই ডিভাইসে Track order → Resume payment দেখুন; নতুন অর্ডার করে দ্বিগুণ reservation করবেন না।
-4. **Track order** (`/#track`) → order ID + delivery mobile। একই device-এ saved receipt থাকলে সেটিও খোলা যায়। Shipment বুক হলে courier reference; **Delivered** হলে **Sales invoice → Download PDF**। রসিদে gross পণ্যমূল্য, ছাড়, delivery ও net total থাকে, private coupon code নয়। delivered purchase-এর review এই device-এর receipt দিয়ে একবার দিতে পারেন; প্রকাশ manager-এর moderation সাপেক্ষ।
+| আপনি কার ভূমিকায় | প্রবেশপথ | কী করতে পারবেন |
+|---|---|---|
+| ক্রেতা | দোকানের প্রথম পাতা; আলাদা অ্যাকাউন্ট লাগে না | ফল দেখা, কার্ট, অর্ডার, নিজের রসিদ দেখা |
+| ম্যানেজার / দোকানের মালিক | উপরের **Store manager** বা `/#manage` → **Workspace password → Sign in** | সব দোকানের অর্ডার, গ্রাহক, কুপন, সেটিংস, হিসাব ও ব্যাকআপ |
+| বিক্রেতা | পাতার নিচে **Vendor portal** → নিজের দোকান ও তার পাসওয়ার্ড | নিজের পণ্য/মজুত/প্রোফাইল, অর্ডারের নিজের অংশ, সীমিত রিপোর্ট ও পোস্টার |
+| সহায়তা প্রতিনিধি | নিচে **Representative desk** → কর্মীর ইমেইল ও পাসওয়ার্ড | সহায়তা চেয়েছেন এমন ক্রেতার বার্তা নেওয়া ও উত্তর দেওয়া; হিসাব বা কুপন নয় |
 
-### উদাহরণ: একজন গ্রাহককে ১৫% ছাড়, সর্বোচ্চ ৳৮০
+এক PC-তে আলাদা ব্যক্তি সেজে পরীক্ষা করতে ক্রেতার জন্য স্বাভাবিক জানালা, ম্যানেজারের জন্য আলাদা browser profile/private window খুলুন। ক্রেতার জানালাটি রসিদ সংরক্ষণের জন্য রাখুন। কাজ শেষে কর্মী **Sign out** করবেন। কর্মী-session ৮ ঘণ্টা; সার্ভার পুনরায় চালালে আবার প্রবেশ করতে হয়। এতে ডেটা মুছে যায় না।
 
-**Store manager → Customers**-এ নাম/মোবাইল দিয়ে খুঁজুন। নামের সারিতে **টিকিট চিহ্ন (Customer coupons)** চাপুন। উদাহরণে গ্রাহক আগের অন্তত একটি অর্ডার দিয়েছেন; সেটি থেকেই profile তৈরি হয়েছে।
+## ক. দশ মিনিটে প্রথম অর্ডার — কুপন ছাড়া
 
-| Field | উদাহরণ |
+1. **পণ্য খুঁজুন।** দোকানের ফলের তালিকায় `Himsagar Mango` খুঁজুন। `Padma Orchards`, দাম `৳180`, একক `kg` হলে নিচের অঙ্ক মিলবে। `Our growers` থেকে বিক্রেতাভিত্তিকও দেখতে পারবেন। হৃদয় চিহ্ন ব্যক্তিগত পছন্দের তালিকা; তাতে অর্ডার হয় না। পণ্যের ছবি/নাম চাপলে বিস্তারিত খুলবে।
+2. **কার্টে নিন।** পরিমাণ `1` দিয়ে **Add to cart** চাপুন। ব্যাগ চিহ্নে **Your cart** দেখুন। `+`/`−` দিয়ে বদলানো যায়। ‘১’ এখানে এক **বিক্রয় একক**, অর্থাৎ এই আমের ১ কেজি; ছোট প্যাকের ক্ষেত্রে এক প্যাক। শুরুতে আমের পণ্যমূল্য ৳১৮০ + delivery ৳৬০ = **৳২৪০**। মজুত কমে গেলে কার্টে পরিমাণ কমিয়ে নিন।
+3. **প্রাপকের তথ্য দিন।** **Continue to checkout** → **Full name**-এ যেমন `লোকাল পরীক্ষক`, **Mobile number**-এ আপনার নিয়ন্ত্রিত পরীক্ষার বাংলাদেশি মোবাইল (ইংরেজি অঙ্ক, যেমন ফরম্যাট `017XXXXXXXX`, ফাঁকা জায়গা নয়)। **Delivery area** তালিকা থেকে যেমন `Dhanmondi`, **Street address**-এ অন্তত ৮ অক্ষরের পরীক্ষার ঠিকানা (যেমন `পরীক্ষার বাড়ি, রোড ১২`)। Delivery note ঐচ্ছিক। অন্য কারও বাস্তব পরিচয় দেবেন না।
+4. **পেমেন্ট পদ্ধতি বাছুন।** **Cash on delivery** (সংক্ষেপে COD) মানে পণ্য হাতে পেলে পরিশোধ। স্থানীয় পরীক্ষায় কেবল এই অপশনই থাকার কথা। কুপনের ঘর ফাঁকা রাখুন। নিচের অঙ্ক মিলিয়ে **Place order** **একবার** চাপুন।
+5. **প্রমাণ রাখুন।** রসিদে `FP-…` অর্ডার নম্বর, `Placed` অবস্থা ও মোট লিখে রাখুন। **Track order**-এ Order number + ঐ Delivery mobile number দিয়ে খুঁজুন। একই ব্রাউজারে **ON THIS DEVICE**-এর সাম্প্রতিক রসিদেও ঢোকা যায়। ব্রাউজারের ডেটা সরালে সেই shortcut হারাতে পারেন, MySQL-এর অর্ডার নয়। রসিদের private token কাউকে দেবেন না।
+6. **অন্য পাশে মেলান।** ম্যানেজার হয়ে **Orders** খুলুন, `FP-…` দিয়ে খুঁজে সারি খুলুন। একই পণ্য/মোট চাই। **Inventory**-তে stock এক একক কমেছে; **Customers**-এ ঐ মোবাইলের প্রোফাইল হয়েছে। ক্রেতার default address পরে সম্পাদনা করলেও পুরোনো রসিদের ঠিকানা বদলায় না। [সেটআপের শেষ SQL পরীক্ষা](setup-local.bn.md) করে একবার বন্ধ/চালু করে এই রসিদটিই আবার খুঁজুন।
+
+**বোতাম চাপার পর উত্তর হারালে:** সার্ভারে অর্ডার হয়েও ব্রাউজারে উত্তর না আসতে পারে। ঐ checkout জানালা রেখে **Retry saved checkout** চাপুন; একই অনুরোধে আগের রসিদটি ফেরত আসে, stock/ছাড় দ্বিতীয়বার কাটে না। পরিমাণ বদলে নতুন অর্ডার বা নতুন পেমেন্ট করবেন না। জানালা ইতিমধ্যে বন্ধ হলে আগে Track order/ম্যানেজারের Orders-এ মিলিয়ে নিন।
+
+**নতুন দোকান চেনার উপায়:** প্রথমবার রাজশাহীর Padma Orchards-এ আম ও কলা; গাজীপুরের Berry Fields-এ স্ট্রবেরি ও ব্লুবেরি; সিলেটের Green Valley Farm-এ মাল্টা ও আনারস; রাঙামাটির Hilltop Harvest-এ কিউই, আপেল, ড্রাগন ফল ও ডালিম। শুরু করার জন্য রাখা এই দোকানগুলি কাল্পনিক। দাম/ক্যাটেগরি, দোকান, একক, মজুত ও rating দিয়ে filter মেলাতে পারেন। আগে থেকে অর্ডার বা ভেন্ডর login আছে ধরে নেবেন না।
+
+## খ. নির্দিষ্ট একজনকে কুপন দিন, অন্য নম্বরে নয়
+
+**অনুশীলন:** প্রথম অর্ডারের গ্রাহককে ৳৬৮০ কেনায় ১৫% ছাড় দেবেন, কিন্তু সর্বোচ্চ ৳৮০ এবং একবার মাত্র। এটি সবার পণ্যের দাম কমানো নয়।
+
+1. ম্যানেজার → **Customers** → গ্রাহকের নাম/মোবাইল দিয়ে খুঁজুন → সেই সারির **টিকিট চিহ্ন (Customer coupons)**। আগে অর্ডার না থাকলে প্রথমে ‘ক’ অংশ করুন।
+2. ঘরগুলি পূরণ করুন:
+
+| পর্দার ঘর | কী দেবেন / কেন |
 |---|---|
-| Discount type / Percentage off | Percentage / `15` |
-| Minimum merchandise subtotal | `680` (delivery বাদে) |
-| Maximum saving | `80` (`0` হলে cap নেই) |
-| Number of uses | `1` |
-| Valid from / Valid through | নিজের পছন্দের শুরু/শেষ দিন; দুই দিনই **Asia/Dhaka** সময় ধরে অন্তর্ভুক্ত |
+| Discount type → Percentage | `Percentage off`-এ `15`। নির্দিষ্ট টাকা চাইলে বিকল্প **Fixed amount (BDT)** ও Amount off |
+| Minimum merchandise subtotal (BDT) | `680`। শুধু পণ্যের যোগফল, delivery fee নয় |
+| Maximum saving (BDT; 0 = no cap) | `80`। কেবল শতাংশে; `0` দিলে এই বাড়তি সীমা নেই |
+| Number of uses | `1`। এটি মোট কটি যোগ্য অর্ডারে চলবে |
+| Valid from / Valid through | আজ থেকে যে দিন পর্যন্ত অফার, দুই প্রান্তের দিনই ঢাকার স্থানীয় তারিখে গণনা হয় |
 
-**Issue private coupon** চাপুন। Assigned coupons-এ তৈরি হওয়া code কপি করে **শুধু ঐ গ্রাহককে ব্যক্তিগতভাবে** দিন। স্বয়ংক্রিয় SMS বা ইমেইল পাঠানো হয় না। নির্দিষ্ট অঙ্কের ছাড় চাইলে Fixed amount (BDT) বেছে নিন। ভুল terms হলে পুরোনোটি **Disable coupon** করে নতুনটি issue করুন। Enable করলে মূল তারিখ ও অবশিষ্ট ব্যবহারসীমা বহাল থাকে।
+3. **Issue private coupon**। **Assigned coupons**-এ code ও যেমন `0/1 used` পাবেন। কোডটি **শুধু নির্দিষ্ট ক্রেতাকে ব্যক্তিগতভাবে** দিন; অ্যাপ SMS/ইমেইল পাঠায় না। ভুল শর্তে বানালে **Disable coupon**, তারপর নতুনটি দিন। পুনরায় Enable করলে তারিখ/আগের ব্যবহার রিসেট হয় না।
+4. ক্রেতার কার্টে ঐ মূল দামে **Himsagar Mango** `2` (২ কেজি) এবং **Sweet Strawberries** `1` (৫০০ গ্রাম প্যাক) নিন। মূল্য/stock বদলে থাকলে আপনার বর্তমান অঙ্ক নিন। Checkout-এ প্রথম অর্ডারের ঠিক ঐ মোবাইল ও ব্যক্তিগত কোড দিয়ে **Apply coupon**। এবার এই অঙ্কগুলি আলাদা করে দেখুন:
 
-প্রাথমিক catalog-এ দুটি ৳১৮০ আম ও এক প্যাক ৳৩২০ স্ট্রবেরি: subtotal **৳৬৮০**, ১৫% = ৳১০২, cap-এ **৳৮০ ছাড়**, delivery ৳৬০ → গ্রাহক দেবেন **৳৬৬০**। আগের default ১০% কমিশন হলে দুই দোকানের মোট payable **৳৬১২**-ই থাকে, ৳৫৩২ নয়।
+   - পণ্যমূল্য: `2 × 180 + 1 × 320 = 680`। ওজন ২৫০০ গ্রাম, ডিফল্ট delivery ৳৬০।
+   - `680 × 15% = 102`, কিন্তু সর্বোচ্চ ৳৮০। তাই প্রদর্শিত **Customer discount** ৳৮০।
+   - প্রদেয়: `680 − 80 + 60 = 660`। **Remove**-এ আগের ৳৭৪০ ফেরে। পুনরায় Apply, এবার **Place order · ৳660**-এর সমতুল্য মোট দেখে অর্ডার দিন। ম্যানেজারের তালিকায় `1/1 used`, রসিদে মোট ৳৬৬০ চাই।
 
-**যে নিয়মগুলি জানা জরুরি**
+**কেন কুপন কাজ নাও করতে পারে?** মোবাইলটি গ্রাহকের `01…` বা সমতুল্য `+8801…` কি? অঙ্ক ঠিক, কোড সম্পূর্ণ, সময়সীমা আজকের তারিখ ঢাকে, ব্যবহারের সুযোগ বাকি আছে? ঘরে কোড লিখে Apply বা Clear না করলে জমা নয়। guest checkout-এ মোবাইল OTP দিয়ে পরিচয় যাচাই হয় না; **নম্বর এবং গোপন code** দুইটিই লাগে। গ্রাহক/ভেন্ডরের সামনে কুপনের সর্বজনীন তালিকা নেই।
 
-- এটি guest checkout; profile-এর key normalized mobile (`+88017…` ও `017…` একই)। এটি OTP-যাচাইকৃত login নয়। শুধু নম্বর জানলে coupon তালিকা দেখা যায় না; ঐ নম্বর **এবং** গোপন code দুটোই লাগে। প্রকাশ্য পোস্টার বা newsletter-এ ব্যক্তিগত code দেবেন না। Vendor ও representative এই তালিকায় ঢুকতে পারেন না।
-- এক অর্ডারে একটি কুপন। শতাংশের ভগ্নাংশ নিচের পূর্ণ টাকায় যায়। ছাড় merchandise subtotal ছাড়াতে পারে না, delivery fee-তে লাগে না। Free-delivery threshold **ছাড়ের আগের** subtotal দিয়ে হয়। সম্পূর্ণ free order-এ COD বেছে নিন; zero gateway charge হয় না। Standalone quotation/invoice-এ checkout coupon প্রযোজ্য নয়।
-- Apply শুধু preview; stock/ব্যবহার সংরক্ষণ হয় না। Submit-এ server আবার যোগ্যতা/দাম যাচাই করে। উত্তর আসার আগে সংযোগ কেটে গেলে modal বন্ধ না করে **Retry saved checkout** চাপুন: একই request দিয়ে আগের রসিদ ফেরে, দ্বিতীয়বার stock বা ব্যবহার কাটে না। Pending payment-ও একটি ব্যবহার ধরে রাখে। অনুমোদিত **Cancelled** হলে stock ও ব্যবহার একবার ফেরে; পুরোনো রসিদের ছাড় বদলায় না। মেয়াদ শেষ/disabled হলে ব্যবহার ফিরলেও নতুন অর্ডার নেওয়া যাবে না।
-- Store-funded discount: delivery-এর সময় GL **5300 Customer coupon discounts** debit হয়। Multi mode-এ gross merchandise-এর উপর কমিশন ও vendor payable; Single mode-এ gross sales ও snapshotted cost বজায় থাকে। Customer advance, gateway/COD collection ও invoice সবই **net payable** ধরে।
+**নিয়ম:** এক অর্ডারে এক কুপন। নির্দিষ্ট অঙ্ক ৳১–৳১০,০০,০০০, শতাংশ ১–১০০, ব্যবহার ১–১০০০। মোট পণ্যমূল্যে শতাংশ একবার গণনা করে ভগ্নাংশ বাদ দেয়, তারপর cap ও subtotal-এর সীমা মানে। delivery-তে ছাড় নয়, free delivery হিসাব ছাড়ের **আগের** subtotal-এ। Net শূন্য হলে শুধু COD। **Apply হল হিসাব দেখা, বুকিং নয়**: চূড়ান্ত submit-এ stock ও যোগ্যতা আবার যাচাই হয় এবং একবার ব্যবহার হয়। যোগ্য অর্ডার বাতিল হলে সুযোগ ও stock একবার ফেরে; বাতিল রসিদের আসল অঙ্ক থেকে যায়। Online pending order-ও সুযোগ ধরে রাখে। স্বতন্ত্র কোটেশন/ইনভয়েসে এই checkout কুপন বসে না।
 
-## ম্যানেজার: দোকান খোলা ও অর্ডার সামলানো
+## গ. ম্যানেজার ও বিক্রেতা মিলে অর্ডার প্রস্তুত করুন
 
-- `/#manage` → Store manager। স্বাভাবিক deployment-এ **ADMIN_PASSWORD**; demo-তে আলাদা `Enter demo workspace`। staff session ৮ ঘণ্টা, server restart-এ বাতিল। কাজ শেষ হলে sign out করুন।
-- **Site settings:** দোকানের নাম/support email, Single/Multi, Single-এ active primary shop, delivery fee/weight steps/free threshold, theme ও invoice style দিন। প্রথমে auto-dispatch **বন্ধ**। Mode পরিবর্তন পুরোনো অর্ডারের দোকান/দাম পাল্টায় না। Maintenance-এ নতুন checkout ও automatic dispatch বন্ধ, tracking খোলা থাকে।
-- **Vendor shops → Edit:** দোকান active/paused করুন ও নিজস্ব password সেট করুন। **Inventory → Add/Edit fruit:** vendor, selling unit, unit price, stock, weight, unit cost, warn threshold ও listing ঠিক করুন। `kg=1000g`, `মণ=40000g`; piece/set/dozen-এর প্রকৃত ওজন দিন। ডিফল্টে ৩ কেজি পর্যন্ত ৳৬০, পরের প্রতি শুরু-করা কেজিতে ৳২০, subtotal ৳১৫০০ থেকে free। Stock সতর্কতায় পণ্য শেষ হওয়ার আগে সরবরাহ করুন।
-- **Orders:** `Placed → Confirm order → Packed → Book delivery → Dispatched → Delivered`। Online order verified না হওয়া পর্যন্ত `Awaiting payment`। পুরো marketplace order-এর পণ্য একত্র করে একটি courier-এ দিন। demo booking কখনো parcel পাঠায় না। বাস্তব delivery ও COD আদায় নিশ্চিত হলেই Delivered। গ্রাহকের address/profile পরে edit করলেও পুরোনো order snapshot অপরিবর্তিত থাকে।
-- **Needs review:** booking timeout মানেই parcel হয়নি নয়। Portal-এ merchant invoice খুঁজুন। Booking থাকলে verified reference link করুন; নেই নিশ্চিত হলে তবেই reservation release/retry। Booked shipment বা paid external order নিঃশব্দে cancel/refund করা হয় না; gateway ও courier-এ reconcile করুন।
-- **Integrations:** Configure → server credentials আলাদা করে সরবরাহ → environment দেখে connection mode → Save। `Check saved config` **লেনদেন করে না**। Store health-এ engine/latency/uptime দেখুন।
+| অবস্থা | কী বোঝায় | স্থানীয় মাসে করণীয় |
+|---|---|---|
+| `Placed` | COD অর্ডার লেখা ও stock সংরক্ষণ হয়েছে; আদায় হয়নি | পণ্য/ঠিকানা দেখে **Confirm order** |
+| `Confirmed` | ম্যানেজার গ্রহণ করেছেন | বিক্রেতার অংশগুলি মিলিয়ে **Mark items as packed** |
+| `Packed` | পণ্য একত্রে প্রস্তুত | **এখানেই থামুন।** কুরিয়ার বন্ধ থাকলে Book delivery দিয়ে পাঠানো যাবে না |
+| `Cancelled` | পাঠানোর আগের যোগ্য অর্ডার বাতিল হয়েছে | একটি *আলাদা পরীক্ষার* COD অর্ডারে **Cancel this order → Confirm** দিয়ে আগের stock/কুপন ফেরত দেখুন |
+| `Dispatched` / `Delivered` | প্রথমটি সফল shipment booking; দ্বিতীয়টি কর্মীর নিশ্চিত করা delivery | বাইরের সেবার ভবিষ্যৎ ধাপ; booking ছাড়াই status বদলানো বা নগদ পেয়েছেন বলা যাবে না |
 
-## বিক্রেতা ও সাপোর্ট প্রতিনিধি
+**ভেন্ডরের অনুশীলন:** ম্যানেজার → **Vendor shops** → `Padma Orchards` সম্পাদনা → **Set vendor sign-in password (optional)**-এ ঐ দোকানের নতুন আলাদা ১০–১৮০ অক্ষরের password → **Save shop**। দোকান active রাখুন। এবার অন্য browser profile-এ **Vendor portal → Choose your shop → Workspace password → Sign in**। দুই দোকানের অর্ডারে বিক্রেতা **Orders**-এ নিজের line ও shop subtotal-ই দেখবেন, ক্রেতার net order total নয়। **Mark my items packed** মানে *তার অংশ* প্রস্তুত; এটি সমগ্র অর্ডারের কুরিয়ার booking নয়। অন্য দোকানের stock, ম্যানেজারের কুপন, payroll বা ledger পাওয়ার কথা নয়।
 
-**Vendor portal** (footer) → নিজের দোকান ও password। নিজের inventory/profile, order-এর **নিজের লাইন** ও shop subtotal দেখুন; `Mark my items packed` দিয়ে manager-কে জানান। অন্য দোকানের coupon, ledger বা customer book দেখার অনুমতি নেই। নিজের পণ্যের poster ও scoped reports ব্যবহার করুন। Overall dispatch/collection করবেন manager।
+**শুধু ভবিষ্যৎ অনুমোদিত সেবায়:** online order `Awaiting payment` হলে provider যাচাই ছাড়া Paid নয়। একই ডিভাইসে **Resume payment**, নতুন reservation নয়। কুরিয়ারে এক marketplace order-এর এক booking; একাধিক ভেন্ডরের পণ্য আগে এক জায়গায় আনুন। `Needs review` মানে সময়মতো উত্তর আসেনি—parcel তৈরি হয়ে থাকতেও পারে। Provider-এর portal-এ invoice মিলিয়ে তবেই verified reference link বা “বুক হয়নি” নিশ্চিত করে release। Paid external order-এর refund অ্যাপ নিজে সম্পন্ন দেখায় না। সত্যিই পৌঁছানো ও COD আদায় নিশ্চিত হলে তবেই ম্যানেজার delivery সম্পূর্ণ করেন। তখন গ্রাহক tracking-এ **Sales invoice → Download PDF**, এবং এই ডিভাইসের রসিদ দিয়ে প্রতি কেনা পণ্যে একবার review দেওয়া যায়। রিভিউ প্রকাশ ম্যানেজারের অনুমোদন সাপেক্ষ।
 
-**Market help**-এ সাধারণ প্রশ্নের local guide আছে। External AI সক্রিয় হলে checkbox দিয়ে **বর্তমান বার্তাটি** পাঠানোর সম্মতি দিন; order token/ফোন/ব্যাংক তথ্য পাঠাবেন না। ব্যক্তি চাইলে **Request a representative**। Manager `Business studio → Employees`-এ representative access ও password দিয়ে রাখেন। প্রতিনিধি footer-এর **Representative desk**-এ email/password দিয়ে queue থেকে উত্তর/close করবেন; manager-এর জন্য **Support inbox**।
+## ঘ. দোকানের মালিকের দৈনন্দিন সেটিংস
 
-## Business studio: প্রতিদিনের কাজ
+1. **Store health → Run checks:** database-এ `MySQL`, সাড়া দেওয়ার সময় ও server uptime দেখুন। পুরোনো অর্ডার খোঁজায় Orders-এর search/status ও পরের পাতা ব্যবহার করুন। সব রেকর্ড একসঙ্গে পর্দায় না এলেই হারায়নি।
+2. **Site settings:** দোকানের নাম, support email, delivery ও মডেল দিন → **Save settings**। Multi-তে সক্রিয় দোকানগুলির তালিকাভুক্ত পণ্য; Single-এ একটি সক্রিয় প্রাথমিক দোকান। নতুন দোকানে ৪ বিক্রেতার ১০ ফল; শুরুতে Single-এ Padma নিলে ২ ফল। আবার Multi করলে বাকিগুলি ফেরে। ইতিহাসের দোকান/মূল্য/কমিশন বদলায় না। Maintenance চালু করলে **নতুন checkout ও automatic dispatch বন্ধ**, পুরোনো রসিদ tracking করা যায়। পরীক্ষা শেষে আগের setting ফিরিয়ে লিখে রাখুন।
+3. **Inventory → Add/Edit fruit:** দোকান, পণ্যের নাম, ছবি, Price (BDT), Sell by, Stock quantity, Shipping weight (grams per selling unit), Unit cost, Stock warning threshold দিন। `kg` = ১০০০ গ্রাম, `g` = ১, এই দোকানে `মণ` = ৪০০০০; piece/set/dozen-এ একটি বিক্রয় এককের *আসল* ওজন দিন। ২৫০/৫০০ গ্রামের প্যাকও চলে। বিক্রি হওয়া পণ্য মুছবেন না; তালিকা থেকে আড়াল করতে **Listed in the market** বন্ধ → **Save fruit**। একই সময়ে বিক্রিতে stock পাল্টালে আবার খুলে দেখে সম্পাদনা করুন।
+4. **প্রাথমিক delivery:** ৳১৫০০ বা বেশি পণ্যমূল্যে fee শূন্য। নইলে প্রথম ৩০০০ গ্রাম ৳৬০; পরের প্রতি **শুরু হওয়া** ১০০০ গ্রামে ৳২০। যেমন ৪ কেজি ৳১৮০/কেজি আম: ৳৭২০ + ৳৮০ = **৳৮০০**। নীতি বদলালে সূত্র একই: free threshold না পেরোলে **ভিত্তি ফি + (অতিরিক্ত ওজনের শুরু-হওয়া ধাপের সংখ্যা × ধাপপ্রতি ফি)**। যেমন ৩০০১ গ্রামেও এক অতিরিক্ত ধাপ। এটি গ্রাহকের rate card, বাইরের কুরিয়ার আপনাকে কত নেবে তার নিশ্চয়তা নয়।
+5. **Integrations:** স্থানীয় মাসে সব বন্ধ। **Check saved config** টাকা, parcel বা সত্যিকারের authentication পরীক্ষা করে না। স্বয়ংক্রিয় booking চালাবেন না।
 
-| মেনু | করণীয় ও ফলাফল |
-|---|---|
-| Accounting | Opening balance/cost/commission accountant-এর সঙ্গে ঠিক করুন। Journal-এ debit=credit, ভুল হলে linked reversal। Vendor settlement ও payroll অর্থ পাঠায় না—বাস্তবে দেওয়া অর্থ record করে। Period close-এর আগে reports মিলান |
-| Trade documents | New quotation → expiry/lines → save → Accept & create invoice (একবার) → collect। Standalone issued invoice-এ collection/void। পূর্বের দাম, template, discount snapshot বদলায় না; delivered order-এর invoice দ্বিতীয়বার sale post করে না |
-| Reports | তারিখের সীমা দিয়ে Sales orders, Invoice register, Profit & loss, Trial balance, Vendor settlements ইত্যাদি খুলে PDF/Excel download। Sales/Invoice-এ `subtotal`, `discount`, `delivery`, `total`; product sales-এর line amount হল **gross**, সেটি net collection নয় |
-| Employees | directory, attendance ও মাসিক salary record। একই মাস/কর্মীকে একবার payroll; employee স্বয়ংক্রিয়ভাবে manager নন |
-| Newsletter / Review moderation | explicit consent → inbox confirmation → active subscriber; draft/schedule → delivery status → unsubscribe। `Accepted` শুধু provider-এর acknowledgement। Review দেখে publish/hide করুন |
-| Poster designer | নিজের পণ্য ও layout বেছে PNG download। স্বয়ংক্রিয় social post নয় |
-| Project backups | manual/automatic archive, retention ও download। যাচাইয়ের জন্য আলাদা DB-তে [restore drill](setup-vps.bn.md); production volume দিয়ে অনুশীলন নয় |
+## ঙ. সহায়তা চাওয়া ও উত্তর দেওয়া
 
-আরও: [হিসাব/স্টুডিওর বিস্তারিত](studio.md) · [API ও provider contract](integrations.md) · [কী পরীক্ষা করা হয়েছে](verification.md)।
+ক্রেতা **Market help**-এ পেমেন্ট বা ডেলিভারির সাধারণ প্রশ্ন করুন। বাইরে কোনো AI চাবি ছাড়াই স্থানীয়ভাবে প্রশ্নের ধরন বুঝে নির্দিষ্ট উত্তর দেওয়ার ব্যবস্থা আছে; এটি ব্যক্তিগত অর্ডারের অবস্থা বানিয়ে বলে না। মানুষের জন্য **Request a representative** চাপুন। ম্যানেজার **Business studio → Employees → Add employee**-এ সক্রিয় কর্মী, নিজস্ব email, representative desk sign-in ও পৃথক অন্তত ১২ অক্ষরের পাসওয়ার্ড সংরক্ষণ করবেন। এবার প্রতিনিধি **Representative desk** দিয়ে ঢুকে অপেক্ষমাণ কথোপকথনে উত্তর দিন; ক্রেতার পর্দায় উত্তর মিলিয়ে শেষে close করুন। প্রথম উত্তরে দায়িত্ব নির্দিষ্ট হয়, অন্য প্রতিনিধি assigned thread দেখতে পাবেন না। ম্যানেজার **Support inbox** থেকে দেখেন। কোনো বার্তায় অর্ডারের গোপন token, ফোন, কার্ড বা চাবি লিখবেন না।
+
+**এরপর:** [এক মাসের অনুশীলন ও খাতা](local-month.bn.md) · [স্টুডিওতে কোটেশন, হিসাব, কর্মী ও রিপোর্ট](studio.md) · [ব্যাকআপ ফেরানোর নিয়ম](backup-restore.bn.md)।
