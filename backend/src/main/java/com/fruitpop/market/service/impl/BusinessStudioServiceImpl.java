@@ -226,11 +226,11 @@ class BusinessStudioServiceImpl implements BusinessStudioService {
             email = email(b),
             title = field(b, "designation", 2, 80),
             dept = field(b, "department", 2, 80),
-            pw = field(b, "password", 0, 180);
+            pw = Credentials.password(b, "password");
         boolean agent = yes(b, "supportAgent");
         var salary = amount(b.get("salary"));
         require(salary.compareTo(BigDecimal.valueOf(10000000)) <= 0, "Salary exceeds limit.");
-        require(pw.isEmpty() || pw.length() >= 12, "Agent password must have at least 12 characters.");
+        require(pw.isEmpty() || (!pw.isBlank() && pw.length() >= 12), "Agent password must have at least 12 characters.");
         boolean fresh = id.isEmpty();
         if (fresh) id = id();
         var old = fresh

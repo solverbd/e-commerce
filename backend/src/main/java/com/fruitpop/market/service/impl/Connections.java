@@ -4,7 +4,7 @@ import static com.fruitpop.market.utility.Inputs.*;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fruitpop.market.configuration.ProviderRoutes;
+import com.fruitpop.market.config.ProviderRoutes;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;

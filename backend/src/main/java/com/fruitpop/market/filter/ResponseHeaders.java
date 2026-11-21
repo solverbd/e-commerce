@@ -1,4 +1,4 @@
-package com.fruitpop.market.configuration;
+package com.fruitpop.market.filter;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
+@org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
 class ResponseHeaders extends OncePerRequestFilter {
 
     @Override

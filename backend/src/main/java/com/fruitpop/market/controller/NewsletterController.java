@@ -2,12 +2,14 @@ package com.fruitpop.market.controller;
 
 import com.fruitpop.market.authentication.StaffPrincipal;
 import com.fruitpop.market.service.NewsletterService;
+import com.fruitpop.market.utility.URLConstraint;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping({URLConstraint.API, URLConstraint.V1})
 public class NewsletterController {
     private final NewsletterService service;
 
@@ -31,14 +33,14 @@ public class NewsletterController {
     }
 
     @GetMapping("/staff/studio/news")
-    Object list(@RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor) {
+    Object list(@AuthenticationPrincipal StaffPrincipal actor) {
         return service.list(actor);
     }
 
     @PostMapping("/staff/studio/news")
     Object campaign(
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.campaign(b, actor);
     }
@@ -46,7 +48,7 @@ public class NewsletterController {
     @PostMapping("/staff/studio/news/{id}/unsubscribe")
     Object optOut(
         @PathVariable String id,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.optOut(id, actor);
     }
@@ -54,7 +56,7 @@ public class NewsletterController {
     @PostMapping("/staff/studio/news/{id}/retry")
     Object retry(
         @PathVariable String id,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.retry(id, actor);
     }

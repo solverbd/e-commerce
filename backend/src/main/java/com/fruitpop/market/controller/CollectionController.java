@@ -4,11 +4,13 @@ import com.fruitpop.market.authentication.StaffPrincipal;
 import com.fruitpop.market.model.InventoryEdit;
 import com.fruitpop.market.model.PageResult;
 import com.fruitpop.market.service.CollectionService;
+import com.fruitpop.market.utility.URLConstraint;
 import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping({URLConstraint.API, URLConstraint.V1})
 public class CollectionController {
     private final CollectionService service;
     public CollectionController(CollectionService service) { this.service = service; }
@@ -20,35 +22,35 @@ public class CollectionController {
 
     @GetMapping("/staff/orders")
     PageResult<Map<String, Object>> orders(
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal staff, @RequestParam Map<String, String> params
+        @AuthenticationPrincipal StaffPrincipal staff, @RequestParam Map<String, String> params
     ) {
         return service.orders(staff, params);
     }
 
     @GetMapping("/staff/customers")
     PageResult<Map<String, Object>> customers(
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal staff, @RequestParam Map<String, String> params
+        @AuthenticationPrincipal StaffPrincipal staff, @RequestParam Map<String, String> params
     ) {
         return service.customers(staff, params);
     }
 
     @GetMapping("/staff/products")
     PageResult<Map<String, Object>> inventory(
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal staff, @RequestParam Map<String, String> params
+        @AuthenticationPrincipal StaffPrincipal staff, @RequestParam Map<String, String> params
     ) {
         return service.inventory(staff, params);
     }
 
     @GetMapping("/staff/vendors")
     PageResult<Map<String, Object>> shops(
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal staff, @RequestParam Map<String, String> params
+        @AuthenticationPrincipal StaffPrincipal staff, @RequestParam Map<String, String> params
     ) {
         return service.shops(staff, params);
     }
 
     @GetMapping("/staff/inventory-audits")
     PageResult<InventoryEdit> inventoryAudits(
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal staff, @RequestParam Map<String, String> params
+        @AuthenticationPrincipal StaffPrincipal staff, @RequestParam Map<String, String> params
     ) {
         return service.inventoryAudits(staff, params);
     }

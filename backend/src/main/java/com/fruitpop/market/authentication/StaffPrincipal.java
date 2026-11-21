@@ -5,8 +5,8 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Server-resolved identity. Never bind this type from a request body or a client header. */
-public record StaffPrincipal(StaffRole role, String subject, int actorId, String sessionId) {
-    public static final String ATTRIBUTE = "fruitpop.verifiedStaff";
+public record StaffPrincipal(StaffRole role, String subject, int actorId, String sessionId) implements java.security.Principal {
+    @Override public String getName() { return subject; }
 
     public boolean admin() { return role == StaffRole.MANAGER; }
     public String vendor() { return role == StaffRole.VENDOR ? subject : ""; }

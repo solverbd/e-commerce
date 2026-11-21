@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageCircle, Send, ArrowRight, Mail, Headphones, RefreshCw } from 'lucide-react';
 import { api, read, save } from './lib';
+import { onSessionExpired } from './api/client.js';
+import { deskSignIn, signOut } from './services/auth.js';
 import { Modal, Field, Kicker, ErrorNote, Status } from './ui';
 export function Newsletter() {
   const [msg, M] = useState(''),
@@ -268,7 +270,10 @@ export function Desk({ token }) {
           E('');
         }
       } catch (e) {
-        if (alive) E(e.message);
+        if (alive) {
+          T(null);
+          E(e.message);
+        }
       }
     };
     get();
@@ -362,6 +367,15 @@ export function Desk({ token }) {
 export function RepPortal() {
   const [auth, A] = useState(() => read('desk-session', null, true)),
     [error, E] = useState('');
+  useEffect(
+    () =>
+      onSessionExpired(auth?.token, () => {
+        save('desk-session', null, true);
+        A(null);
+        E('Your session has ended. Please sign in again.');
+      }),
+    [auth],
+  );
   return (
     <div className="support-landing">
       <Kicker>SUPPORT WORKSPACE</Kicker>
@@ -372,8 +386,9 @@ export function RepPortal() {
           <button
             className="text-link"
             onClick={async () => {
-              await api('/staff/logout', {}, auth.token).catch(() => {});
+              const warning = await signOut(auth.token);
               save('desk-session', null, true);
+              E(warning);
               A(null);
             }}
           >
@@ -386,10 +401,7 @@ export function RepPortal() {
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              const a = await api('/desk/login', {
-                email: e.target.email.value,
-                password: e.target.password.value,
-              });
+              const a = await deskSignIn(e.target.email.value, e.target.password.value);
               save('desk-session', a, true);
               A(a);
               E('');

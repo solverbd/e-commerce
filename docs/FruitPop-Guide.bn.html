@@ -35,7 +35,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <li><a href="#chapter-7">৭ · পরে নিজের VPS-এ দোকান চালানো</a></li>
 <li><a href="#chapter-8">৮ · বাইরের সংযোগ ও অ্যাপের ঠিকানার অভিধান</a></li>
 <li><a href="#chapter-9">৯ · নিজের অ্যাকাউন্ট দিয়ে বাইরের সেবার আলাদা পরীক্ষা</a></li>
-<li><a href="#chapter-10">১০ · ব্যাকএন্ড: একটি অনুরোধ থেকে ডেটাবেস পর্যন্ত</a></li></ul></nav><article id="chapter-0"><h2>FruitPop Market — বাংলা নির্দেশিকা</h2>
+<li><a href="#chapter-10">১০ · REST API v1, কর্মীর সেশন ও অডিট</a></li></ul></nav><article id="chapter-0"><h2>FruitPop Market — বাংলা নির্দেশিকা</h2>
 <p><strong>আপনার লক্ষ্য:</strong> নিজের কম্পিউটারে ফলের দোকান চালাবেন, অর্ডার সত্যিই MySQL-এ জমা হবে, পরদিন কম্পিউটার চালু করেও গতকালের অর্ডার পাবেন। এভাবে <strong>এক মাস</strong> দোকানটি পরীক্ষা করবেন। এর জন্য ডোমেইন কিনতে, VPS ভাড়া নিতে, কার্ড দিতে বা কোনো কুরিয়ারের অ্যাকাউন্ট খুলতে হবে না।</p>
 <p><strong>প্রথম কাজ → <a href="#chapter-1">ধাপে ধাপে লোকাল সেটআপ খুলুন</a></strong> (<code>docs/setup-local.bn.md</code>)। শুরুতে শুধু এই পাতাটি অনুসরণ করুন। তারপর <a href="#chapter-2">প্রথম অর্ডার দিন</a> এবং <a href="#chapter-3">এক মাসের খাতা</a> খুলুন। এখানে প্রদর্শনী নয়; স্বাভাবিক পাসওয়ার্ড-সুরক্ষিত অ্যাপ ও ডিস্কে রাখা MySQL ব্যবহার করবেন।</p>
 <p><strong>এক ফাইলে পড়তে চাইলে:</strong> <a href="#contents">সম্পূর্ণ অফলাইন বাংলা সহায়িকা</a> (<code>docs/FruitPop-Guide.bn.html</code>) সংরক্ষণ করে ডাবল-ক্লিক করুন। সেটি ব্রাউজারে খুলবে; সূচি, বাংলা ফন্ট ও সব অধ্যায় ফাইলটির মধ্যেই আছে। পড়তে সাইন ইন বা কোনো অ্যাপ চালানোর প্রয়োজন নেই। Print → Save as PDF দিয়ে নিজের PDF-ও রাখতে পারেন।</p>
@@ -137,7 +137,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <p><strong>এই মাসের সীমা:</strong> সম্মত পরীক্ষার তথ্য ব্যবহার করুন। ক্যাশ অন ডেলিভারি বেছে রসিদ বানানো মানে টাকা আদায় নয়। পেমেন্ট, কুরিয়ার, ইমেইল, বাহ্যিক AI ও স্বয়ংক্রিয় পাঠানো বন্ধ রাখুন। পাসওয়ার্ড, ব্যাকআপের চাবি, রসিদের গোপন টোকেন বা ব্যক্তিগত কুপন Git-এ, রিপোর্টের স্ক্রিনশটে বা চ্যাটে রাখবেন না।</p>
 <h3>ফোল্ডারগুলির কাজ (কোনোটিই আপনার অর্ডারের খাতা নয়)</h3>
 <p><code>frontend/</code>-এ পর্দা, ছবি ও নকশা; <code>backend/</code>-এ Java ও টেবিলের কাঠামো; <code>tests/</code>-এ ব্রাউজারের পরীক্ষা; <code>scripts/</code>-এ backup ফেরানো ও release-এর সহায়ক নির্দেশ; <code>docs/</code>-এ এই বইয়ের অধ্যায়। <code>Dockerfile</code>, <code>compose.yaml</code> ও <code>.env.example</code> কেবল প্যাকেট/সার্ভার তৈরির পথে দরকার। <strong>কোডের ZIP নামানো আর MySQL-এর অর্ডার বাঁচিয়ে রাখা আলাদা কাজ।</strong></p>
-<p><strong>ব্যাকএন্ড ডেভেলপারের জন্য:</strong> <a href="#chapter-10">১০. প্যাকেজের দায়িত্ব, JWT ও সেশন, পেজিনেশন API এবং অডিট</a>।</p>
+<p><strong>API ও ফ্রন্টএন্ড ডেভেলপারের জন্য:</strong> <a href="#chapter-10">১০. <code>/api/v1</code> login ও product API, response/validation, পেজিনেশন, JWT + সেশন, অডিট এবং React ক্লায়েন্ট</a>।</p>
 <p>রক্ষণাবেক্ষণকারীর জন্য: লেখা বদলালে প্রথমে সংশ্লিষ্ট <code>.md</code> ফাইল সম্পাদনা করুন। <code>npm ci</code> দিয়ে প্রকল্পের বাংলা ফন্ট বসিয়ে, আলাদা Python পরিবেশে <code>python -m pip install markdown-it-py==4.0.0</code> ও প্রকল্পের মূলে <code>python scripts/export-guide.py</code> চালালে এক ফাইলের সহায়িকা নতুন লেখায় তৈরি হবে। এগুলি <strong>পাঠকের করার কাজ নয়</strong>।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-1">পরের অধ্যায় →</a></div></article><article id="chapter-1"><h2>১ · নিজের কম্পিউটারে প্রথমবার FruitPop চালানো</h2>
 <p><strong>শেষে যা পাবেন:</strong> ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং <code>fruitpop_month</code> নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। এক মাস এই একই ডেটাবেস ব্যবহার করবেন। <strong>এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।</strong></p>
@@ -1025,11 +1025,14 @@ mvn -B -ntp -f backend/pom.xml test
 <p>Linux/macOS shell-এ পরীক্ষার কপির প্রকল্পের মূল ফোল্ডারে, Node 22.12+, JDK ও Maven আছে নিশ্চিত করে:</p>
 <pre><code class="language-sh">npm ci
 npx playwright install chromium
+npm run test:client
 npm run test:e2e
 </code></pre>
-<p>Ubuntu-তে ব্রাউজারের system library না থাকলে নিজের অনুমোদিত test machine-এ <code>npx playwright install --with-deps chromium</code> ব্যবহার করুন। উপযুক্ত Chrome আগেই থাকলে executable-র প্রকৃত path <code>CHROME_BIN</code>-এ দেওয়া যায়। <code>npm run test:e2e</code> frontend/source build করে; Playwright আলাদা অস্থায়ী Spring সার্ভার তৈরি করে। <strong>পোর্ট <code>18081</code> ফাঁকা চাই</strong>; <code>FRUITPOP_USE_TEST_FIXTURE</code> সেট করবেন না, ঠিকানাটি <code>5173</code>, <code>8080</code>, VPS বা মাসের DB-র দিকে ঘুরিয়ে দেবেন না। এ স্যুট নিজেই রেকর্ড তৈরি ও বদলায়। ব্যর্থ হলে terminal-এ কোন test/step, browser dependency, port, Maven আছে কি না দেখুন। শুধু browser pass হলেই MySQL বা কুরিয়ারের প্রমাণ নয়।</p>
+<p>Ubuntu-তে ব্রাউজারের system library না থাকলে নিজের অনুমোদিত test machine-এ <code>npx playwright install --with-deps chromium</code> ব্যবহার করুন। উপযুক্ত Chrome আগেই থাকলে executable-র প্রকৃত path <code>CHROME_BIN</code>-এ দেওয়া যায়। <code>npm run test:client npm run test:e2e</code> frontend/source build করে; Playwright আলাদা অস্থায়ী Spring সার্ভার তৈরি করে। <strong>পোর্ট <code>18081</code> ফাঁকা চাই</strong>; <code>FRUITPOP_USE_TEST_FIXTURE</code> সেট করবেন না, ঠিকানাটি <code>5173</code>, <code>8080</code>, VPS বা মাসের DB-র দিকে ঘুরিয়ে দেবেন না। এ স্যুট নিজেই রেকর্ড তৈরি ও বদলায়। ব্যর্থ হলে terminal-এ কোন test/step, browser dependency, port, Maven আছে কি না দেখুন। শুধু browser pass হলেই MySQL বা কুরিয়ারের প্রমাণ নয়।</p>
 <p>অতিরিক্ত offline পরীক্ষা: <code>python3 -m unittest discover -s tests -p test_staging_check.py</code> স্টেজিং প্রমাণ পড়ার নিয়ম যাচাই করে; <code>bash tests/deploy-smoke.sh</code> নকল deployment সরঞ্জামে readiness ও rollback-এর সিদ্ধান্ত যাচাই করে। কোনোটিই VPS-এ deploy বা provider-এ অনুরোধ করে না।</p>
 <h3>৫. আগে কী যাচাই হয়েছে, আর কী হয়নি?</h3>
+<p><strong>REST v1 ও React ক্লায়েন্ট:</strong> Java ২১-এ Maven/JUnit ৫ (স্থানীয় compile: ECJ, Java ১৭ target)। H2-তে পুরো স্যুট <strong>৫৮/৫৮</strong>, বিচ্ছিন্ন MySQL 8.0.29 বেছে পুরো স্যুট <strong>৫৮/৫৮</strong>। প্রতিটি রানে ৪৭টি real-HTTP test নির্বাচিত DB ব্যবহার করে; বাকি unit/Mockito, <code>@WebMvcTest</code> ও H2 <code>@DataJpaTest</code>। স্বাভাবিক (non-demo) login, exact password/rotation, logout/expiry, role ও shop/desk ownership, v1 বনাম legacy JSON, 400/401/403/404/405, খালি পাতা, archive-এর পর পুরোনো রসিদ, audit, 204/303/binary পরীক্ষা অন্তর্ভুক্ত। নতুন test-এর অবস্থান <code>backend/src/test/java/com/fruitpop/market/{controller,repository,service/impl,utility}</code>।</p>
+<p>Node client contract <strong>৪/৪</strong>; Chromium 141-এ <strong>১৩/১৩</strong> ব্যবহারপথ। নতুন inventory ও session case <code>tests/api-workspace.spec.js</code>-এ: ২৬টি লুকানো পণ্য দুই পাতায় দেখা, filter বদলানো, আর ভেন্ডরের সেশন বাতিল হলেও ম্যানেজারের workspace সচল। আগের checkout retry, PDF/Excel, backup ও chat-ও বাস্তব UI থেকে চলে। <code>npm run build</code>, ৫/৫ offline staging নিয়ম ও deployment rollback smoke আলাদা পরীক্ষা। এগুলি payment/courier provider বা production deploy-এর প্রমাণ নয়।</p>
 <p><strong><a href="#chapter-10">স্তরভিত্তিক ব্যাকএন্ড</a>:</strong> বিচ্ছিন্ন পরিবেশে Java ২১-এ Java ১৭-target (ECJ ও Lombok) দিয়ে Maven package হয়েছে। H2-তে <strong>৪২/৪২</strong>, MySQL 8.0.29-এ <strong>৪২/৪২</strong>, Chromium 141-এ বিদ্যমান ব্যবহারপথ <strong>১১/১১</strong> পাস। নতুন কেসে JWT-র স্বাক্ষর/মেয়াদ, logout ও credential বদলে সেশন বাতিল, ভেন্ডর/প্রতিনিধির অনুমতি, পেজের সীমানা/মোট, দুই কর্মীর সম্পাদনায় অডিট ও সমসাময়িক revision যাচাই হয়েছে। আগের ৩২-টেবিলের schema-তে একটি বাংলা গ্রাহক-সারি রেখে স্বাভাবিক প্রোফাইলে আপগ্রেড করা হয়েছে; আলাদা খালি MySQL-এ <code>.fpop</code> ফিরিয়ে <strong>৩৪/৩৪</strong> টেবিলের সারি-গণনা, ঐ গ্রাহক, নতুন অর্ডার, প্রথম/শেষ সম্পাদক এবং maintenance/বাইরের সংযোগ বন্ধ থাকা মিলেছে। এটি লোকাল পরীক্ষা, hosted CI বা বাস্তব payment/courier-এর প্রমাণ নয়।</p>
 <p>নিচেরগুলি <strong>২০২৬-১১-১৮ UTC-তে আগে সম্পন্ন</strong> সংস্করণের নথিভুক্ত ফল। এগুলি আপনার মেশিনে আজকের ফল বা ৩০ দিন চালু থাকার প্রমাণ নয়। পরীক্ষা লেখা আছে <code>backend/src/test/java/com/fruitpop/market/service/impl/MarketIntegrationTest.java</code>, <code>tests/market.spec.js</code>, <code>tests/studio.spec.js</code>-এ।</p>
 <div class="table-wrap"><table>
@@ -1277,8 +1280,8 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 <h3>ওয়েবহুক গ্রহণকারীর চুক্তি (পরবর্তী রক্ষণাবেক্ষণ)</h3>
 <p>নিজের HTTPS receiver-এ <code>POST</code> ও <code>Content-Type: application/json</code> নিন। <code>id</code>, <code>event</code>, <code>orderId</code>, <code>total</code> (পূর্ণ টাকা), <code>currency</code>; শুধু CRM-এ অতিরিক্ত <code>name</code>, <code>phone</code>। যেমন <code>order.created</code>, <code>payment.received</code>, <code>order.dispatched</code>, <code>order.delivered</code>। <strong>মূল request body-র bytes</strong> ও সংশ্লিষ্ট secret দিয়ে HMAC-SHA256 মেলান; <code>X-FruitPop-Signature</code> হল <code>sha256=</code>-এর পরে hex। তুলনায় constant-time পদ্ধতি ব্যবহার করুন। গ্রহণের পরে 2xx দিন, ধীর কাজ পরে করুন। <code>Idempotency-Key</code>/event <code>id</code> আগে নেওয়া হলে দ্বিতীয়বার কাজ নয়। Integration activity-তে ব্যর্থ বার্তা স্পষ্টভাবে Retry করা যায়; আগের স্থানীয় অনুকরণের ঘটনা পরে mode বদলালেও বাস্তবে পাঠানো হয় না। Receiver-র ঠিকানা server configuration থেকে, ক্রেতার input নয়।</p>
 <h3>API পড়ার নিয়ম</h3>
-<p><strong>API</strong> হল পর্দার সঙ্গে সার্ভারের চুক্তি। <code>GET</code> মানে পড়া; <code>POST</code> মানে সার্ভারে তথ্য পাঠিয়ে কাজ চাওয়া। সব ঠিকানার শুরু <strong><code>/api</code></strong>: নিচে <code>GET /store</code> মানে ব্রাউজারে <code>http://127.0.0.1:8080/api/store</code>। <code>{id}</code> মানে নির্দিষ্ট রেকর্ড নম্বরের জায়গা। <code>JSON</code> হল নাম ও মানে সাজানো তথ্য। সাধারণ উত্তর 2xx হলে সফল; ব্যর্থ request-এ non-2xx ও ত্রুটির <code>message</code> দেখুন। <code>401</code> হলে প্রবেশাধিকার নেই/মেয়াদ শেষ, <code>403</code> হলে ঐ ভূমিকার অনুমতি নেই। Checkout-এর অঙ্ক পূর্ণ টাকা (BDT), quantity পূর্ণ বিক্রয় একক; হিসাবের journal-এ দুই দশমিক চলে। Timestamp সাধারণত UTC, ব্যবসার তারিখ ঢাকা।</p>
-<p>সব তালিকা একসঙ্গে না চাইলে <a href="#chapter-10">পৃষ্ঠা-ভিত্তিক API ও অনুমতির চুক্তি</a> দেখুন।</p>
+<p><strong>API</strong> হল পর্দার সঙ্গে সার্ভারের চুক্তি। <code>GET</code> মানে পড়া; <code>POST</code> মানে সার্ভারে তথ্য পাঠিয়ে কাজ চাওয়া। এই পাতার <strong>পুরোনো, এখনও সমর্থিত</strong> ঠিকানাগুলির শুরু <code>/api</code>: নিচে <code>GET /store</code> মানে ব্রাউজারে <code>http://127.0.0.1:8080/api/store</code>। <code>{id}</code> মানে নির্দিষ্ট রেকর্ড নম্বরের জায়গা। <code>JSON</code> হল নাম ও মানে সাজানো তথ্য। সাধারণ উত্তর 2xx হলে সফল; ব্যর্থ request-এ non-2xx ও ত্রুটির <code>message</code> দেখুন। <code>401</code> হলে প্রবেশাধিকার নেই/মেয়াদ শেষ, <code>403</code> হলে ঐ ভূমিকার অনুমতি নেই। Checkout-এর অঙ্ক পূর্ণ টাকা (BDT), quantity পূর্ণ বিক্রয় একক; হিসাবের journal-এ দুই দশমিক চলে। Timestamp সাধারণত UTC, ব্যবসার তারিখ ঢাকা।</p>
+<p><strong>নতুন কোডে <code>/api/v1</code> ব্যবহার করুন।</strong> আলাদা login, product create/update/archive, <code>content</code> থেকে ফল ও <code>pagination</code> পড়ার উদাহরণ <a href="#chapter-10">v1 API ও অনুমতির চুক্তিতে</a> আছে। নিচের provider callback ও পুরোনো clients পাল্টানো বাধ্যতামূলক নয়।</p>
 <h4>ক্রেতার দিক</h4>
 <div class="table-wrap"><table>
 <thead>
@@ -1489,96 +1492,120 @@ python3 scripts/staging-check.py --case ai --ref &quot;$THREAD_ID&quot; --since 
 </tbody>
 </table></div>
 <p>পূর্ণ transaction map শুধু অনুমোদিত ব্যক্তির কাছে রাখুন। Ticket-এ পূর্ণ মোবাইল, ঠিকানা, coupon, conversation, gateway payload বা unsubscribe/confirmation link নয়। শেষে সংযোগ ও flags বন্ধ করে app recreate, pending payment/booking/campaign মেলান, সাময়িক session logout ও পরীক্ষার চাবি প্রয়োজনমতো revoke/rotate করুন। <strong>এক সেবার পাস অন্যটির ছাড়পত্র নয়।</strong></p>
-<div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-10">পরের অধ্যায় →</a></div></article><article id="chapter-10"><h2>১০ · ব্যাকএন্ড: একটি অনুরোধ থেকে ডেটাবেস পর্যন্ত</h2>
-<p>মূল Java প্যাকেজ <code>backend/src/main/java/com/fruitpop/market/</code>। চালুর ক্লাস আগের মতোই <code>MarketApplication</code>। উদাহরণ: <code>POST /api/staff/products</code> এলে আগে কর্মীর পরিচয় যাচাই হয়। কন্ট্রোলার তখন পণ্যের তথ্য এবং <strong>সার্ভারে যাচাই করা</strong> পরিচয় <code>InventoryService</code>-কে দেয়। সার্ভিস দেখে পণ্যটি ওই দোকানের কি না, মজুত ইতিমধ্যে বদলেছে কি না, একক ও দাম বৈধ কি না। সফল হলে পণ্য, বিক্রির নিয়ম ও সম্পাদকের অডিট একই লেনদেনে লেখা হয়। একটি ব্যর্থ হলে কোনোটিই জমা হয় না।</p>
+<div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-10">পরের অধ্যায় →</a></div></article><article id="chapter-10"><h2>১০ · REST API v1, কর্মীর সেশন ও অডিট</h2>
+<p>FruitPop-এর API ও React ক্লায়েন্ট <a href="https://github.com/hridoykrisnadas/Standard-Rest-API-and-Security/tree/6dd13cf10c8d3e4e79ca2de9c090206281cbab99">Standard-Rest-API-and-Security-এর এই সংস্করণের</a> প্যাকেজের দায়িত্ব, versioned product route, validation ও response DTO অনুসরণ করে। উদাহরণটি Java backend; নিচের React client এই দোকানের নিজস্ব। পুরোনো দোকান/অর্ডারের ID, ব্যবসার নিয়ম বা গ্রাহকের রসিদ বদলানো হয়নি।</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>প্যাকেজ</th>
-<th>দায়িত্ব / উদাহরণ</th>
+<th>Java প্যাকেজ (<code>com.fruitpop.market</code>-এর পরে)</th>
+<th>এই প্রকল্পে দায়িত্ব</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td><code>config</code></td>
+<td><code>SecurityConfig</code>-এ পথ ও ভূমিকার অনুমতি; <code>AuthenticationConfiguration</code>-এ UTC clock ও signing key; <code>AuditConfiguration</code>-এ কর্মীর audit ID; <code>ProviderRoutes</code>-এ provider-এর পরিবেশ</td>
+</tr>
+<tr>
 <td><code>controller</code></td>
-<td>HTTP পথ, ইনপুট নেওয়া, status/response। <code>WorkspaceController</code>-এ SQL, পাসওয়ার্ড যাচাই বা মজুতের হিসাব নেই</td>
+<td><code>AuthController</code>, <code>ProductController</code> ও feature controller অনুরোধ নেয়। <code>ApiResponseAdvice</code> সফল JSON সাজায়, <code>Errors</code> validation ও ব্যর্থ HTTP ফল পাঠায়। পুরোনো login/product write আলাদা adapter</td>
+</tr>
+<tr>
+<td><code>dto</code></td>
+<td><code>LoginDto</code>, <code>LoginResponseDto</code>, <code>ProductDto</code>, <code>ResponseDto</code>, <code>ErrorResponseDTO</code>। এগুলি database entity নয়; ক্লায়েন্ট audit field বা role বসাতে পারে না</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td><code>JwtAuthenticationFilter</code> প্রতিটি ব্যক্তিগত API অনুরোধে পরিচয় যাচাই করিয়ে Spring Security context-এ principal ও authority বসায়; <code>SecurityErrors</code> MVC-র আগের 401/403-কেও JSON-এ দেয়; <code>ResponseHeaders</code> cache নীতি স্থির করে</td>
 </tr>
 <tr>
 <td><code>model</code></td>
-<td>ব্যবসার তথ্য ও API চুক্তি: <code>ProductDetails</code>, <code>OrderDraft</code>, <code>PageResult</code>। স্থায়ী অডিটের জন্য <code>BaseModel</code> ও <code>InventoryEdit</code></td>
-</tr>
-<tr>
-<td><code>service</code></td>
-<td>কন্ট্রোলারের নির্ভরতা: <code>InventoryService</code>, <code>StorefrontService</code>, <code>AuthenticationService</code>-এর মতো ইন্টারফেস</td>
-</tr>
-<tr>
-<td><code>service.impl</code></td>
-<td>যাচাই, অনুমতি, দাম, স্টক, লেনদেন ও একাধিক কাজের সমন্বয়। যেমন <code>InventoryServiceImpl</code>; checkout-এ <code>Orders</code> কুপন, লেজার ও নথির কাজ সমন্বয় করে</td>
+<td><code>ProductDetails</code>, <code>OrderDraft</code>, <code>PageResult</code>, audited <code>BaseModel</code> ও <code>InventoryEdit</code></td>
 </tr>
 <tr>
 <td><code>repository</code></td>
-<td>কীভাবে তথ্য পড়া/লেখা ও lock নেওয়া হবে। <code>OrderRepository</code>, <code>InventoryRepository</code>, <code>CatalogRepository</code> ও পুরোনো SQL-এর <code>MarketRepository</code> JDBC ব্যবহার করে; <code>InventoryEditRepository</code> হল Spring Data JPA repository</td>
+<td><code>CatalogRepository</code>, <code>OrderRepository</code>, <code>InventoryRepository</code> ও <code>MarketRepository</code>-এ JDBC query/lock; <code>InventoryEditRepository</code> হল Spring Data JPA repository</td>
 </tr>
 <tr>
-<td><code>configuration</code></td>
-<td>JWT signing key, MVC interceptor নিবন্ধন, UTC সময়, <code>AuditConfiguration</code>, response headers ও provider-এর পরিবেশ</td>
-</tr>
-<tr>
-<td><code>authentication</code></td>
-<td><code>JwtSessionTokens</code> স্বাক্ষর যাচাই করে, <code>StaffSessions</code> সচল সেশন মেলায়, <code>StaffPrincipal</code> ভূমিকা ও দোকানের সীমানা নির্ধারণ করে</td>
+<td><code>service</code> / <code>service.impl</code></td>
+<td>ইন্টারফেস ও তার বাস্তবায়ন (উদাহরণের <code>service/IMPL</code>)। <code>InventoryServiceImpl</code> একই transaction-এ মালিকানা/মজুত মেলায়, পণ্য ও অডিট লেখে</td>
 </tr>
 <tr>
 <td><code>utility</code></td>
-<td>ভাগ করা ইনপুট যাচাই, টাকার অঙ্ক/ওজন/তারিখের নিয়ম ও request limit</td>
+<td>উদাহরণের <code>utli</code>-র সমতুল্য: <code>URLConstraint</code>, <code>ResponseBuilder</code>; সঙ্গে ভাগ করা input, টাকা/ওজন/তারিখের নিয়ম ও request limit</td>
+</tr>
+<tr>
+<td><code>authentication</code></td>
+<td>FruitPop-এর অতিরিক্ত প্যাকেজ: <code>JwtSessionTokens</code>, <code>StaffSessions</code>, <code>StaffPrincipal</code>, credential ও role। পরিচয় <strong>শুধু</strong> request body-র দাবি থেকে আসে না</td>
 </tr>
 </tbody>
 </table></div>
-<h3>কর্মীর পরিচয় ও অনুমতি: JWT এবং সেশন দুটোই লাগে</h3>
-<ol>
-<li>স্বাভাবিক প্রোফাইলে ম্যানেজার <code>POST /api/staff/login</code>-এ <code>password</code> দেন; ভেন্ডর দেন <code>vendorId</code> ও <code>password</code>। প্রতিনিধি <code>POST /api/desk/login</code>-এ <code>email</code> ও <code>password</code> দেন। <code>demo</code> কেবল বিচ্ছিন্ন প্রদর্শনীর জন্য; ইন্টারনেটে প্রকাশ করবেন না।</li>
-<li>সফল উত্তর থেকে <code>token</code> ও <code>expiresAt</code> পাওয়া যায়। পরের ব্যক্তিগত request-এ <code>Authorization: Bearer &lt;token&gt;</code> header দিন। <code>token</code>-টি HS256 স্বাক্ষরিত JWT: <code>iss</code>, <code>aud</code>, <code>sub</code>, <code>role</code>, <code>jti</code>, <code>iat</code>, <code>exp</code>। <strong>স্বাক্ষর মানে এনক্রিপশন নয়</strong>; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য রাখা হয় না।</li>
-<li><code>/api/staff/**</code> ও <code>/api/desk</code>-এর ব্যক্তিগত পথে interceptor স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করে। তারপর <code>jti</code> দিয়ে সার্ভারের সেশন, তার role, subject ও expiry মেলায়। ভেন্ডর বা প্রতিনিধির অ্যাকাউন্ট এখনও সক্রিয় ও credential অপরিবর্তিত হতে হয়। ক্লায়েন্টের JSON বা query-তে <code>role</code> বা দোকানের ID বদলে অনুমতি বাড়ে না।</li>
-<li>ম্যানেজার প্রশাসনিক কাজ করেন; ভেন্ডর নিজের দোকানের পণ্য ও অর্ডার-লাইন পান; প্রতিনিধি শুধু সাপোর্ট ডেস্ক ব্যবহার করেন। <code>401</code> মানে সেশন নেই/অবৈধ/মেয়াদ শেষ; <code>403</code> মানে সেশন ঠিক আছে, কিন্তু ওই কাজের অনুমতি নেই।</li>
-<li>একই header দিয়ে <code>POST /api/staff/logout</code> করলে <strong>সেই</strong> সেশন সঙ্গে সঙ্গে বাতিল। কর্মীর পাসওয়ার্ড বদল বা অ্যাকাউন্ট স্থগিতের পরিবর্তন commit হলে তার সব সেশন বাতিল। অন্যথায় সর্বোচ্চ মেয়াদ <strong>৮ ঘণ্টা</strong>। এখানে cookie-ভিত্তিক দ্বিতীয় login নেই: JWT-ই সেশনের পরিচয় বহন করে। অতিথির রসিদ ও ব্যক্তিগত chat-এর token কর্মীর JWT নয়।</li>
-</ol>
-<p>এই দোকান <strong>একটি ব্যাকএন্ড ইনস্ট্যান্সের জন্য</strong>। সচল সেশন মেমরিতে, DB বা backup-এ নয়। আপগ্রেড বা restart-এর পরে নতুন করে login লাগবে, একই signing key রাখলেও। একাধিক instance চালাতে হলে আগে অভিন্ন session store ও revocation ব্যবস্থা দরকার।</p>
-<p><strong>চাবি:</strong> <code>JWT_SECRET</code> ঐচ্ছিক Base64 মান (decode করলে অন্তত ৩২ random byte)। স্থায়ী চাবি রাখতে নিজের private terminal-এ <code>openssl rand -base64 32</code> দিয়ে <strong>আলাদা</strong> মান তৈরি করুন। <code>.env</code>/IntelliJ-এর private environment-এ দিন, Git বা লগে নয়। ফাঁকা রাখলে প্রতি startup-এ নতুন নিরাপদ random key তৈরি হয়; ভুল বিন্যাস বা ছোট key দিলে startup থামে। এটি <code>BACKUP_KEY</code> বা <code>ADMIN_PASSWORD</code> নয়।</p>
-<h3>তালিকা এক পাতা করে পড়া</h3>
-<p>সব কটি নিচের পথ <code>GET</code>; শুরু <code>/api</code>। <code>page</code> শূন্য থেকে শুরু (সর্বোচ্চ <code>100000</code>), <code>size</code> না দিলে <code>25</code>, বৈধ সীমা <code>1–100</code>। ভুল সংখ্যা বা সীমায় <code>400</code>; শেষ পাতার পরে চাইলে খালি <code>content</code>, কিন্তু মিলের আসল মোট বজায় থাকে। <code>q</code> থাকলে সর্বোচ্চ ১২০ অক্ষর। মোট গণনা ও পাতার সারি <strong>একই অনুমোদিত পরিসর ও filter</strong> থেকে আসে; sort-এ সমান মান হলে ID/phone দিয়ে ক্রম স্থির থাকে।</p>
+<h3>কোন ঠিকানা ব্যবহার করব?</h3>
+<p><strong>নতুন ক্লায়েন্টের জন্য <code>/api/v1</code>।</strong> নিচের পথগুলি এর পরে যোগ করতে হবে। যেমন <code>GET /product/details/mango</code> হল <code>GET /api/v1/product/details/mango</code>। Login-এ JSON body-সহ <strong>POST</strong>; উদাহরণের GET-with-body নয়। Credentials কখনও query string-এ নয়।</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>পথ</th>
-<th>কে / কী পাবেন</th>
+<th>পদ্ধতি ও পথ</th>
+<th>ইনপুট → ফল</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>/products</code></td>
-<td>প্রকাশ্য, শুধু দৃশ্যমান পণ্য; সক্রিয় দোকান, <code>Single</code>/<code>Multi</code> নীতি ও নামের <code>q</code> প্রযোজ্য</td>
+<td><code>POST /auth/login</code></td>
+<td><code>{ &quot;username&quot;: &quot;manager&quot;, &quot;password&quot;: &quot;…&quot; }</code>; ভেন্ডরের <code>username</code> হল তার shop ID। <code>content</code>-এ <code>username</code>, <code>token</code>, <code>tokenType</code>, <code>expiresAt</code>, <code>role</code>, <code>vendorId</code>, <code>name</code></td>
 </tr>
 <tr>
-<td><code>/staff/products</code>, <code>/staff/vendors</code></td>
-<td>ম্যানেজার বা নিজের দোকানের ভেন্ডর; নামে <code>q</code></td>
+<td><code>POST /auth/desk/login</code></td>
+<td>একই দুটি field; <code>username</code> হল প্রতিনিধির email। কর্মীকে সক্রিয় ও support-agent হিসেবে অনুমোদিত হতে হবে</td>
 </tr>
 <tr>
-<td><code>/staff/orders</code></td>
-<td>ম্যানেজার বা নিজের অর্ডার-লাইন/অঙ্কে সীমিত ভেন্ডর। <code>q</code>-তে অর্ডার নম্বর, নাম, মোবাইল; <code>status</code> ঐচ্ছিক</td>
+<td><code>POST /auth/logout</code></td>
+<td>Bearer header; ওই সেশন বাতিল হয়</td>
 </tr>
 <tr>
-<td><code>/staff/customers</code></td>
-<td>শুধু ম্যানেজার। নাম, মোবাইল বা এলাকায় <code>q</code></td>
+<td><code>POST /product/create</code></td>
+<td>পূর্ণ পণ্যের JSON; ম্যানেজার বা নিজের দোকানের ভেন্ডর। সফল হলে <code>201</code>, <code>content.id</code>-তে সার্ভারের দেওয়া ID</td>
 </tr>
 <tr>
-<td><code>/staff/inventory-audits</code></td>
-<td>শুধু ম্যানেজার। পণ্যভিত্তিক প্রথম ও সর্বশেষ সম্পাদনার তথ্য; সর্বশেষ পরিবর্তন আগে। এখানে <code>q</code> নেই</td>
+<td><code>PUT /product/update/{id}</code></td>
+<td>পূর্ণ পণ্য, ঐচ্ছিক <code>previousStock</code>। <strong>পথের ID</strong> দিয়ে সম্পাদনা, অজানা ID-তে <code>404</code>; নতুন পণ্য বসে না</td>
+</tr>
+<tr>
+<td><code>DELETE /product/delete/{id}</code></td>
+<td>তালিকা থেকে আড়াল (<code>listed=false</code>), মুছে ফেলা নয়। পুরোনো অর্ডার/দাম থাকে। আবার archive করলে দ্বিতীয় audit revision হয় না</td>
+</tr>
+<tr>
+<td><code>GET /product/details/{id}</code></td>
+<td>ম্যানেজার বা নিজের দোকানের ভেন্ডরের সম্পাদনাযোগ্য তথ্য। অন্য দোকানের পণ্য detail-এ <code>404</code></td>
+</tr>
+<tr>
+<td><code>GET /product/all-products</code></td>
+<td>অনুমোদিত inventory-র পাতা। <code>q</code> নাম/category/দোকানের নাম মেলায়; <code>status</code> হল <code>All</code>, <code>Listed</code>, <code>Hidden</code> বা <code>Low stock</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>যেমন <code>GET /api/products?q=Himsagar&amp;page=0&amp;size=5</code>। উত্তরের <code>content</code>-এ পণ্যের সারি থাকে। মিল না থাকলে উত্তরটির আকার:</p>
-<pre><code class="language-json">{&quot;content&quot;:[],&quot;page&quot;:0,&quot;size&quot;:5,&quot;totalElements&quot;:0,&quot;totalPages&quot;:0,&quot;hasNext&quot;:false,&quot;hasPrevious&quot;:false}
+<p>লেখার উদাহরণ (অনুমোদিত <code>vendorId</code> ব্যবহার করুন):</p>
+<pre><code class="language-json">{&quot;vendorId&quot;:&quot;padma&quot;,&quot;name&quot;:&quot;Garden Mango&quot;,&quot;category&quot;:&quot;Tropical&quot;,&quot;photo&quot;:&quot;mango&quot;,&quot;unit&quot;:&quot;kg&quot;,&quot;price&quot;:180,&quot;stock&quot;:12,&quot;weightGrams&quot;:1000,&quot;description&quot;:&quot;Fresh garden mangoes&quot;,&quot;listed&quot;:true}
 </code></pre>
-<p>বিদ্যমান পর্দার <code>GET /api/store</code> বা <code>/api/staff/workspace?view=orders&amp;page=0</code> বদলাতে হবে না। আগের aggregate JSON, <code>ordersTotal</code> ও <code>customersTotal</code> থাকছে। নতুন ক্লায়েন্ট কেবল প্রয়োজনীয় তালিকাটি চাইলে উপরের page API নেবে।</p>
+<p><code>price</code> পূর্ণ টাকা, <code>stock</code> পূর্ণ বিক্রয় একক। <code>badge</code>, <code>warnAt</code>, <code>unitCost</code>, <code>featured</code> ঐচ্ছিক; featured অবস্থার সিদ্ধান্ত শুধু ম্যানেজারের। <code>previousStock</code> দিলে মাঝখানে stock বদলে গেলে PUT প্রত্যাখ্যাত হয়। বিক্রেতা নিজের <code>vendorId</code> পাঠালেও অন্যের পণ্য বদলাতে পারবেন না: লেখার আগে সংরক্ষিত মালিকও পরীক্ষা হয়।</p>
+<p><strong>সামঞ্জস্য:</strong> <code>/api/store</code>, <code>/api/staff/workspace</code>, <code>POST /api/staff/products</code>, আগের login/logout, payment callback ও <a href="#chapter-8">আগের API তালিকা</a> আগের wire format-এ আছে। একই সেশন দুই সংস্করণেই চলে। Auth ও product write-এর উপরের নাম-বদল ছাড়া বিদ্যমান business route-গুলির v1 পথ পেতে <code>/api</code>-র জায়গায় <code>/api/v1</code> দিন। যেমন <code>POST /api/v1/orders</code>-এ রসিদ এখন <code>content</code>-এ; পুরোনো <code>/api/orders</code>-এ root-এই থাকে। provider-এ দেওয়া callback URL বদলানো বাধ্যতামূলক নয়।</p>
+<h3>JSON উত্তর ও পেজিনেশন</h3>
+<p>প্রথমে <strong>HTTP status</strong> দেখুন। v1 JSON-এ <code>timestamp</code> (Unix milliseconds), <code>statusCode</code> (HTTP status-এর সমান), <code>status</code>, <code>message</code> থাকে। সফল বস্তুর তথ্য <code>content</code>-এ। তালিকায় <code>numberOfElement</code> বর্তমান ফলের সংখ্যা। পাতা চাইলে <code>rowCount</code> হল filter ও অনুমতি মেলা <strong>সমস্ত</strong> সারির সংখ্যা। <code>page</code> শূন্য থেকে (<code>0–100000</code>), <code>size</code> সাধারণত <code>25</code> (সীমা <code>1–100</code>), <code>q</code> সর্বোচ্চ ১২০ অক্ষর। <code>GET /api/v1/products?q=NoMatch&amp;page=0&amp;size=5</code>-এর মতো উত্তরের উদাহরণ:</p>
+<pre><code class="language-json">{&quot;timestamp&quot;:1780000000000,&quot;statusCode&quot;:200,&quot;status&quot;:&quot;OK&quot;,&quot;message&quot;:&quot;OK&quot;,&quot;content&quot;:[],&quot;numberOfElement&quot;:0,&quot;rowCount&quot;:0,&quot;pagination&quot;:{&quot;page&quot;:0,&quot;size&quot;:5,&quot;totalPages&quot;:0,&quot;hasNext&quot;:false,&quot;hasPrevious&quot;:false}}
+</code></pre>
+<p><code>GET /products</code> শুধু প্রকাশ্য, দৃশ্যমান ফল; সেখানে private <code>unitCost</code> নেই। <code>/staff/orders</code>, <code>/staff/vendors</code> ও <code>/staff/products</code> ভেন্ডরের জন্য নিজের দোকানে সীমিত; <code>/staff/customers</code>, <code>/staff/inventory-audits</code> শুধু ম্যানেজারের। মোট গণনা ও পাতা একই পরিসরের। শেষ পাতার পরে চাইলে খালি <code>content</code> হলেও আসল <code>rowCount</code> থাকে। <code>/api</code>-র পুরোনো page-এ <code>content</code>, <code>page</code>, <code>size</code>, <code>totalElements</code>, <code>totalPages</code>, <code>hasNext</code>, <code>hasPrevious</code> আগের মতো সরাসরি root-এ। Aggregate <code>/staff/workspace</code>-এর <code>ordersTotal</code> ও <code>customersTotal</code>-ও অপরিবর্তিত।</p>
+<p>অবৈধ DTO-তে <code>400</code>; যেমন <code>errorResponseDTO: [{&quot;field&quot;:&quot;price&quot;,&quot;message&quot;:&quot;must be greater than or equal to 1&quot;}]</code>। প্রত্যাখ্যাত password বা request body ফেরত দেওয়া হয় না। ব্যবসার নিয়ম ভাঙলে নিরাপদ <code>message</code> পড়ুন; সব error-এ field তালিকা থাকে না। <code>401</code>-এ আবার প্রবেশ করতে হয়; <code>403</code>-এ সেশন ঠিক, কাজটির অনুমতি নেই। <strong>সব উত্তর JSON নয়</strong>: <code>/visits</code>-এ <code>204</code> ও খালি body, payment return-এ <code>303</code> ও <code>Location</code>, সফল backup download-এ <code>application/octet-stream</code>।</p>
+<h3>JWT ও সেশন দুটিই কেন লাগে?</h3>
+<ol>
+<li>স্বাভাবিক প্রোফাইলে ম্যানেজারের <code>ADMIN_PASSWORD</code> ১২–১৮০ অক্ষর। পাসওয়ার্ডের শুরু/শেষের স্পেসসহ প্রতিটি অক্ষর মেলে; নামের মতো trim হয় না। <code>demo</code> কেবল বিচ্ছিন্ন প্রদর্শনীর জন্য, ইন্টারনেটে নয়।</li>
+<li>পরের ব্যক্তিগত request-এ <code>Authorization: Bearer &lt;token&gt;</code> দিন। HS256 JWT-তে <code>iss</code>, <code>aud</code>, <code>sub</code>, <code>role</code>, <code>jti</code>, <code>iat</code>, <code>exp</code> থাকে। স্বাক্ষর মানে এনক্রিপশন নয়; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য নেই।</li>
+<li>Filter স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করায়। তারপর <code>jti</code> দিয়ে সার্ভারের সচল সেশন, subject, role ও expiry মেলায়। ভেন্ডর/প্রতিনিধির অ্যাকাউন্ট সক্রিয় ও credential অপরিবর্তিত হতে হয়। শুধু বৈধ স্বাক্ষর যথেষ্ট নয়।</li>
+<li>ম্যানেজার প্রশাসনিক কাজ করেন। ভেন্ডর কেবল নিজের অর্ডার-লাইন pack করতে পারেন। প্রতিনিধির বরাদ্দ ও manager role যাচাইয়ের পরেই ব্যক্তিগত কথোপকথন পড়া যায়। অতিথির রসিদ বা chat token কর্মীর JWT নয়।</li>
+<li>Logout-এ একটি সেশন বাতিল হয়। অ্যাকাউন্টের অনুমতি/পাসওয়ার্ড বদলের transaction commit হলে সংশ্লিষ্ট সেশনগুলি বাতিল হয়। অন্যথায় সর্বোচ্চ মেয়াদ <strong>৮ ঘণ্টা</strong>। <code>STATELESS</code> কেবল servlet-এর cookie session-এর জন্য; FruitPop-এর server session বাদ যায়নি।</li>
+</ol>
+<p><strong>একটি ব্যাকএন্ড ইনস্ট্যান্সের জন্য:</strong> সচল সেশন মেমরিতে, DB বা backup-এ নয়। আপগ্রেড বা restart-এর পরে পুনরায় login লাগে, একই signing key রাখলেও। একাধিক instance-এর আগে অভিন্ন session store/revocation দরকার। <code>JWT_SECRET</code> ঐচ্ছিক Base64 মান (decode করলে অন্তত ৩২ random byte)। স্থায়ী চাবির জন্য private terminal-এ <code>openssl rand -base64 32</code> দিয়ে <strong>আলাদা</strong> মান বানিয়ে private environment-এ দিন। ফাঁকা রাখলে প্রতি startup-এ নতুন key; ভুল বিন্যাস/ছোট key-তে startup থামে। এটি <code>BACKUP_KEY</code> বা <code>ADMIN_PASSWORD</code> নয়।</p>
+<h3>React থেকে একটি inventory edit</h3>
+<p><code>frontend/src/api/routes.js</code>-এ version ও canonical পথ; <code>api/client.js</code> fetch, error, JSON ও binary আলাদা করে। <code>services/auth.js</code> ও <code>services/products.js</code> পর্দার input-কে wire DTO-তে নেয়। <code>features/inventory/useInventoryPage.js</code> নতুন page/search/filter চাইলে পুরোনো request বাতিল করে। Workspace details পড়ে form খোলে, PUT/DELETE-র ফল পেলে তালিকা আবার আনে। Storefront, checkout, private chat ও business studio-ও একই v1 transport ব্যবহার করে। সক্রিয় token-এর <code>401</code> শুধু সেই workspace-এর প্রবেশ সরায়; <code>403</code>, অতিথির token বা অন্য কর্মীর পুরোনো response দিয়ে সেটি হয় না।</p>
 <h3>অডিট ও পুরোনো ডেটা</h3>
 <p><code>BaseModel</code> হল <code>@Data</code> ও <code>@MappedSuperclass</code>-সহ abstract ক্লাস; <code>@EntityListeners(AuditingEntityListener.class)</code> সক্রিয়। এর <code>String id</code> JPA-তে UUID, <code>createdBy</code> ও <code>updateBy</code> হল <code>Integer</code>, <code>createdAt</code> ও <code>updateAt</code> হল UTC <code>LocalDateTime</code>, <code>isActive</code> হল <code>Boolean</code>। insert-এ নতুন রেকর্ড active হয়; update-এ পরিবর্তনের সময় লেখা হয়। <code>AuditConfiguration</code>-এর <code>AuditorAware&lt;Integer&gt;</code> <strong>যাচাই করা</strong> কর্মী থেকে ID নেয়, request body থেকে নয়। <code>createdBy</code> ও <code>createdAt</code> অপরিবর্তনীয়। <code>updateBy</code>-তে ইচ্ছাকৃতভাবে <code>updatable=false</code> নেই: তা থাকলে দ্বিতীয় কর্মী সম্পাদনা করলেও JPA প্রথম কর্মীর ID-ই রেখে দিত।</p>
 <p><code>schema.sql</code> পুরোনো দোকান বা অর্ডারের primary key বদলায় না। <code>audit_actors</code> পুরোনো string পরিচয় ও ভূমিকার জোড়াকে স্থায়ী সংখ্যায় মেলায়; <code>inventory_edits</code> প্রতি পণ্যের প্রথম ও সর্বশেষ কর্মী, সময় ও revision রাখে। এটি <strong>সম্পূর্ণ পরিবর্তন-ইতিহাস নয়</strong>, আর stock reservation-কে staff edit হিসেবে দেখায় না। পুরোনো সারির জন্য কাল্পনিক সম্পাদক বানানো হয় না। JDBC ও JPA একই datasource/transaction manager ব্যবহার করে; Hibernate-কে পুরোনো টেবিল পুনর্গঠনের অনুমতি দেওয়া নেই।</p>

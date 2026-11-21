@@ -47,10 +47,23 @@ public class CatalogRepository {
             shop == null ? new Object[0] : new Object[]{shop});
     }
 
-    public PageResult<Map<String, Object>> inventory(String shop, String query, PageQuery page) {
+    public Map<String, Object> inventoryItem(String id, String shop) {
+        return db.one(INVENTORY + STOCK_FROM + " AND f.id=?" + (shop == null ? "" : " AND f.vendor_id=?"),
+            shop == null ? new Object[]{id} : new Object[]{id, shop});
+    }
+
+    public PageResult<Map<String, Object>> inventory(String shop, String query, String status, PageQuery page) {
         var args = new ArrayList<Object>();
         if (shop != null) args.add(shop);
-        String from = STOCK_FROM + (shop == null ? "" : " AND f.vendor_id=?") + search("f.name", query, args);
+        String condition = switch (status) {
+            case "", "All" -> "";
+            case "Listed" -> " AND f.listed=true";
+            case "Hidden" -> " AND f.listed=false";
+            case "Low stock" -> " AND f.stock<=COALESCE(fr.warn_at,20)";
+            default -> throw com.fruitpop.market.utility.Inputs.bad("Invalid inventory filter.");
+        };
+        String from = STOCK_FROM + (shop == null ? "" : " AND f.vendor_id=?") + condition
+            + search("CONCAT(f.name,' ',f.category,' ',s.name)", query, args);
         return db.page("SELECT COUNT(*)" + from, INVENTORY + from + PRODUCT_ORDER, args, page);
     }
 

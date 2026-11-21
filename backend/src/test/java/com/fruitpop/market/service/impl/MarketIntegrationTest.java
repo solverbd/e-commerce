@@ -4,11 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.auth0.jwt.JWT;
 import com.fasterxml.jackson.databind.*;
-import com.fruitpop.market.MarketApplication;
 import com.fruitpop.market.authentication.StaffRole;
 import com.fruitpop.market.authentication.StaffSessions;
-import com.fruitpop.market.configuration.ProviderRoutes;
-import com.fruitpop.market.repository.MarketRepository;
+import com.fruitpop.market.config.ProviderRoutes;
 import com.fruitpop.market.repository.StaffAccountRepository;
 import com.fruitpop.market.testing.FixtureTime;
 import com.fruitpop.market.utility.Inputs;
@@ -20,99 +18,10 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
-import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.web.server.ResponseStatusException;
 
 /** Real HTTP tests; run on an isolated H2 database or MYSQL_TEST_URL ending in /fruitpop_test. */
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class MarketIntegrationTest {
-
-    ServletWebServerApplicationContext context;
-    MarketRepository db;
-    String base, admin;
-    ObjectMapper json;
-    final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-
-    @org.junit.jupiter.api.io.TempDir
-    static java.nio.file.Path backupDir;
-
-    @BeforeAll
-    void start() throws Exception {
-        String url = System.getenv().getOrDefault(
-            "MYSQL_TEST_URL",
-            "jdbc:h2:mem:test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=UNIT"
-        );
-        if (
-            !url.startsWith("jdbc:h2:mem:") && !url.matches("jdbc:mysql://[^/]+/fruitpop_test(?:\\?.*)?")
-        ) throw new IllegalArgumentException("Use an isolated fruitpop_test database.");
-        // A Java-only checkout can exercise encryption without Node. When packaged, the real project resource takes precedence.
-        var sample = backupDir.resolve("source.zip");
-        try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(sample))) {
-            z.putNextEntry(new java.util.zip.ZipEntry("backend/src/main/resources/schema.sql"));
-            try (var in = getClass().getResourceAsStream("/schema.sql")) {
-                in.transferTo(z);
-            }
-            z.closeEntry();
-        }
-        context = (ServletWebServerApplicationContext) new SpringApplicationBuilder(
-            MarketApplication.class, FixtureTime.class
-        ).run(
-            "--spring.profiles.active=demo",
-            "--server.port=0",
-            "--server.address=127.0.0.1",
-            "--spring.datasource.url=" + url,
-            "--spring.datasource.username=" + System.getenv().getOrDefault("MYSQL_TEST_USER", "sa"),
-            "--spring.datasource.password=" + System.getenv().getOrDefault("MYSQL_TEST_PASSWORD", ""),
-            "--app.backup-source=" + sample,
-            "--BACKUP_DIR=" + backupDir,
-            "--BACKUP_KEY=",
-            "--spring.main.banner-mode=off",
-            "--logging.level.root=WARN"
-        );
-        base = "http://127.0.0.1:" + context.getWebServer().getPort() + "/api";
-        db = context.getBean(MarketRepository.class);
-        json = context.getBean(ObjectMapper.class);
-    }
-
-    @BeforeEach
-    void reset() throws Exception {
-        // Never run against a production database. Test fixtures live only in the isolated database above.
-        if ("MySQL".equals(db.engine())) assertEquals(
-            "fruitpop_test",
-            db.one("SELECT DATABASE() AS db").get("db")
-        );
-        var tables = new ArrayList<>(SnapshotWriter.TABLES);
-        Collections.reverse(tables);
-        for (String t : tables) db.write("DELETE FROM " + t);
-        context.getBean(MarketSeed.class).run(null);
-        context.getBean(FixtureTime.class).advance(Duration.ofHours(9));
-        admin = ok("/staff/login", Map.of(), null).path("token").asText();
-    }
-
-    @AfterAll
-    void stop() {
-        if (context != null) context.close();
-    }
-
-    HttpResponse<String> call(String path, Object body, String token) throws Exception {
-        var b = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(15));
-        if (body == null) b.GET();
-        else b.header("Content-Type", "application/json").POST(
-            HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))
-        );
-        if (token != null) b.header("Authorization", "Bearer " + token);
-        return client.send(b.build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    JsonNode ok(String path, Object body, String token) throws Exception {
-        var response = call(path, body, token);
-        assertTrue(
-            response.statusCode() >= 200 && response.statusCode() < 300,
-            () -> path + " returned " + response.statusCode() + ": " + response.body()
-        );
-        return json.readTree(response.body());
-    }
+class MarketIntegrationTest extends MarketHttpFixture {
 
     Map<String, Object> basket(String method, List<Map<String, Object>> items) {
         var b = new LinkedHashMap<String, Object>();

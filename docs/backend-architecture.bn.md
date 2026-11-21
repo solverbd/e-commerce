@@ -1,49 +1,69 @@
-# ১০ · ব্যাকএন্ড: একটি অনুরোধ থেকে ডেটাবেস পর্যন্ত
+# ১০ · REST API v1, কর্মীর সেশন ও অডিট
 
-মূল Java প্যাকেজ `backend/src/main/java/com/fruitpop/market/`। চালুর ক্লাস আগের মতোই `MarketApplication`। উদাহরণ: `POST /api/staff/products` এলে আগে কর্মীর পরিচয় যাচাই হয়। কন্ট্রোলার তখন পণ্যের তথ্য এবং **সার্ভারে যাচাই করা** পরিচয় `InventoryService`-কে দেয়। সার্ভিস দেখে পণ্যটি ওই দোকানের কি না, মজুত ইতিমধ্যে বদলেছে কি না, একক ও দাম বৈধ কি না। সফল হলে পণ্য, বিক্রির নিয়ম ও সম্পাদকের অডিট একই লেনদেনে লেখা হয়। একটি ব্যর্থ হলে কোনোটিই জমা হয় না।
+FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and-Security-এর এই সংস্করণের](https://github.com/hridoykrisnadas/Standard-Rest-API-and-Security/tree/6dd13cf10c8d3e4e79ca2de9c090206281cbab99) প্যাকেজের দায়িত্ব, versioned product route, validation ও response DTO অনুসরণ করে। উদাহরণটি Java backend; নিচের React client এই দোকানের নিজস্ব। পুরোনো দোকান/অর্ডারের ID, ব্যবসার নিয়ম বা গ্রাহকের রসিদ বদলানো হয়নি।
 
-| প্যাকেজ | দায়িত্ব / উদাহরণ |
+| Java প্যাকেজ (`com.fruitpop.market`-এর পরে) | এই প্রকল্পে দায়িত্ব |
 |---|---|
-| `controller` | HTTP পথ, ইনপুট নেওয়া, status/response। `WorkspaceController`-এ SQL, পাসওয়ার্ড যাচাই বা মজুতের হিসাব নেই |
-| `model` | ব্যবসার তথ্য ও API চুক্তি: `ProductDetails`, `OrderDraft`, `PageResult`। স্থায়ী অডিটের জন্য `BaseModel` ও `InventoryEdit` |
-| `service` | কন্ট্রোলারের নির্ভরতা: `InventoryService`, `StorefrontService`, `AuthenticationService`-এর মতো ইন্টারফেস |
-| `service.impl` | যাচাই, অনুমতি, দাম, স্টক, লেনদেন ও একাধিক কাজের সমন্বয়। যেমন `InventoryServiceImpl`; checkout-এ `Orders` কুপন, লেজার ও নথির কাজ সমন্বয় করে |
-| `repository` | কীভাবে তথ্য পড়া/লেখা ও lock নেওয়া হবে। `OrderRepository`, `InventoryRepository`, `CatalogRepository` ও পুরোনো SQL-এর `MarketRepository` JDBC ব্যবহার করে; `InventoryEditRepository` হল Spring Data JPA repository |
-| `configuration` | JWT signing key, MVC interceptor নিবন্ধন, UTC সময়, `AuditConfiguration`, response headers ও provider-এর পরিবেশ |
-| `authentication` | `JwtSessionTokens` স্বাক্ষর যাচাই করে, `StaffSessions` সচল সেশন মেলায়, `StaffPrincipal` ভূমিকা ও দোকানের সীমানা নির্ধারণ করে |
-| `utility` | ভাগ করা ইনপুট যাচাই, টাকার অঙ্ক/ওজন/তারিখের নিয়ম ও request limit |
+| `config` | `SecurityConfig`-এ পথ ও ভূমিকার অনুমতি; `AuthenticationConfiguration`-এ UTC clock ও signing key; `AuditConfiguration`-এ কর্মীর audit ID; `ProviderRoutes`-এ provider-এর পরিবেশ |
+| `controller` | `AuthController`, `ProductController` ও feature controller অনুরোধ নেয়। `ApiResponseAdvice` সফল JSON সাজায়, `Errors` validation ও ব্যর্থ HTTP ফল পাঠায়। পুরোনো login/product write আলাদা adapter |
+| `dto` | `LoginDto`, `LoginResponseDto`, `ProductDto`, `ResponseDto`, `ErrorResponseDTO`। এগুলি database entity নয়; ক্লায়েন্ট audit field বা role বসাতে পারে না |
+| `filter` | `JwtAuthenticationFilter` প্রতিটি ব্যক্তিগত API অনুরোধে পরিচয় যাচাই করিয়ে Spring Security context-এ principal ও authority বসায়; `SecurityErrors` MVC-র আগের 401/403-কেও JSON-এ দেয়; `ResponseHeaders` cache নীতি স্থির করে |
+| `model` | `ProductDetails`, `OrderDraft`, `PageResult`, audited `BaseModel` ও `InventoryEdit` |
+| `repository` | `CatalogRepository`, `OrderRepository`, `InventoryRepository` ও `MarketRepository`-এ JDBC query/lock; `InventoryEditRepository` হল Spring Data JPA repository |
+| `service` / `service.impl` | ইন্টারফেস ও তার বাস্তবায়ন (উদাহরণের `service/IMPL`)। `InventoryServiceImpl` একই transaction-এ মালিকানা/মজুত মেলায়, পণ্য ও অডিট লেখে |
+| `utility` | উদাহরণের `utli`-র সমতুল্য: `URLConstraint`, `ResponseBuilder`; সঙ্গে ভাগ করা input, টাকা/ওজন/তারিখের নিয়ম ও request limit |
+| `authentication` | FruitPop-এর অতিরিক্ত প্যাকেজ: `JwtSessionTokens`, `StaffSessions`, `StaffPrincipal`, credential ও role। পরিচয় **শুধু** request body-র দাবি থেকে আসে না |
 
-## কর্মীর পরিচয় ও অনুমতি: JWT এবং সেশন দুটোই লাগে
+## কোন ঠিকানা ব্যবহার করব?
 
-1. স্বাভাবিক প্রোফাইলে ম্যানেজার `POST /api/staff/login`-এ `password` দেন; ভেন্ডর দেন `vendorId` ও `password`। প্রতিনিধি `POST /api/desk/login`-এ `email` ও `password` দেন। `demo` কেবল বিচ্ছিন্ন প্রদর্শনীর জন্য; ইন্টারনেটে প্রকাশ করবেন না।
-2. সফল উত্তর থেকে `token` ও `expiresAt` পাওয়া যায়। পরের ব্যক্তিগত request-এ `Authorization: Bearer <token>` header দিন। `token`-টি HS256 স্বাক্ষরিত JWT: `iss`, `aud`, `sub`, `role`, `jti`, `iat`, `exp`। **স্বাক্ষর মানে এনক্রিপশন নয়**; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য রাখা হয় না।
-3. `/api/staff/**` ও `/api/desk`-এর ব্যক্তিগত পথে interceptor স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করে। তারপর `jti` দিয়ে সার্ভারের সেশন, তার role, subject ও expiry মেলায়। ভেন্ডর বা প্রতিনিধির অ্যাকাউন্ট এখনও সক্রিয় ও credential অপরিবর্তিত হতে হয়। ক্লায়েন্টের JSON বা query-তে `role` বা দোকানের ID বদলে অনুমতি বাড়ে না।
-4. ম্যানেজার প্রশাসনিক কাজ করেন; ভেন্ডর নিজের দোকানের পণ্য ও অর্ডার-লাইন পান; প্রতিনিধি শুধু সাপোর্ট ডেস্ক ব্যবহার করেন। `401` মানে সেশন নেই/অবৈধ/মেয়াদ শেষ; `403` মানে সেশন ঠিক আছে, কিন্তু ওই কাজের অনুমতি নেই।
-5. একই header দিয়ে `POST /api/staff/logout` করলে **সেই** সেশন সঙ্গে সঙ্গে বাতিল। কর্মীর পাসওয়ার্ড বদল বা অ্যাকাউন্ট স্থগিতের পরিবর্তন commit হলে তার সব সেশন বাতিল। অন্যথায় সর্বোচ্চ মেয়াদ **৮ ঘণ্টা**। এখানে cookie-ভিত্তিক দ্বিতীয় login নেই: JWT-ই সেশনের পরিচয় বহন করে। অতিথির রসিদ ও ব্যক্তিগত chat-এর token কর্মীর JWT নয়।
+**নতুন ক্লায়েন্টের জন্য `/api/v1`।** নিচের পথগুলি এর পরে যোগ করতে হবে। যেমন `GET /product/details/mango` হল `GET /api/v1/product/details/mango`। Login-এ JSON body-সহ **POST**; উদাহরণের GET-with-body নয়। Credentials কখনও query string-এ নয়।
 
-এই দোকান **একটি ব্যাকএন্ড ইনস্ট্যান্সের জন্য**। সচল সেশন মেমরিতে, DB বা backup-এ নয়। আপগ্রেড বা restart-এর পরে নতুন করে login লাগবে, একই signing key রাখলেও। একাধিক instance চালাতে হলে আগে অভিন্ন session store ও revocation ব্যবস্থা দরকার।
-
-**চাবি:** `JWT_SECRET` ঐচ্ছিক Base64 মান (decode করলে অন্তত ৩২ random byte)। স্থায়ী চাবি রাখতে নিজের private terminal-এ `openssl rand -base64 32` দিয়ে **আলাদা** মান তৈরি করুন। `.env`/IntelliJ-এর private environment-এ দিন, Git বা লগে নয়। ফাঁকা রাখলে প্রতি startup-এ নতুন নিরাপদ random key তৈরি হয়; ভুল বিন্যাস বা ছোট key দিলে startup থামে। এটি `BACKUP_KEY` বা `ADMIN_PASSWORD` নয়।
-
-## তালিকা এক পাতা করে পড়া
-
-সব কটি নিচের পথ `GET`; শুরু `/api`। `page` শূন্য থেকে শুরু (সর্বোচ্চ `100000`), `size` না দিলে `25`, বৈধ সীমা `1–100`। ভুল সংখ্যা বা সীমায় `400`; শেষ পাতার পরে চাইলে খালি `content`, কিন্তু মিলের আসল মোট বজায় থাকে। `q` থাকলে সর্বোচ্চ ১২০ অক্ষর। মোট গণনা ও পাতার সারি **একই অনুমোদিত পরিসর ও filter** থেকে আসে; sort-এ সমান মান হলে ID/phone দিয়ে ক্রম স্থির থাকে।
-
-| পথ | কে / কী পাবেন |
+| পদ্ধতি ও পথ | ইনপুট → ফল |
 |---|---|
-| `/products` | প্রকাশ্য, শুধু দৃশ্যমান পণ্য; সক্রিয় দোকান, `Single`/`Multi` নীতি ও নামের `q` প্রযোজ্য |
-| `/staff/products`, `/staff/vendors` | ম্যানেজার বা নিজের দোকানের ভেন্ডর; নামে `q` |
-| `/staff/orders` | ম্যানেজার বা নিজের অর্ডার-লাইন/অঙ্কে সীমিত ভেন্ডর। `q`-তে অর্ডার নম্বর, নাম, মোবাইল; `status` ঐচ্ছিক |
-| `/staff/customers` | শুধু ম্যানেজার। নাম, মোবাইল বা এলাকায় `q` |
-| `/staff/inventory-audits` | শুধু ম্যানেজার। পণ্যভিত্তিক প্রথম ও সর্বশেষ সম্পাদনার তথ্য; সর্বশেষ পরিবর্তন আগে। এখানে `q` নেই |
+| `POST /auth/login` | `{ "username": "manager", "password": "…" }`; ভেন্ডরের `username` হল তার shop ID। `content`-এ `username`, `token`, `tokenType`, `expiresAt`, `role`, `vendorId`, `name` |
+| `POST /auth/desk/login` | একই দুটি field; `username` হল প্রতিনিধির email। কর্মীকে সক্রিয় ও support-agent হিসেবে অনুমোদিত হতে হবে |
+| `POST /auth/logout` | Bearer header; ওই সেশন বাতিল হয় |
+| `POST /product/create` | পূর্ণ পণ্যের JSON; ম্যানেজার বা নিজের দোকানের ভেন্ডর। সফল হলে `201`, `content.id`-তে সার্ভারের দেওয়া ID |
+| `PUT /product/update/{id}` | পূর্ণ পণ্য, ঐচ্ছিক `previousStock`। **পথের ID** দিয়ে সম্পাদনা, অজানা ID-তে `404`; নতুন পণ্য বসে না |
+| `DELETE /product/delete/{id}` | তালিকা থেকে আড়াল (`listed=false`), মুছে ফেলা নয়। পুরোনো অর্ডার/দাম থাকে। আবার archive করলে দ্বিতীয় audit revision হয় না |
+| `GET /product/details/{id}` | ম্যানেজার বা নিজের দোকানের ভেন্ডরের সম্পাদনাযোগ্য তথ্য। অন্য দোকানের পণ্য detail-এ `404` |
+| `GET /product/all-products` | অনুমোদিত inventory-র পাতা। `q` নাম/category/দোকানের নাম মেলায়; `status` হল `All`, `Listed`, `Hidden` বা `Low stock` |
 
-যেমন `GET /api/products?q=Himsagar&page=0&size=5`। উত্তরের `content`-এ পণ্যের সারি থাকে। মিল না থাকলে উত্তরটির আকার:
+লেখার উদাহরণ (অনুমোদিত `vendorId` ব্যবহার করুন):
 
 ```json
-{"content":[],"page":0,"size":5,"totalElements":0,"totalPages":0,"hasNext":false,"hasPrevious":false}
+{"vendorId":"padma","name":"Garden Mango","category":"Tropical","photo":"mango","unit":"kg","price":180,"stock":12,"weightGrams":1000,"description":"Fresh garden mangoes","listed":true}
 ```
 
-বিদ্যমান পর্দার `GET /api/store` বা `/api/staff/workspace?view=orders&page=0` বদলাতে হবে না। আগের aggregate JSON, `ordersTotal` ও `customersTotal` থাকছে। নতুন ক্লায়েন্ট কেবল প্রয়োজনীয় তালিকাটি চাইলে উপরের page API নেবে।
+`price` পূর্ণ টাকা, `stock` পূর্ণ বিক্রয় একক। `badge`, `warnAt`, `unitCost`, `featured` ঐচ্ছিক; featured অবস্থার সিদ্ধান্ত শুধু ম্যানেজারের। `previousStock` দিলে মাঝখানে stock বদলে গেলে PUT প্রত্যাখ্যাত হয়। বিক্রেতা নিজের `vendorId` পাঠালেও অন্যের পণ্য বদলাতে পারবেন না: লেখার আগে সংরক্ষিত মালিকও পরীক্ষা হয়।
+
+**সামঞ্জস্য:** `/api/store`, `/api/staff/workspace`, `POST /api/staff/products`, আগের login/logout, payment callback ও [আগের API তালিকা](integrations.md) আগের wire format-এ আছে। একই সেশন দুই সংস্করণেই চলে। Auth ও product write-এর উপরের নাম-বদল ছাড়া বিদ্যমান business route-গুলির v1 পথ পেতে `/api`-র জায়গায় `/api/v1` দিন। যেমন `POST /api/v1/orders`-এ রসিদ এখন `content`-এ; পুরোনো `/api/orders`-এ root-এই থাকে। provider-এ দেওয়া callback URL বদলানো বাধ্যতামূলক নয়।
+
+## JSON উত্তর ও পেজিনেশন
+
+প্রথমে **HTTP status** দেখুন। v1 JSON-এ `timestamp` (Unix milliseconds), `statusCode` (HTTP status-এর সমান), `status`, `message` থাকে। সফল বস্তুর তথ্য `content`-এ। তালিকায় `numberOfElement` বর্তমান ফলের সংখ্যা। পাতা চাইলে `rowCount` হল filter ও অনুমতি মেলা **সমস্ত** সারির সংখ্যা। `page` শূন্য থেকে (`0–100000`), `size` সাধারণত `25` (সীমা `1–100`), `q` সর্বোচ্চ ১২০ অক্ষর। `GET /api/v1/products?q=NoMatch&page=0&size=5`-এর মতো উত্তরের উদাহরণ:
+
+```json
+{"timestamp":1780000000000,"statusCode":200,"status":"OK","message":"OK","content":[],"numberOfElement":0,"rowCount":0,"pagination":{"page":0,"size":5,"totalPages":0,"hasNext":false,"hasPrevious":false}}
+```
+
+`GET /products` শুধু প্রকাশ্য, দৃশ্যমান ফল; সেখানে private `unitCost` নেই। `/staff/orders`, `/staff/vendors` ও `/staff/products` ভেন্ডরের জন্য নিজের দোকানে সীমিত; `/staff/customers`, `/staff/inventory-audits` শুধু ম্যানেজারের। মোট গণনা ও পাতা একই পরিসরের। শেষ পাতার পরে চাইলে খালি `content` হলেও আসল `rowCount` থাকে। `/api`-র পুরোনো page-এ `content`, `page`, `size`, `totalElements`, `totalPages`, `hasNext`, `hasPrevious` আগের মতো সরাসরি root-এ। Aggregate `/staff/workspace`-এর `ordersTotal` ও `customersTotal`-ও অপরিবর্তিত।
+
+অবৈধ DTO-তে `400`; যেমন `errorResponseDTO: [{"field":"price","message":"must be greater than or equal to 1"}]`। প্রত্যাখ্যাত password বা request body ফেরত দেওয়া হয় না। ব্যবসার নিয়ম ভাঙলে নিরাপদ `message` পড়ুন; সব error-এ field তালিকা থাকে না। `401`-এ আবার প্রবেশ করতে হয়; `403`-এ সেশন ঠিক, কাজটির অনুমতি নেই। **সব উত্তর JSON নয়**: `/visits`-এ `204` ও খালি body, payment return-এ `303` ও `Location`, সফল backup download-এ `application/octet-stream`।
+
+## JWT ও সেশন দুটিই কেন লাগে?
+
+1. স্বাভাবিক প্রোফাইলে ম্যানেজারের `ADMIN_PASSWORD` ১২–১৮০ অক্ষর। পাসওয়ার্ডের শুরু/শেষের স্পেসসহ প্রতিটি অক্ষর মেলে; নামের মতো trim হয় না। `demo` কেবল বিচ্ছিন্ন প্রদর্শনীর জন্য, ইন্টারনেটে নয়।
+2. পরের ব্যক্তিগত request-এ `Authorization: Bearer <token>` দিন। HS256 JWT-তে `iss`, `aud`, `sub`, `role`, `jti`, `iat`, `exp` থাকে। স্বাক্ষর মানে এনক্রিপশন নয়; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য নেই।
+3. Filter স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করায়। তারপর `jti` দিয়ে সার্ভারের সচল সেশন, subject, role ও expiry মেলায়। ভেন্ডর/প্রতিনিধির অ্যাকাউন্ট সক্রিয় ও credential অপরিবর্তিত হতে হয়। শুধু বৈধ স্বাক্ষর যথেষ্ট নয়।
+4. ম্যানেজার প্রশাসনিক কাজ করেন। ভেন্ডর কেবল নিজের অর্ডার-লাইন pack করতে পারেন। প্রতিনিধির বরাদ্দ ও manager role যাচাইয়ের পরেই ব্যক্তিগত কথোপকথন পড়া যায়। অতিথির রসিদ বা chat token কর্মীর JWT নয়।
+5. Logout-এ একটি সেশন বাতিল হয়। অ্যাকাউন্টের অনুমতি/পাসওয়ার্ড বদলের transaction commit হলে সংশ্লিষ্ট সেশনগুলি বাতিল হয়। অন্যথায় সর্বোচ্চ মেয়াদ **৮ ঘণ্টা**। `STATELESS` কেবল servlet-এর cookie session-এর জন্য; FruitPop-এর server session বাদ যায়নি।
+
+**একটি ব্যাকএন্ড ইনস্ট্যান্সের জন্য:** সচল সেশন মেমরিতে, DB বা backup-এ নয়। আপগ্রেড বা restart-এর পরে পুনরায় login লাগে, একই signing key রাখলেও। একাধিক instance-এর আগে অভিন্ন session store/revocation দরকার। `JWT_SECRET` ঐচ্ছিক Base64 মান (decode করলে অন্তত ৩২ random byte)। স্থায়ী চাবির জন্য private terminal-এ `openssl rand -base64 32` দিয়ে **আলাদা** মান বানিয়ে private environment-এ দিন। ফাঁকা রাখলে প্রতি startup-এ নতুন key; ভুল বিন্যাস/ছোট key-তে startup থামে। এটি `BACKUP_KEY` বা `ADMIN_PASSWORD` নয়।
+
+## React থেকে একটি inventory edit
+
+`frontend/src/api/routes.js`-এ version ও canonical পথ; `api/client.js` fetch, error, JSON ও binary আলাদা করে। `services/auth.js` ও `services/products.js` পর্দার input-কে wire DTO-তে নেয়। `features/inventory/useInventoryPage.js` নতুন page/search/filter চাইলে পুরোনো request বাতিল করে। Workspace details পড়ে form খোলে, PUT/DELETE-র ফল পেলে তালিকা আবার আনে। Storefront, checkout, private chat ও business studio-ও একই v1 transport ব্যবহার করে। সক্রিয় token-এর `401` শুধু সেই workspace-এর প্রবেশ সরায়; `403`, অতিথির token বা অন্য কর্মীর পুরোনো response দিয়ে সেটি হয় না।
 
 ## অডিট ও পুরোনো ডেটা
 

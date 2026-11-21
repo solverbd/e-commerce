@@ -118,7 +118,7 @@ test('manager issues a private coupon; the assigned customer previews and redeem
   // Seed a returning customer in this isolated fixture, never in a real store.
   expect(
     (
-      await request.post('/api/orders', {
+      await request.post('/api/v1/orders', {
         data: {
           requestKey: crypto.randomUUID(),
           phone,
@@ -170,11 +170,11 @@ test('manager issues a private coupon; the assigned customer previews and redeem
   // same payload/key and retrieve the original receipt without previewing or debiting again.
   let committedId;
   await page.route(
-    '**/api/orders',
+    '**/api/v1/orders',
     async (route) => {
       const saved = await route.fetch();
       expect(saved.status()).toBe(201);
-      committedId = (await saved.json()).id;
+      committedId = (await saved.json()).content.id;
       await route.abort('failed');
     },
     { times: 1 },

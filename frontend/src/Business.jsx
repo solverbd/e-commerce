@@ -12,6 +12,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { api, uid, money, todayBD } from './lib';
+import { downloadArchive } from './api/client.js';
+import { routes } from './api/routes.js';
 import { Kicker, Modal, Field, Status, ErrorNote } from './ui';
 import { DocForm, DocView, Poster, layouts } from './Trade';
 import { Desk } from './Community';
@@ -685,11 +687,10 @@ export default function Business({ ws, token, refresh, notify, initial = 'books'
               r.stateName === 'Ready' &&
               button('Download archive', async () => {
                 try {
-                  const res = await fetch('/api/staff/studio/backups/' + r.id, {
-                    headers: { Authorization: 'Bearer ' + token },
-                  });
-                  if (!res.ok) throw new Error('Archive is unavailable.');
-                  download(await res.blob(), 'fruitpop-' + r.id + '.fpop');
+                  download(
+                    await downloadArchive(routes.backup(r.id), token),
+                    'fruitpop-' + r.id + '.fpop',
+                  );
                 } catch (e) {
                   E(e.message);
                 }

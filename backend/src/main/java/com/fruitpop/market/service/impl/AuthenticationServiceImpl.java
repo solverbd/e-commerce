@@ -29,15 +29,15 @@ class AuthenticationServiceImpl implements AuthenticationService {
         this.limiter = limiter;
         this.demo = demo;
         this.managerPassword = managerPassword;
-        if (!demo && (managerPassword.isBlank() || managerPassword.length() < 12)) {
-            throw new IllegalStateException("Set ADMIN_PASSWORD to a strong password of at least 12 characters for a non-demo deployment.");
+        if (!demo && (managerPassword.isBlank() || managerPassword.length() < 12 || managerPassword.length() > Credentials.MAX_PASSWORD_CHARS)) {
+            throw new IllegalStateException("Set ADMIN_PASSWORD to a strong password of 12–180 characters for a non-demo deployment.");
         }
     }
 
     @Override
     public SessionGrant login(Map<String, Object> body, String address) {
         limiter.limit(address, "login", 20);
-        String shop = val(body, "vendorId"), password = field(body, "password", 0, 180);
+        String shop = val(body, "vendorId"), password = Credentials.password(body, "password");
         if (shop.isEmpty()) {
             if (!demo && !Credentials.same(managerPassword, password)) throw invalidCredentials();
             return sessions.open(StaffRole.MANAGER, "manager", "", "");
@@ -51,7 +51,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
     public SessionGrant deskLogin(Map<String, Object> body, String address) {
         limiter.limit(address, "deskLogin", 12);
         var account = accounts.representativeByEmail(email(body)).orElseThrow(AuthenticationServiceImpl::invalidCredentials);
-        if (!Credentials.verify(field(body, "password", 1, 180), account.passwordHash())) throw invalidCredentials();
+        if (!Credentials.verify(Credentials.password(body, "password"), account.passwordHash())) throw invalidCredentials();
         return sessions.open(StaffRole.REPRESENTATIVE, account.id(), account.name(), account.passwordHash());
     }
 

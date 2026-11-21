@@ -1,4 +1,4 @@
-package com.fruitpop.market.configuration;
+package com.fruitpop.market.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 

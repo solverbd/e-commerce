@@ -1,14 +1,18 @@
 package com.fruitpop.market.authentication;
 
+import static com.fruitpop.market.utility.Inputs.bad;
+
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.Map;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 public final class Credentials {
+    public static final int MAX_PASSWORD_CHARS = 180;
     private static final SecureRandom RANDOM = new SecureRandom();
     private Credentials() {}
 
@@ -21,6 +25,14 @@ public final class Credentials {
 
     public static boolean same(String a, String b) {
         return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Passwords are opaque, unlike names/addresses. Never strip or normalize their characters. */
+    public static String password(Map<String, ?> body, String key) {
+        Object value = body.get(key);
+        if (value == null) return "";
+        if (!(value instanceof String s) || s.length() > MAX_PASSWORD_CHARS) throw bad("Invalid password.");
+        return s;
     }
 
     public static String hash(String password) {

@@ -1,13 +1,14 @@
 package com.fruitpop.market.controller;
 
 import com.fruitpop.market.service.PaymentService;
+import com.fruitpop.market.utility.URLConstraint;
 import java.net.URI;
 import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/payments")
+@RequestMapping({URLConstraint.API + URLConstraint.PAYMENTS, URLConstraint.V1 + URLConstraint.PAYMENTS})
 public class PaymentController {
     private final PaymentService service;
 
