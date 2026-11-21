@@ -53,7 +53,7 @@ class CollectionServiceImpl implements CollectionService {
 
     @Override
     public PageResult<Map<String, Object>> inventory(StaffPrincipal staff, Map<String, String> params) {
-        return catalog.inventory(scope(staff), query(params), PageQuery.from(params));
+        return catalog.inventory(scope(staff), query(params), field(params, "status", 0, 24), PageQuery.from(params));
     }
 
     @Override

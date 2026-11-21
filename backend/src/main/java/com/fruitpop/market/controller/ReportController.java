@@ -2,11 +2,13 @@ package com.fruitpop.market.controller;
 
 import com.fruitpop.market.authentication.StaffPrincipal;
 import com.fruitpop.market.service.ReportService;
+import com.fruitpop.market.utility.URLConstraint;
 import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/staff/reports")
+@RequestMapping({URLConstraint.API + URLConstraint.REPORTS, URLConstraint.V1 + URLConstraint.REPORTS})
 public class ReportController {
     private final ReportService service;
 
@@ -15,7 +17,7 @@ public class ReportController {
     }
 
     @GetMapping
-    Object list(@RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor) {
+    Object list(@AuthenticationPrincipal StaffPrincipal actor) {
         return service.list(actor);
     }
 
@@ -23,7 +25,7 @@ public class ReportController {
     Object report(
         @PathVariable String id,
         @RequestParam Map<String, String> q,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.report(id, q, actor);
     }

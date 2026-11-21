@@ -6,6 +6,7 @@ import static com.fruitpop.market.utility.MarketRules.grams;
 
 import com.fruitpop.market.authentication.StaffPrincipal;
 import com.fruitpop.market.model.*;
+import com.fruitpop.market.repository.CatalogRepository;
 import com.fruitpop.market.repository.InventoryEditRepository;
 import com.fruitpop.market.repository.InventoryRepository;
 import com.fruitpop.market.service.InventoryService;
@@ -20,8 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 class InventoryServiceImpl implements InventoryService {
     private final InventoryRepository inventory;
     private final InventoryEditRepository edits;
+    private final CatalogRepository catalog;
 
-    InventoryServiceImpl(InventoryRepository inventory, InventoryEditRepository edits) {
+    InventoryServiceImpl(InventoryRepository inventory, InventoryEditRepository edits, CatalogRepository catalog) {
+        this.catalog = catalog;
         this.inventory = inventory;
         this.edits = edits;
     }
@@ -29,10 +32,10 @@ class InventoryServiceImpl implements InventoryService {
     /** The product lock serializes editors with checkout; JDBC changes and JPA audit share one transaction. */
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public String saveProduct(Map<String, Object> fields, StaffPrincipal staff) {
-        String id = val(fields, "id"), vendor = field(fields, "vendorId", 1, 42);
+    public String saveProduct(String id, Map<String, Object> fields, StaffPrincipal staff) {
+        String vendor = field(fields, "vendorId", 1, 42);
         staff.workspace().requireShop(vendor);
-        boolean create = id.isEmpty();
+        boolean create = id == null;
         if (create) id = UUID.randomUUID().toString();
         else {
             var current = inventory.lock(id);
@@ -52,11 +55,32 @@ class InventoryServiceImpl implements InventoryService {
         if (create) inventory.insert(id, details);
         else inventory.update(id, details);
         inventory.saveRules(id, rules);
-        var edit = edits.findByProductId(id).orElse(null);
-        if (edit == null) edit = new InventoryEdit(id);
+        recordEdit(id);
+        return id;
+    }
+
+    @Override
+    public Map<String, Object> details(String id, StaffPrincipal staff) {
+        staff.workspace();
+        return catalog.inventoryItem(id, staff.admin() ? null : staff.subject());
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void archive(String id, StaffPrincipal staff) {
+        staff.workspace();
+        var current = inventory.lock(id);
+        staff.requireShop(current.vendorId());
+        if (current.listed()) {
+            inventory.archive(id);
+            recordEdit(id);
+        }
+    }
+
+    private void recordEdit(String id) {
+        var edit = edits.findByProductId(id).orElseGet(() -> new InventoryEdit(id));
         edit.recordEdit();
         edits.save(edit);
-        return id;
     }
 
     private ProductDetails details(String vendor, Map<String, Object> b) {

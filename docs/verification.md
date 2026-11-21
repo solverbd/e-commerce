@@ -81,14 +81,20 @@ Linux/macOS shell-এ পরীক্ষার কপির প্রকল্�
 ```sh
 npm ci
 npx playwright install chromium
+npm run test:client
 npm run test:e2e
 ```
 
-Ubuntu-তে ব্রাউজারের system library না থাকলে নিজের অনুমোদিত test machine-এ `npx playwright install --with-deps chromium` ব্যবহার করুন। উপযুক্ত Chrome আগেই থাকলে executable-র প্রকৃত path `CHROME_BIN`-এ দেওয়া যায়। `npm run test:e2e` frontend/source build করে; Playwright আলাদা অস্থায়ী Spring সার্ভার তৈরি করে। **পোর্ট `18081` ফাঁকা চাই**; `FRUITPOP_USE_TEST_FIXTURE` সেট করবেন না, ঠিকানাটি `5173`, `8080`, VPS বা মাসের DB-র দিকে ঘুরিয়ে দেবেন না। এ স্যুট নিজেই রেকর্ড তৈরি ও বদলায়। ব্যর্থ হলে terminal-এ কোন test/step, browser dependency, port, Maven আছে কি না দেখুন। শুধু browser pass হলেই MySQL বা কুরিয়ারের প্রমাণ নয়।
+Ubuntu-তে ব্রাউজারের system library না থাকলে নিজের অনুমোদিত test machine-এ `npx playwright install --with-deps chromium` ব্যবহার করুন। উপযুক্ত Chrome আগেই থাকলে executable-র প্রকৃত path `CHROME_BIN`-এ দেওয়া যায়। `npm run test:client
+npm run test:e2e` frontend/source build করে; Playwright আলাদা অস্থায়ী Spring সার্ভার তৈরি করে। **পোর্ট `18081` ফাঁকা চাই**; `FRUITPOP_USE_TEST_FIXTURE` সেট করবেন না, ঠিকানাটি `5173`, `8080`, VPS বা মাসের DB-র দিকে ঘুরিয়ে দেবেন না। এ স্যুট নিজেই রেকর্ড তৈরি ও বদলায়। ব্যর্থ হলে terminal-এ কোন test/step, browser dependency, port, Maven আছে কি না দেখুন। শুধু browser pass হলেই MySQL বা কুরিয়ারের প্রমাণ নয়।
 
 অতিরিক্ত offline পরীক্ষা: `python3 -m unittest discover -s tests -p test_staging_check.py` স্টেজিং প্রমাণ পড়ার নিয়ম যাচাই করে; `bash tests/deploy-smoke.sh` নকল deployment সরঞ্জামে readiness ও rollback-এর সিদ্ধান্ত যাচাই করে। কোনোটিই VPS-এ deploy বা provider-এ অনুরোধ করে না।
 
 ## ৫. আগে কী যাচাই হয়েছে, আর কী হয়নি?
+
+**REST v1 ও React ক্লায়েন্ট:** Java ২১-এ Maven/JUnit ৫ (স্থানীয় compile: ECJ, Java ১৭ target)। H2-তে পুরো স্যুট **৫৮/৫৮**, বিচ্ছিন্ন MySQL 8.0.29 বেছে পুরো স্যুট **৫৮/৫৮**। প্রতিটি রানে ৪৭টি real-HTTP test নির্বাচিত DB ব্যবহার করে; বাকি unit/Mockito, `@WebMvcTest` ও H2 `@DataJpaTest`। স্বাভাবিক (non-demo) login, exact password/rotation, logout/expiry, role ও shop/desk ownership, v1 বনাম legacy JSON, 400/401/403/404/405, খালি পাতা, archive-এর পর পুরোনো রসিদ, audit, 204/303/binary পরীক্ষা অন্তর্ভুক্ত। নতুন test-এর অবস্থান `backend/src/test/java/com/fruitpop/market/{controller,repository,service/impl,utility}`।
+
+Node client contract **৪/৪**; Chromium 141-এ **১৩/১৩** ব্যবহারপথ। নতুন inventory ও session case `tests/api-workspace.spec.js`-এ: ২৬টি লুকানো পণ্য দুই পাতায় দেখা, filter বদলানো, আর ভেন্ডরের সেশন বাতিল হলেও ম্যানেজারের workspace সচল। আগের checkout retry, PDF/Excel, backup ও chat-ও বাস্তব UI থেকে চলে। `npm run build`, ৫/৫ offline staging নিয়ম ও deployment rollback smoke আলাদা পরীক্ষা। এগুলি payment/courier provider বা production deploy-এর প্রমাণ নয়।
 
 **[স্তরভিত্তিক ব্যাকএন্ড](backend-architecture.bn.md):** বিচ্ছিন্ন পরিবেশে Java ২১-এ Java ১৭-target (ECJ ও Lombok) দিয়ে Maven package হয়েছে। H2-তে **৪২/৪২**, MySQL 8.0.29-এ **৪২/৪২**, Chromium 141-এ বিদ্যমান ব্যবহারপথ **১১/১১** পাস। নতুন কেসে JWT-র স্বাক্ষর/মেয়াদ, logout ও credential বদলে সেশন বাতিল, ভেন্ডর/প্রতিনিধির অনুমতি, পেজের সীমানা/মোট, দুই কর্মীর সম্পাদনায় অডিট ও সমসাময়িক revision যাচাই হয়েছে। আগের ৩২-টেবিলের schema-তে একটি বাংলা গ্রাহক-সারি রেখে স্বাভাবিক প্রোফাইলে আপগ্রেড করা হয়েছে; আলাদা খালি MySQL-এ `.fpop` ফিরিয়ে **৩৪/৩৪** টেবিলের সারি-গণনা, ঐ গ্রাহক, নতুন অর্ডার, প্রথম/শেষ সম্পাদক এবং maintenance/বাইরের সংযোগ বন্ধ থাকা মিলেছে। এটি লোকাল পরীক্ষা, hosted CI বা বাস্তব payment/courier-এর প্রমাণ নয়।
 

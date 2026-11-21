@@ -158,9 +158,9 @@ class WorkspaceServiceImpl implements WorkspaceService {
         String name = field(b, "name", 2, 90),
             location = field(b, "location", 2, 100),
             bio = field(b, "bio", 8, 600),
-            pw = val(b, "password");
+            pw = Credentials.password(b, "password");
         if (!pw.isEmpty()) require(
-            pw.length() >= 10 && pw.length() <= 180,
+            !pw.isBlank() && pw.length() >= 10,
             "Use a vendor password of 10–180 characters."
         );
         if (id.isEmpty()) {
@@ -218,18 +218,17 @@ class WorkspaceServiceImpl implements WorkspaceService {
     }
 
     @Override
+    @Transactional
     public Map<String, Boolean> pack(String id, StaffPrincipal actor) {
         var s = actor.workspace();
         require(!s.admin(), "Use the order status menu instead.");
-        require(
-            List.of("Placed", "Confirmed", "Packed").contains(val(orders.get(id), "status")),
-            "This order is not ready to pack."
-        );
-        require(
-            db.write("UPDATE order_lines SET packed=true WHERE vendor_id=? AND order_id=?", s.vendor(), id) >
-                0,
-            "No items from your shop in this order."
-        );
+        // Check ownership in the locking query, before reading state or returning any order-specific message.
+        var order = db.one("""
+            SELECT o.status FROM market_orders o WHERE o.id=? AND EXISTS
+            (SELECT 1 FROM order_lines l WHERE l.order_id=o.id AND l.vendor_id=?) FOR UPDATE
+            """, id, s.vendor());
+        require(List.of("Placed", "Confirmed", "Packed").contains(val(order, "status")), "This order is not ready to pack.");
+        db.write("UPDATE order_lines SET packed=true WHERE vendor_id=? AND order_id=?", s.vendor(), id);
         return Map.of("ok", true);
     }
 

@@ -1,13 +1,14 @@
 package com.fruitpop.market.controller;
 
 import com.fruitpop.market.service.StorefrontService;
+import com.fruitpop.market.utility.URLConstraint;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping({URLConstraint.API, URLConstraint.V1})
 public class StoreController {
     private final StorefrontService service;
 

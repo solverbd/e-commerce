@@ -50,6 +50,6 @@
 
 `frontend/`-এ পর্দা, ছবি ও নকশা; `backend/`-এ Java ও টেবিলের কাঠামো; `tests/`-এ ব্রাউজারের পরীক্ষা; `scripts/`-এ backup ফেরানো ও release-এর সহায়ক নির্দেশ; `docs/`-এ এই বইয়ের অধ্যায়। `Dockerfile`, `compose.yaml` ও `.env.example` কেবল প্যাকেট/সার্ভার তৈরির পথে দরকার। **কোডের ZIP নামানো আর MySQL-এর অর্ডার বাঁচিয়ে রাখা আলাদা কাজ।**
 
-**ব্যাকএন্ড ডেভেলপারের জন্য:** [১০. প্যাকেজের দায়িত্ব, JWT ও সেশন, পেজিনেশন API এবং অডিট](docs/backend-architecture.bn.md)।
+**API ও ফ্রন্টএন্ড ডেভেলপারের জন্য:** [১০. `/api/v1` login ও product API, response/validation, পেজিনেশন, JWT + সেশন, অডিট এবং React ক্লায়েন্ট](docs/backend-architecture.bn.md)।
 
 রক্ষণাবেক্ষণকারীর জন্য: লেখা বদলালে প্রথমে সংশ্লিষ্ট `.md` ফাইল সম্পাদনা করুন। `npm ci` দিয়ে প্রকল্পের বাংলা ফন্ট বসিয়ে, আলাদা Python পরিবেশে `python -m pip install markdown-it-py==4.0.0` ও প্রকল্পের মূলে `python scripts/export-guide.py` চালালে এক ফাইলের সহায়িকা নতুন লেখায় তৈরি হবে। এগুলি **পাঠকের করার কাজ নয়**।

@@ -37,33 +37,7 @@ export function save(key, value, session = false) {
     /* Private browsing may disable storage. */
   }
 }
-export async function api(path, body, token, signal) {
-  let res;
-  try {
-    res = await fetch('/api' + path, {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: {
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
-      cache: 'no-store',
-    });
-  } catch (e) {
-    if (e.name === 'AbortError') throw e;
-    throw new Error('Could not reach the store. Check your connection and try again.');
-  }
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const e = new Error(
-      json.message || 'The store could not complete that request. Please try again.',
-    );
-    e.status = res.status;
-    throw e;
-  }
-  return json;
-}
+export { api } from './api/client.js';
 export const photo = (p) => `/images/${p}.webp`;
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() ||

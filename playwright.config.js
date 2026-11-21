@@ -22,7 +22,7 @@ export default defineConfig({
       ? undefined
       : {
           command: `mvn -q -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=demo '-Dspring-boot.run.arguments=--server.port=18081 --server.address=127.0.0.1 --spring.datasource.url=jdbc:h2:mem:ui;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=UNIT --spring.web.resources.static-locations=file:${resolve('frontend/dist')}/'`,
-          url: baseURL + '/api/store',
+          url: baseURL + '/api/v1/store',
           timeout: 120000,
           reuseExistingServer: false,
         },

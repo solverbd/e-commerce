@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 /** Catalog writes continue using the original keys, constraints and stock locks (including legacy orders). */
 @Repository
 public class InventoryRepository {
-    public record LockedProduct(String vendorId, int stock) {}
+    public record LockedProduct(String vendorId, int stock, boolean listed) {}
     private final MarketRepository db;
 
     public InventoryRepository(MarketRepository db) { this.db = db; }
@@ -18,9 +18,11 @@ public class InventoryRepository {
     public void requireShop(String vendor) { db.one("SELECT id FROM shops WHERE id=?", vendor); }
 
     public LockedProduct lock(String id) {
-        var row = db.one("SELECT vendor_id,stock FROM fruits WHERE id=? FOR UPDATE", id);
-        return new LockedProduct((String) row.get("vendorId"), (int) row.get("stock"));
+        var row = db.one("SELECT vendor_id,stock,listed FROM fruits WHERE id=? FOR UPDATE", id);
+        return new LockedProduct((String) row.get("vendorId"), (int) row.get("stock"), yes(row, "listed"));
     }
+
+    public void archive(String id) { db.write("UPDATE fruits SET listed=false WHERE id=?", id); }
 
     public ProductRules rules(String id) {
         var rows = db.rows("SELECT featured,warn_at,unit_cost FROM fruit_rules WHERE product_id=?", id);

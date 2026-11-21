@@ -1,27 +1,25 @@
 package com.fruitpop.market.controller;
 
 import com.fruitpop.market.authentication.StaffPrincipal;
-import com.fruitpop.market.service.InventoryService;
 import com.fruitpop.market.service.WorkspaceService;
+import com.fruitpop.market.utility.URLConstraint;
 import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/staff")
+@RequestMapping({URLConstraint.API + URLConstraint.STAFF, URLConstraint.V1 + URLConstraint.STAFF})
 public class WorkspaceController {
     private final WorkspaceService service;
 
-    private final InventoryService inventory;
-
-    public WorkspaceController(WorkspaceService service, InventoryService inventory) {
-        this.inventory = inventory;
+    public WorkspaceController(WorkspaceService service) {
         this.service = service;
     }
 
     @GetMapping("/customers/{mobile}/coupons")
     Object coupons(
         @PathVariable String mobile,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.coupons(mobile, actor);
     }
@@ -30,7 +28,7 @@ public class WorkspaceController {
     Object issue(
         @PathVariable String mobile,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.issue(mobile, b, actor);
     }
@@ -39,31 +37,23 @@ public class WorkspaceController {
     Object toggleCoupon(
         @PathVariable String id,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.toggleCoupon(id, b, actor);
     }
 
     @GetMapping("/workspace")
     Map<String, Object> workspace(
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor,
+        @AuthenticationPrincipal StaffPrincipal actor,
         @RequestParam Map<String, String> params
     ) {
         return service.workspace(actor, params);
     }
 
-    @PostMapping("/products")
-    Map<String, String> saveProduct(
-        @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
-    ) {
-        return Map.of("id", inventory.saveProduct(b, actor));
-    }
-
     @PostMapping("/vendors")
     Map<String, String> saveVendor(
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.saveVendor(b, actor);
     }
@@ -71,7 +61,7 @@ public class WorkspaceController {
     @PostMapping("/customers")
     Map<String, Boolean> customer(
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.customer(b, actor);
     }
@@ -80,7 +70,7 @@ public class WorkspaceController {
     Map<String, Boolean> change(
         @PathVariable("id") String id,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.change(id, b, actor);
     }
@@ -88,7 +78,7 @@ public class WorkspaceController {
     @PostMapping("/orders/{id}/pack")
     Map<String, Boolean> pack(
         @PathVariable("id") String id,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.pack(id, actor);
     }
@@ -97,7 +87,7 @@ public class WorkspaceController {
     Map<String, Object> dispatch(
         @PathVariable("id") String id,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.dispatch(id, b, actor);
     }
@@ -106,7 +96,7 @@ public class WorkspaceController {
     Map<String, Boolean> reconcile(
         @PathVariable("id") String id,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.reconcile(id, b, actor);
     }
@@ -114,7 +104,7 @@ public class WorkspaceController {
     @PostMapping("/settings")
     Map<String, Boolean> settings(
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.settings(b, actor);
     }
@@ -123,7 +113,7 @@ public class WorkspaceController {
     Map<String, Boolean> connection(
         @PathVariable("code") String code,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.connection(code, b, actor);
     }
@@ -131,7 +121,7 @@ public class WorkspaceController {
     @PostMapping("/integrations/{code}/check")
     Map<String, String> check(
         @PathVariable("code") String code,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.check(code, actor);
     }
@@ -139,7 +129,7 @@ public class WorkspaceController {
     @PostMapping("/events/{id}/retry")
     Map<String, Boolean> retry(
         @PathVariable("id") String id,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.retry(id, actor);
     }

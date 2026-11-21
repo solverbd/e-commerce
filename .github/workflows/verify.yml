@@ -36,7 +36,7 @@ jobs:
         run: bash tests/deploy-smoke.sh
       - name: Check staging evidence rules offline
         run: python3 -m unittest discover -s tests -p test_staging_check.py
-      - run: npm ci && npm run build
+      - run: npm ci && npm run test:client && npm run build
       - name: Test H2 compatibility
         run: mvn -B -ntp -f backend/pom.xml test
       - name: Test real MySQL transactions

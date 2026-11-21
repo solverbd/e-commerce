@@ -19,6 +19,7 @@ import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -68,12 +69,15 @@ class SupportServiceImpl implements SupportService {
     }
 
     Map<String, Object> thread(String id) {
-        var t = db.one("SELECT id,state_name,agent_id,created_at FROM conversations WHERE id=?", id);
+        return messages(db.one("SELECT id,state_name,agent_id,created_at FROM conversations WHERE id=?", id));
+    }
+
+    private Map<String, Object> messages(Map<String, Object> t) {
         t.put(
             "messages",
             db.rows(
                 "SELECT id,speaker,body_text,created_at FROM chat_messages WHERE conversation_id=? ORDER BY id",
-                id
+                t.get("id")
             )
         );
         t.put("aiReady", aiReady());
@@ -250,26 +254,27 @@ class SupportServiceImpl implements SupportService {
     public Object queue(StaffPrincipal actor) {
         String agent = actor.desk();
         return db.rows(
-            "SELECT id,state_name,agent_id,created_at FROM conversations WHERE state_name IN ('Waiting','Assigned','Closed') AND (agent_id IS NULL OR agent_id=? OR ?='Manager') ORDER BY created_at DESC LIMIT 200",
+            "SELECT id,state_name,agent_id,created_at FROM conversations WHERE state_name IN ('Waiting','Assigned','Closed') AND (agent_id IS NULL OR agent_id=? OR ?) ORDER BY created_at DESC LIMIT 200",
             agent,
-            agent
+            actor.admin()
         );
     }
 
-    void allowed(String agent, Map<String, Object> t) {
-        require(
-            !"Guide".equals(t.get("stateName")) &&
-                (agent.equals("Manager") || t.get("agentId") == null || agent.equals(t.get("agentId"))),
-            "Conversation belongs to another representative."
-        );
+    private void allowed(StaffPrincipal actor, Map<String, Object> thread) {
+        String agent = actor.desk();
+        if ("Guide".equals(thread.get("stateName")) ||
+            (!actor.admin() && thread.get("agentId") != null && !agent.equals(thread.get("agentId")))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Conversation is outside your desk assignment.");
+        }
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Object view(String id, StaffPrincipal actor) {
-        String a = actor.desk();
-        var t = thread(id);
-        allowed(a, t);
-        return t;
+        actor.desk();
+        var t = db.one("SELECT id,state_name,agent_id,created_at FROM conversations WHERE id=?", id);
+        allowed(actor, t);
+        return messages(t);
     }
 
     @Override
@@ -277,7 +282,7 @@ class SupportServiceImpl implements SupportService {
     public Object answer(String id, Map<String, Object> b, StaffPrincipal actor) {
         String a = actor.desk();
         var t = db.one("SELECT * FROM conversations WHERE id=? FOR UPDATE", id);
-        allowed(a, t);
+        allowed(actor, t);
         require(!"Closed".equals(t.get("stateName")), "Conversation is closed.");
         if (yes(b, "close")) {
             db.write("UPDATE conversations SET state_name='Closed',agent_id=? WHERE id=?", a, id);

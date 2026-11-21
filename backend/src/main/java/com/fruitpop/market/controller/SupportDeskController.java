@@ -3,12 +3,14 @@ package com.fruitpop.market.controller;
 import com.fruitpop.market.authentication.BearerTokens;
 import com.fruitpop.market.authentication.StaffPrincipal;
 import com.fruitpop.market.service.SupportService;
+import com.fruitpop.market.utility.URLConstraint;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping({URLConstraint.API, URLConstraint.V1})
 public class SupportDeskController {
     private final SupportService service;
 
@@ -36,14 +38,14 @@ public class SupportDeskController {
     }
 
     @GetMapping("/desk")
-    Object queue(@RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor) {
+    Object queue(@AuthenticationPrincipal StaffPrincipal actor) {
         return service.queue(actor);
     }
 
     @GetMapping("/desk/{id}")
     Object view(
         @PathVariable String id,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.view(id, actor);
     }
@@ -52,7 +54,7 @@ public class SupportDeskController {
     Object answer(
         @PathVariable String id,
         @RequestBody Map<String, Object> b,
-        @RequestAttribute(StaffPrincipal.ATTRIBUTE) StaffPrincipal actor
+        @AuthenticationPrincipal StaffPrincipal actor
     ) {
         return service.answer(id, b, actor);
     }

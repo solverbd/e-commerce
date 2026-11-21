@@ -41,6 +41,10 @@ import Business from './Business';
 import { units, massUnits } from './lib';
 import { layouts } from './Trade';
 import CustomerCoupons from './CustomerCoupons';
+import { onSessionExpired } from './api/client.js';
+import { signIn, signOut } from './services/auth.js';
+import { archiveProduct, productDetails, saveProduct } from './services/products.js';
+import { useInventoryPage } from './features/inventory/useInventoryPage.js';
 import './workspace.css';
 const menus = [
   ['overview', 'Overview', LayoutDashboard],
@@ -69,7 +73,16 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     [filter, setFilter] = useState('All');
   const [page, setPage] = useState(0),
     [appliedTerm, setAppliedTerm] = useState('');
-  const requestVersion = useRef(0);
+  const requestVersion = useRef(0),
+    dialogVersion = useRef(0);
+  const [revision, setRevision] = useState(0);
+  const inventoryPage = useInventoryPage(
+    tab === 'inventory' ? auth?.token : null,
+    page,
+    appliedTerm,
+    filter,
+    revision,
+  );
   useEffect(() => {
     const t = setTimeout(() => setAppliedTerm(term.trim()), 180);
     return () => clearTimeout(t);
@@ -78,11 +91,26 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     ? '?' + new URLSearchParams({ view: tab, page: String(page), q: appliedTerm, status: filter })
     : '';
   const logout = useCallback(() => {
+    requestVersion.current++;
+    dialogVersion.current++;
     save(key, null, true);
     setAuth(null);
     setWs(null);
     setDialog(null);
+    setTab('overview');
+    setTerm('');
+    setAppliedTerm('');
+    setFilter('All');
+    setPage(0);
   }, [key]);
+  useEffect(
+    () =>
+      onSessionExpired(auth?.token, () => {
+        logout();
+        setError('Your session has ended. Please sign in again.');
+      }),
+    [auth, logout],
+  );
   const load = useCallback(async () => {
     if (!auth) return;
     const version = ++requestVersion.current;
@@ -93,14 +121,14 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       setError('');
       return w;
     } catch (e) {
-      if (e.status === 401) logout();
-      setError(e.message);
+      if (version === requestVersion.current) setError(e.message);
     }
-  }, [auth, logout, listQuery]);
+  }, [auth, listQuery]);
   useEffect(() => {
     load();
   }, [load]);
   const choose = (t) => {
+    dialogVersion.current++;
     setTab(t);
     setPage(0);
     setAppliedTerm('');
@@ -109,28 +137,39 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     setDialog(null);
     setError('');
   };
-  async function mutate(endpoint, body, message, close = true) {
+  function mutate(endpoint, body, message, close = true) {
+    return perform(() => api('/staff' + endpoint, body, auth.token), message, close);
+  }
+  async function perform(action, message, close = true) {
     if (busy) return false;
     setBusy(true);
     setError('');
     try {
-      await api('/staff' + endpoint, body, auth.token);
+      await action();
+      setRevision((n) => n + 1);
       await load();
       await refreshStore();
       if (close) setDialog(null);
       if (message) notify(message);
       return true;
     } catch (e) {
-      if (e.status === 401) logout();
-      setError(e.message);
+      if (e.status !== 401) setError(e.message);
       return false;
     } finally {
       setBusy(false);
     }
   }
-  function open(d) {
+  async function open(d) {
+    const version = ++dialogVersion.current;
     setError('');
-    setDialog(d);
+    if (d.type === 'product' && d.p) {
+      try {
+        const p = await productDetails(d.p.id, auth.token);
+        if (version === dialogVersion.current) setDialog({ ...d, p });
+      } catch (e) {
+        if (version === dialogVersion.current) setError(e.message);
+      }
+    } else setDialog(d);
   }
   if (!auth)
     return (
@@ -287,8 +326,9 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         <button
           className="log-out"
           onClick={async () => {
-            await api('/staff/logout', {}, auth.token).catch(() => {});
+            const warning = await signOut(auth.token);
             logout();
+            setError(warning);
           }}
         >
           <LogOut size={15} />
@@ -500,62 +540,60 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {ws.products
-                      .filter(
-                        (p) =>
-                          normalize(p.name + p.category + p.vendorName).includes(normalize(term)) &&
-                          (filter === 'All' ||
-                            (filter === 'Listed' && p.listed) ||
-                            (filter === 'Hidden' && !p.listed) ||
-                            (filter === 'Low stock' && p.stock <= p.warnAt)),
-                      )
-                      .map((p) => (
-                        <tr key={p.id}>
-                          <td>
-                            <div className="table-product">
-                              <span className="mini-photo" style={{ background: p.color }}>
-                                <img src={photo(p.photo)} alt="" />
-                              </span>
-                              <span>
-                                <b>{p.name}</b>
-                                <small>{p.category}</small>
-                              </span>
-                            </div>
-                          </td>
-                          {admin && <td>{p.vendorName}</td>}
-                          <td>
-                            {money(p.price)}
-                            <small>/ {p.unit}</small>
-                          </td>
-                          <td>
-                            <b>{p.stock}</b>
-                            {p.stock <= p.warnAt && (
-                              <small className="low-stock">
-                                <TriangleAlert size={12} /> Low stock
-                              </small>
-                            )}
-                          </td>
-                          <td>
-                            <Status>{p.listed ? 'Active' : 'Archived'}</Status>
-                          </td>
-                          <td>
-                            <button
-                              className="row-action"
-                              aria-label={'Edit ' + p.name}
-                              onClick={() => open({ type: 'product', p })}
-                            >
-                              <Pencil size={14} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                    {(inventoryPage.items || []).map((p) => (
+                      <tr key={p.id}>
+                        <td>
+                          <div className="table-product">
+                            <span className="mini-photo" style={{ background: p.color }}>
+                              <img src={photo(p.photo)} alt="" />
+                            </span>
+                            <span>
+                              <b>{p.name}</b>
+                              <small>{p.category}</small>
+                            </span>
+                          </div>
+                        </td>
+                        {admin && <td>{p.vendorName}</td>}
+                        <td>
+                          {money(p.price)}
+                          <small>/ {p.unit}</small>
+                        </td>
+                        <td>
+                          <b>{p.stock}</b>
+                          {p.stock <= p.warnAt && (
+                            <small className="low-stock">
+                              <TriangleAlert size={12} /> Low stock
+                            </small>
+                          )}
+                        </td>
+                        <td>
+                          <Status>{p.listed ? 'Active' : 'Archived'}</Status>
+                        </td>
+                        <td>
+                          <button
+                            className="row-action"
+                            aria-label={'Edit ' + p.name}
+                            onClick={() => open({ type: 'product', p })}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
-              <div className="table-foot">
-                {ws.products.length} products in your inventory · Alerts use each fruit’s warning
-                threshold.
-              </div>
+              <ErrorNote message={inventoryPage.error} />
+              {inventoryPage.loading ? (
+                <p className="empty-row" role="status">
+                  Loading inventory…
+                </p>
+              ) : (
+                inventoryPage.items?.length === 0 && (
+                  <p className="empty-row">No matching products.</p>
+                )
+              )}
+              <Pager total={inventoryPage.total || 0} page={page} setPage={setPage} />
             </div>
           </>
         )}
@@ -784,7 +822,10 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           busy={busy}
           error={error}
           close={() => setDialog(null)}
-          submit={(b) => mutate('/products', b, 'Fruit listing saved')}
+          submit={(b) => perform(() => saveProduct(b, auth.token), 'Fruit listing saved')}
+          archive={() =>
+            perform(() => archiveProduct(dialog.p.id, auth.token), 'Fruit listing archived')
+          }
         />
       )}
       {dialog?.type === 'vendor' && (
@@ -894,7 +935,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
     setBusy(true);
     setError('');
     try {
-      login(await api('/staff/login', { password: pw, vendorId: vendorOnly ? vendor : '' }));
+      login(await signIn(vendorOnly ? vendor : 'manager', pw));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -956,7 +997,8 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
     </div>
   );
 }
-function ProductForm({ p, ws, busy, error, close, submit }) {
+function ProductForm({ p, ws, busy, error, close, submit, archive }) {
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [f, set] = useState(
     p
       ? { ...p, previousStock: p.stock }
@@ -1134,6 +1176,26 @@ function ProductForm({ p, ws, busy, error, close, submit }) {
             <small>Turn off to hide the fruit without deleting its order history.</small>
           </span>
         </label>
+        {p?.listed && (
+          <div className="studio-actions">
+            {confirmArchive && (
+              <span>Hide this fruit from shoppers? Existing orders are kept.</span>
+            )}
+            <button
+              type="button"
+              className="button light small"
+              disabled={busy}
+              onClick={() => (confirmArchive ? archive() : setConfirmArchive(true))}
+            >
+              {confirmArchive ? 'Confirm archive' : 'Archive listing'}
+            </button>
+            {confirmArchive && (
+              <button type="button" className="text-link" onClick={() => setConfirmArchive(false)}>
+                Keep listing
+              </button>
+            )}
+          </div>
+        )}
         <ErrorNote message={error} />
         <button className="button dark block" disabled={busy}>
           {busy ? 'Saving…' : 'Save fruit'}
