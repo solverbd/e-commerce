@@ -44,15 +44,15 @@ export function Kicker({ children }) {
   );
 }
 export function CategoryIcon({ name, size = 17 }) {
-  const I =
-    {
-      'All fruits': Grid2X2,
-      Tropical: Leaf,
-      Berries: Cherry,
-      Citrus,
-      Orchard: Apple,
-      Exotic: Flower2,
-    }[name] || Layers;
+  const icons = {
+    '': Grid2X2,
+    Tropical: Leaf,
+    Berries: Cherry,
+    Citrus,
+    Orchard: Apple,
+    Exotic: Flower2,
+  };
+  const I = Object.hasOwn(icons, name) ? icons[name] : Layers;
   return <I size={size} strokeWidth={1.7} />;
 }
 export function Modal({ title, children, onClose, drawer = false, wide = false, kicker, footer }) {

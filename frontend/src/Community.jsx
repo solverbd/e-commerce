@@ -29,8 +29,8 @@ export function Newsletter() {
     <section className="newsletter-strip">
       <div>
         <Kicker>LETTERS FROM THE MARKET</Kicker>
-        <h2>The harvest, in your inbox.</h2>
-        <p>Seasonal finds and news from our growers. Unsubscribe anytime.</p>
+        <h2>News from the market.</h2>
+        <p>New arrivals and news from our shops. Unsubscribe anytime.</p>
       </div>
       <form onSubmit={sub}>
         <div className="letter-input">
@@ -428,7 +428,7 @@ export function Reviews({ p }) {
     [err, E] = useState('');
   useEffect(() => {
     let alive = true;
-    api('/fruits/' + p.id + '/reviews')
+    api('/products/' + p.id + '/reviews')
       .then((r) => alive && R(r))
       .catch((e) => alive && E(e.message));
     return () => {
@@ -437,7 +437,7 @@ export function Reviews({ p }) {
   }, [p.id]);
   return (
     <div className="review-list">
-      <h3>Grower reviews {p.reviews > 0 && '· ' + Number(p.rating).toFixed(1) + ' / 5'}</h3>
+      <h3>Product reviews {p.reviews > 0 && '· ' + Number(p.rating).toFixed(1) + ' / 5'}</h3>
       {rows.map((r, i) => (
         <p key={i}>
           <b>
@@ -464,14 +464,14 @@ export function ReviewForm({ o, token }) {
           e.preventDefault();
           const f = Object.fromEntries(new FormData(e.target));
           try {
-            await api('/fruits/' + f.product + '/reviews', { ...f, orderId: o.id, token });
+            await api('/products/' + f.product + '/reviews', { ...f, orderId: o.id, token });
             M('Thank you. Your review is awaiting moderation.');
           } catch (e) {
             M(e.message);
           }
         }}
       >
-        <Field label="Purchased fruit">
+        <Field label="Purchased product">
           <select name="product">
             {o.items.map((i) => (
               <option key={i.productId} value={i.productId}>

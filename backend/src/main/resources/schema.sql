@@ -97,3 +97,18 @@ CREATE TABLE IF NOT EXISTS inventory_edits (
  is_active BOOLEAN NOT NULL, FOREIGN KEY(product_id) REFERENCES fruits(id),
  FOREIGN KEY(created_by) REFERENCES audit_actors(actor_id), FOREIGN KEY(update_by) REFERENCES audit_actors(actor_id)
 );
+
+-- Access-directory migration (additive, repeatable on an existing store). MarketSeed backfills missing
+-- staff after schema init, without replacing credentials, grants, audit IDs, orders or catalog seeds.
+CREATE TABLE IF NOT EXISTS access_users (
+ id VARCHAR(36) PRIMARY KEY, user_code VARCHAR(40) NOT NULL UNIQUE, username VARCHAR(80) NOT NULL UNIQUE,
+ email VARCHAR(120) NOT NULL UNIQUE, role_name VARCHAR(24) NOT NULL, subject_id VARCHAR(42) NOT NULL,
+ password_hash VARCHAR(255), revision INT NOT NULL, created_by INT NOT NULL, created_at DATETIME(6) NOT NULL,
+ update_by INT NOT NULL, update_at DATETIME(6) NOT NULL, is_active BOOLEAN NOT NULL,
+ UNIQUE(role_name,subject_id), FOREIGN KEY(created_by) REFERENCES audit_actors(actor_id),
+ FOREIGN KEY(update_by) REFERENCES audit_actors(actor_id)
+);
+CREATE TABLE IF NOT EXISTS access_grants (
+ user_id VARCHAR(36) NOT NULL, feature_key VARCHAR(32) NOT NULL, PRIMARY KEY(user_id,feature_key),
+ FOREIGN KEY(user_id) REFERENCES access_users(id)
+);

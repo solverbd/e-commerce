@@ -1,15 +1,8 @@
-export const categories = ['All fruits', 'Tropical', 'Berries', 'Citrus', 'Orchard', 'Exotic'];
+export const categoriesOf = (products) =>
+  [...new Set(products.map((p) => p.category))].sort((a, b) => a.localeCompare(b));
 export const pictures = [
-  'mango',
-  'strawberries',
-  'oranges',
-  'kiwi',
-  'bananas',
-  'apples',
-  'dragon',
-  'pineapple',
-  'blueberries',
-  'pomegranate',
+  'product',
+  ...__MARKET_IMAGES__.filter((k) => !['hero', 'mango-editorial', 'product'].includes(k)),
 ];
 export const money = (n) => `৳${Number(n || 0).toLocaleString('en-BD')}`;
 export const date = (s) =>
@@ -38,14 +31,29 @@ export function save(key, value, session = false) {
   }
 }
 export { api } from './api/client.js';
-export const photo = (p) => `/images/${p}.webp`;
+export const photo = (p) =>
+  __MARKET_IMAGES__.includes(p) ? `/images/${p}.webp` : '/images/product.svg';
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() ||
   Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
 export const massUnits = { kg: 1000, g: 1, '500 g': 500, '250 g': 250, মণ: 40000 };
-export const units = ['kg', 'piece', 'set', 'dozen', 'g', 'মণ', '250 g', '500 g'];
+export const units = [
+  'kg',
+  'piece',
+  'set',
+  'dozen',
+  'g',
+  'মণ',
+  '250 g',
+  '500 g',
+  'box',
+  'pack',
+  'pair',
+  'roll',
+  'bottle',
+];
 export const delivery = (cfg, net, grams) =>
   !net || net >= cfg.freeShipping
     ? 0

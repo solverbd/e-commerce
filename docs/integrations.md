@@ -48,7 +48,7 @@
 | `POST /orders` | `requestKey` (নতুন checkout-এ নতুন UUID, উত্তর হারালে **একই key ও অপরিবর্তিত payload**), `name`, `phone`, `area`, `address`, ঐচ্ছিক `note`, `paymentMethod` (`COD`/`Online`), `items`; বাহ্যিক Online-এ `email` আবশ্যক। `couponCode` ঐচ্ছিক; `expectedTotal` অমিল হলে বাতিল করতে পারে, price বসাতে পারে না। উত্তর: order ID ও private receipt token |
 | `POST /orders/track` | `{id, phone}` বা `{id, token}`। সবার অর্ডারের কোনো প্রকাশ্য তালিকা নেই |
 | `POST /payments/{id}/start` | `{token}` দিয়ে নিজের pending অর্ডারের hosted payment URL। বহিরাগত payment ছাড়াই টাকা পাওয়ার কোনো বিকল্প endpoint নেই; `/payments/{id}/demo-confirm` ও `/orders/{id}/cancel-payment` কেবল অনুকৃত reservation-এর জন্য, এই মাসের পথ নয় |
-| `GET/POST /fruits/{id}/reviews` | প্রকাশিত review পড়া; দিতে হলে token-সহ সংশ্লিষ্ট delivered অর্ডারে সত্যিই কেনা পণ্য হতে হবে |
+| `GET/POST /products/{id}/reviews` (পুরোনো `/fruits/{id}/reviews`-ও চলে) | প্রকাশিত review পড়া; দিতে হলে token-সহ সংশ্লিষ্ট delivered অর্ডারে সত্যিই কেনা পণ্য হতে হবে |
 
 ### কর্মী ও ব্যবস্থাপনা
 

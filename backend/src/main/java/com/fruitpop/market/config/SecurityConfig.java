@@ -33,8 +33,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, StaffSessions sessions, SecurityErrors errors) throws Exception {
         var guest = new OrRequestMatcher(
-            both(GET, "/store", "/products", "/vendor-directory", "/fruits/{id}/reviews", "/support/{id}"),
-            both(POST, "/visits", "/orders", "/orders/track", "/orders/{id}/cancel-payment", "/coupons/preview", "/fruits/{id}/reviews",
+            both(GET, "/store", "/products", "/vendor-directory", "/fruits/{id}/reviews", "/products/{id}/reviews", "/support/{id}"),
+            both(POST, "/visits", "/orders", "/orders/track", "/orders/{id}/cancel-payment", "/coupons/preview", "/fruits/{id}/reviews", "/products/{id}/reviews",
                 "/support", "/support/{id}", "/newsletter/subscribe", "/newsletter/confirm", "/newsletter/unsubscribe",
                 "/payments/{id}/start", "/payments/{id}/demo-confirm", "/payments/ipn", "/payments/return/{outcome}"),
             PATH.matcher(POST, API + "/staff/login"), PATH.matcher(POST, API + "/desk/login"),
@@ -48,11 +48,25 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(guest).permitAll()
                 .requestMatchers(PATH.matcher(POST, Auth.ROOT + Auth.LOGOUT), PATH.matcher(POST, API + "/staff/logout")).authenticated()
-                .requestMatchers(both(null, "/desk/**")).hasAnyRole("MANAGER", "REPRESENTATIVE")
-                .requestMatchers(PATH.matcher(Product.ROOT + "/**"), both(null, REPORTS + "/**"),
-                    both(GET, "/staff/workspace", "/staff/orders", "/staff/products", "/staff/vendors"),
-                    PATH.matcher(POST, API + "/staff/products"), both(POST, "/staff/vendors", "/staff/orders/{id}/pack")).hasAnyRole("MANAGER", "VENDOR")
-                .requestMatchers(both(null, STAFF + "/**")).hasRole("MANAGER")
+                .requestMatchers(PATH.matcher(GET, Auth.ROOT + "/me")).authenticated()
+                .requestMatchers(both(GET, "/staff/workspace")).hasAnyRole("SUPER_ADMIN", "SUPER_MANAGEMENT", "MANAGER", "VENDOR")
+                .requestMatchers(PATH.matcher(V1 + "/access/users/**")).hasAuthority("feature:access")
+                .requestMatchers(both(null, "/desk/**")).hasAuthority("feature:desk")
+                .requestMatchers(PATH.matcher(Product.ROOT + "/**"), both(null,"/staff/products", "/staff/inventory-audits")).hasAuthority("feature:inventory")
+                .requestMatchers(both(null,"/staff/orders/**")).hasAuthority("feature:orders")
+                .requestMatchers(both(null,"/staff/customers/**", "/staff/coupons/**")).hasAuthority("feature:customers")
+                .requestMatchers(both(null,"/staff/vendors")).hasAuthority("feature:vendors")
+                .requestMatchers(both(GET,"/staff/shop-options")).hasAnyAuthority("feature:settings","feature:inventory")
+                .requestMatchers(both(GET,"/staff/product-options")).hasAnyAuthority("feature:poster","feature:documents")
+                .requestMatchers(both(null,"/staff/settings")).hasAuthority("feature:settings")
+                .requestMatchers(both(null,"/staff/integrations/**", "/staff/events/**")).hasAuthority("feature:integrations")
+                .requestMatchers(both(null,REPORTS + "/**")).hasAuthority("feature:reports")
+                .requestMatchers(both(null,STUDIO+"/books",STUDIO+"/settle",STUDIO+"/journal/**",STUDIO+"/close-period")).hasAuthority("feature:books")
+                .requestMatchers(both(null,STUDIO+"/documents/**",STUDIO+"/templates")).hasAuthority("feature:documents")
+                .requestMatchers(both(null,STUDIO+"/team",STUDIO+"/attendance",STUDIO+"/payroll")).hasAuthority("feature:team")
+                .requestMatchers(both(null,STUDIO+"/news/**")).hasAuthority("feature:news")
+                .requestMatchers(both(null,STUDIO+"/reviews/**")).hasAuthority("feature:reviews")
+                .requestMatchers(both(null,BACKUPS+"/**")).hasAuthority("feature:backups")
                 .anyRequest().denyAll())
             .addFilterBefore(new JwtAuthenticationFilter(sessions, guest, errors), UsernamePasswordAuthenticationFilter.class)
             .build();

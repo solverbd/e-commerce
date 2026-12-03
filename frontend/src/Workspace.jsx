@@ -35,9 +35,10 @@ import {
   TriangleAlert,
   TicketPercent,
 } from 'lucide-react';
-import { api, read, save, money, date, photo, pictures, categories } from './lib';
+import { api, read, save, money, date, photo, pictures, categoriesOf } from './lib';
 import { Kicker, Modal, Field, Blank, Status, ErrorNote } from './ui';
-import Business from './Business';
+import Business, { studioFeatures } from './Business';
+import Directory from './features/access/Directory';
 import { units, massUnits } from './lib';
 import { layouts } from './Trade';
 import CustomerCoupons from './CustomerCoupons';
@@ -45,6 +46,7 @@ import { onSessionExpired } from './api/client.js';
 import { signIn, signOut } from './services/auth.js';
 import { archiveProduct, productDetails, saveProduct } from './services/products.js';
 import { useInventoryPage } from './features/inventory/useInventoryPage.js';
+import { useChoices, ChoicePages } from './features/inventory/ChoicePages';
 import './workspace.css';
 const menus = [
   ['overview', 'Overview', LayoutDashboard],
@@ -53,6 +55,7 @@ const menus = [
   ['inventory', 'Inventory', Boxes],
   ['vendors', 'Vendor shops', Store],
   ['business', 'Business studio', BriefcaseBusiness],
+  ['access', 'User permissions', Users],
   ['integrations', 'Integrations', Plug],
   ['settings', 'Site settings', Settings2],
   ['health', 'Store health', Activity],
@@ -66,7 +69,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     [ws, setWs] = useState(null),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
-    [tab, setTab] = useState('overview'),
+    [requestedTab, setTab] = useState('overview'),
     [studioStart, studioTab] = useState('books'),
     [dialog, setDialog] = useState(null),
     [term, setTerm] = useState(''),
@@ -76,6 +79,9 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
   const requestVersion = useRef(0),
     dialogVersion = useRef(0);
   const [revision, setRevision] = useState(0);
+  const can = (key) => ws?.permissions.includes(key);
+  const menu = menus.filter(([key]) => (key === 'business' ? studioFeatures.some(can) : can(key)));
+  const tab = menu.some(([key]) => key === requestedTab) ? requestedTab : menu[0]?.[0];
   const inventoryPage = useInventoryPage(
     tab === 'inventory' ? auth?.token : null,
     page,
@@ -87,7 +93,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     const t = setTimeout(() => setAppliedTerm(term.trim()), 180);
     return () => clearTimeout(t);
   }, [term]);
-  const listQuery = ['orders', 'customers'].includes(tab)
+  const listQuery = ['orders', 'customers', 'vendors'].includes(tab)
     ? '?' + new URLSearchParams({ view: tab, page: String(page), q: appliedTerm, status: filter })
     : '';
   const logout = useCallback(() => {
@@ -117,7 +123,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     try {
       const w = await api('/staff/workspace' + listQuery, undefined, auth.token);
       if (version !== requestVersion.current) return;
-      setWs(w);
+      setWs({ orders: [], products: [], vendors: [], ...w });
       setError('');
       return w;
     } catch (e) {
@@ -197,10 +203,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         </Blank>
       </div>
     );
-  const admin = ws.role === 'Manager',
-    menu = menus.filter(
-      ([i]) => admin || ['overview', 'orders', 'inventory', 'vendors', 'business'].includes(i),
-    ),
+  const admin = ws.role !== 'Vendor',
     shop = ws.vendors.find((v) => v.id === ws.vendorId);
   const activeOrder = ws.orders.find((o) => o.id === dialog?.id);
   let shownOrders = ws.orders.filter(
@@ -315,7 +318,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           {menu.map(([id, label, I]) => (
             <button key={id} className={tab === id ? 'on' : ''} onClick={() => choose(id)}>
               <I size={16} />
-              {!admin && id === 'business'
+              {!admin && id === 'business' && can('poster')
                 ? 'Poster designer'
                 : !admin && id === 'vendors'
                   ? 'My shop'
@@ -337,6 +340,12 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       </aside>
       <section className="workspace-main">
         <ErrorNote message={!dialog && error} />
+        {!tab && (
+          <Blank title="No features assigned">
+            Ask your administrator for access to a workspace feature.
+          </Blank>
+        )}
+        {tab === 'access' && <Directory token={auth.token} role={ws.role} />}
         {tab === 'business' && (
           <Business
             ws={ws}
@@ -360,18 +369,11 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
               {[
                 [ShoppingBag, 'Orders', ws.stats.orders, 'All-time orders'],
                 [Wallet, 'Order value', money(ws.stats.orderValue), 'Excludes voids & unpaid'],
-                [
-                  Boxes,
-                  'Listed fruits',
-                  ws.products.filter((p) => p.listed).length,
-                  'Across your catalog',
-                ],
+                [Boxes, 'Listed products', ws.stats.listed, 'Across your catalog'],
                 [
                   Store,
                   admin ? 'Active shops' : 'Available units',
-                  admin
-                    ? ws.vendors.filter((v) => v.active).length
-                    : ws.products.reduce((n, p) => n + p.stock, 0),
+                  admin ? ws.stats.shops : ws.stats.units,
                   admin ? 'Open for business' : 'Current inventory',
                 ],
               ].map(([I, label, value, note], i) => (
@@ -383,33 +385,34 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                 </div>
               ))}
             </div>
-            <div className="work-panel">
-              <div className="work-panel-head">
-                <h2>Recent orders</h2>
-                <button className="text-link" onClick={() => choose('orders')}>
-                  View orders
-                  <ArrowRight size={14} />
-                </button>
+            {can('orders') && (
+              <div className="work-panel">
+                <div className="work-panel-head">
+                  <h2>Recent orders</h2>
+                  <button className="text-link" onClick={() => choose('orders')}>
+                    View orders
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+                {orderList(ws.orders.slice(0, 5))}
               </div>
-              {orderList(ws.orders.slice(0, 5))}
-            </div>
-            <div className="work-panel">
-              <div className="work-panel-head">
-                <h2>Stock warnings</h2>
-                <button className="text-link" onClick={() => choose('inventory')}>
-                  Manage inventory
-                  <ArrowRight size={14} />
-                </button>
-              </div>
-              <div className="stock-watch">
-                {!ws.products.some((p) => p.stock <= p.warnAt) && (
-                  <p className="empty-row">All stock levels are above their warning thresholds.</p>
-                )}
-                {[...ws.products]
-                  .filter((p) => p.stock <= p.warnAt)
-                  .sort((a, b) => a.stock - b.stock)
-                  .slice(0, 4)
-                  .map((p) => (
+            )}
+            {can('inventory') && (
+              <div className="work-panel">
+                <div className="work-panel-head">
+                  <h2>Stock warnings</h2>
+                  <button className="text-link" onClick={() => choose('inventory')}>
+                    Manage inventory
+                    <ArrowRight size={14} />
+                  </button>
+                </div>
+                <div className="stock-watch">
+                  {!ws.stockWarnings?.length && (
+                    <p className="empty-row">
+                      All stock levels are above their warning thresholds.
+                    </p>
+                  )}
+                  {(ws.stockWarnings || []).map((p) => (
                     <button key={p.id} onClick={() => open({ type: 'product', p })}>
                       <span className="mini-photo" style={{ background: p.color }}>
                         <img src={photo(p.photo)} alt="" />
@@ -423,8 +426,9 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                       <Pencil size={14} />
                     </button>
                   ))}
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
         {tab === 'orders' && (
@@ -519,19 +523,19 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           <>
             {head(
               'Product inventory',
-              'Manage fruit listings, prices and available stock.',
+              'Manage product listings, prices and available stock.',
               <button className="button dark small" onClick={() => open({ type: 'product' })}>
                 <Plus size={15} />
-                Add fruit
+                Add product
               </button>,
             )}
             <div className="work-panel">
-              {tool('Search products or growers…', ['All', 'Listed', 'Hidden', 'Low stock'])}
+              {tool('Search products or shops…', ['All', 'Listed', 'Hidden', 'Low stock'])}
               <div className="scroll-table">
                 <table>
                   <thead>
                     <tr>
-                      <th>Fruit</th>
+                      <th>Product</th>
                       {admin && <th>Vendor</th>}
                       <th>Price</th>
                       <th>Stock</th>
@@ -602,9 +606,9 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
             {head(
               admin ? 'Vendor shops' : 'My shop',
               admin
-                ? 'Manage the independent growers in your marketplace.'
+                ? 'Manage the independent shops in your marketplace.'
                 : 'Keep your shop story and location up to date.',
-              admin && (
+              admin && can('access') && (
                 <button className="button dark small" onClick={() => open({ type: 'vendor' })}>
                   <Plus size={15} />
                   Add shop
@@ -612,6 +616,8 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
               ),
             )}
             <div className="shop-list">
+              {tool('Search shops…')}
+              {ws.vendors.length === 0 && <p className="empty-row">No matching shops.</p>}
               {ws.vendors.map((v) => (
                 <div className="work-panel shop-row" key={v.id}>
                   <span className="shop-mark" style={{ background: v.color }}>
@@ -624,8 +630,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                     </div>
                     <small>
                       <MapPin size={12} />
-                      {v.location} · {ws.products.filter((p) => p.vendorId === v.id).length}{' '}
-                      products
+                      {v.location}
                     </small>
                     <p>{v.bio}</p>
                   </div>
@@ -639,6 +644,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                 </div>
               ))}
             </div>
+            <Pager page={page} total={ws.vendorsTotal} setPage={setPage} />
           </>
         )}
         {tab === 'integrations' && (
@@ -747,11 +753,15 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
             <SettingsForm
               initial={ws.settings}
               vendors={ws.vendors}
+              token={auth.token}
               templates={ws.templates}
-              backup={() => {
-                studioTab('backups');
-                choose('business');
-              }}
+              backup={
+                can('backups') &&
+                (() => {
+                  studioTab('backups');
+                  choose('business');
+                })
+              }
               busy={busy}
               onSave={(b) => mutate('/settings', b, 'Site settings saved')}
             />
@@ -796,14 +806,16 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                   ? 'Checkout is temporarily paused. Customers can still browse and track existing orders.'
                   : 'Customers can browse products, check out and track their orders.'}
               </p>
-              <button
-                className="button light small"
-                disabled={busy}
-                onClick={() => open({ type: 'maintenance' })}
-              >
-                <Power size={14} />
-                {ws.settings.maintenance ? 'Reopen checkout' : 'Schedule maintenance now'}
-              </button>
+              {can('settings') && (
+                <button
+                  className="button light small"
+                  disabled={busy}
+                  onClick={() => open({ type: 'maintenance' })}
+                >
+                  <Power size={14} />
+                  {ws.settings.maintenance ? 'Reopen checkout' : 'Schedule maintenance now'}
+                </button>
+              )}
             </div>
             <div className="work-panel padded">
               <h2>Last health check</h2>
@@ -818,13 +830,14 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       {dialog?.type === 'product' && (
         <ProductForm
           p={dialog.p}
+          token={auth.token}
           ws={ws}
           busy={busy}
           error={error}
           close={() => setDialog(null)}
-          submit={(b) => perform(() => saveProduct(b, auth.token), 'Fruit listing saved')}
+          submit={(b) => perform(() => saveProduct(b, auth.token), 'Product listing saved')}
           archive={() =>
-            perform(() => archiveProduct(dialog.p.id, auth.token), 'Fruit listing archived')
+            perform(() => archiveProduct(dialog.p.id, auth.token), 'Product listing archived')
           }
         />
       )}
@@ -832,6 +845,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         <VendorForm
           v={dialog.v}
           admin={admin}
+          credentials={!admin || can('access')}
           busy={busy}
           error={error}
           close={() => setDialog(null)}
@@ -863,12 +877,15 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           c={dialog.c}
           areas={store.areas}
           orders={ws.orders.filter((o) => o.phone === dialog.c.phone)}
-          allOrders={() => {
-            const phone = dialog.c.phone;
-            choose('orders');
-            setTerm(phone);
-            setAppliedTerm(phone);
-          }}
+          allOrders={
+            can('orders') &&
+            (() => {
+              const phone = dialog.c.phone;
+              choose('orders');
+              setTerm(phone);
+              setAppliedTerm(phone);
+            })
+          }
           busy={busy}
           error={error}
           submit={(b) => mutate('/customers', b, 'Customer profile updated')}
@@ -926,6 +943,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
         .then(shopsSet)
         .catch(() => {});
   }, [vendorOnly]);
+  const [username, setUsername] = useState('manager');
   const [pw, setPw] = useState(''),
     [vendor, setVendor] = useState(store.vendors[0]?.id || ''),
     [error, setError] = useState(''),
@@ -935,7 +953,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
     setBusy(true);
     setError('');
     try {
-      login(await signIn(vendorOnly ? vendor : 'manager', pw));
+      login(await signIn(vendorOnly ? vendor : username, pw));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -945,7 +963,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
   return (
     <div className="signin-page">
       <div className="signin-art">
-        <img src={photo(vendorOnly ? 'mango' : 'strawberries')} alt="Fresh fruit at the market" />
+        <img src={photo(store.products[0]?.photo)} alt="Market selection" />
         <span>
           <Store size={15} />
           MARKET STUDIO
@@ -957,7 +975,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
         <p>
           {vendorOnly
             ? 'Manage your shop profile, inventory and incoming orders.'
-            : 'Your workspace for orders, growers, inventory and store operations.'}
+            : 'Your workspace for orders, shops, inventory and store operations.'}
         </p>
         <form className="stack-form" onSubmit={go}>
           {vendorOnly && (
@@ -971,7 +989,18 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
               </select>
             </Field>
           )}
-          {store.demo ? (
+          {!vendorOnly && (
+            <Field label="Username">
+              <input
+                autoComplete="username"
+                value={username}
+                required
+                maxLength={120}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </Field>
+          )}
+          {store.demo && (vendorOnly || username.trim().toLowerCase() === 'manager') ? (
             <div className="info-note">
               <Leaf size={16} />
               Demo workspace. Changes are saved to the preview database; no password is needed.
@@ -997,7 +1026,8 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
     </div>
   );
 }
-function ProductForm({ p, ws, busy, error, close, submit, archive }) {
+function ProductForm({ p, ws, token, busy, error, close, submit, archive }) {
+  const choices = useChoices('/staff/shop-options', token, ws.vendors);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [f, set] = useState(
     p
@@ -1005,12 +1035,12 @@ function ProductForm({ p, ws, busy, error, close, submit, archive }) {
       : {
           name: '',
           vendorId: ws.vendorId || ws.vendors[0]?.id,
-          category: 'Tropical',
-          photo: 'mango',
+          category: 'General',
+          photo: 'product',
           price: 180,
           stock: 10,
           weightGrams: 1000,
-          unit: 'kg',
+          unit: 'piece',
           warnAt: 20,
           unitCost: 0,
           featured: false,
@@ -1022,7 +1052,7 @@ function ProductForm({ p, ws, busy, error, close, submit, archive }) {
   const ch = (e) => set({ ...f, [e.target.name]: e.target.value });
   return (
     <Modal
-      title={p ? 'Edit fruit' : 'Add a fruit'}
+      title={p ? 'Edit product' : 'Add a product'}
       kicker="PRODUCT INVENTORY"
       onClose={busy ? undefined : close}
     >
@@ -1034,24 +1064,36 @@ function ProductForm({ p, ws, busy, error, close, submit, archive }) {
         }}
       >
         <div className="form-grid">
-          <Field label="Fruit name" full>
+          <Field label="Product name" full>
             <input name="name" value={f.name} onChange={ch} required minLength={2} maxLength={90} />
           </Field>
           <Field label="Vendor shop">
             <select name="vendorId" value={f.vendorId} onChange={ch} required>
-              {ws.vendors.map((v) => (
+              {p && !choices.rows.some((v) => v.id === p.vendorId) && (
+                <option value={p.vendorId}>{p.vendorName}</option>
+              )}
+              {choices.rows.map((v) => (
                 <option key={v.id} value={v.id}>
                   {v.name}
                 </option>
               ))}
             </select>
           </Field>
+          <ChoicePages label="shops" choices={choices} />
           <Field label="Category">
-            <select name="category" value={f.category} onChange={ch}>
-              {categories.slice(1).map((c) => (
-                <option key={c}>{c}</option>
+            <input
+              name="category"
+              list="category-suggestions"
+              required
+              maxLength={24}
+              value={f.category}
+              onChange={ch}
+            />
+            <datalist id="category-suggestions">
+              {categoriesOf(ws.products).map((c) => (
+                <option key={c} value={c} />
               ))}
-            </select>
+            </datalist>
           </Field>
           <Field label="Price (BDT)">
             <input
@@ -1126,7 +1168,7 @@ function ProductForm({ p, ws, busy, error, close, submit, archive }) {
               onChange={ch}
             />
           </Field>
-          {ws.role === 'Manager' && (
+          {ws.role !== 'Vendor' && (
             <label className="check-inline">
               <input
                 type="checkbox"
@@ -1173,13 +1215,13 @@ function ProductForm({ p, ws, busy, error, close, submit, archive }) {
           />
           <span>
             <b>Listed in the market</b>
-            <small>Turn off to hide the fruit without deleting its order history.</small>
+            <small>Turn off to hide the product without deleting its order history.</small>
           </span>
         </label>
         {p?.listed && (
           <div className="studio-actions">
             {confirmArchive && (
-              <span>Hide this fruit from shoppers? Existing orders are kept.</span>
+              <span>Hide this product from shoppers? Existing orders are kept.</span>
             )}
             <button
               type="button"
@@ -1198,14 +1240,14 @@ function ProductForm({ p, ws, busy, error, close, submit, archive }) {
         )}
         <ErrorNote message={error} />
         <button className="button dark block" disabled={busy}>
-          {busy ? 'Saving…' : 'Save fruit'}
+          {busy ? 'Saving…' : 'Save product'}
           <Check size={15} />
         </button>
       </form>
     </Modal>
   );
 }
-function VendorForm({ v, admin, busy, error, close, submit }) {
+function VendorForm({ v, admin, credentials, busy, error, close, submit }) {
   const [f, set] = useState({
     ...v,
     name: v?.name || '',
@@ -1252,19 +1294,21 @@ function VendorForm({ v, admin, busy, error, close, submit }) {
             onChange={ch}
           />
         </Field>
-        <Field label="Set vendor sign-in password (optional)">
-          <input
-            type="password"
-            name="password"
-            value={f.password}
-            minLength={10}
-            maxLength={180}
-            onChange={ch}
-            autoComplete="new-password"
-            placeholder="Leave blank to keep current password"
-          />
-        </Field>
-        {admin && (
+        {credentials && (
+          <Field label="Set vendor sign-in password (optional)">
+            <input
+              type="password"
+              name="password"
+              value={f.password}
+              minLength={10}
+              maxLength={180}
+              onChange={ch}
+              autoComplete="new-password"
+              placeholder="Leave blank to keep current password"
+            />
+          </Field>
+        )}
+        {admin && credentials && (
           <label className="switch-check">
             <input
               type="checkbox"
@@ -1273,7 +1317,7 @@ function VendorForm({ v, admin, busy, error, close, submit }) {
             />
             <span>
               <b>Open for business</b>
-              <small>Paused shops and their fruits are hidden from the marketplace.</small>
+              <small>Paused shops and their products are hidden from the marketplace.</small>
             </span>
           </label>
         )}
@@ -1329,7 +1373,7 @@ function CustomerForm({ c, areas, orders, allOrders, busy, error, submit, close 
       </form>
       <div className="work-panel-head">
         <h3 className="small-head">Recent purchases</h3>
-        <button className="text-link" onClick={allOrders}>
+        <button className="text-link" disabled={!allOrders} onClick={allOrders || undefined}>
           All orders
           <ArrowRight size={14} />
         </button>
@@ -1353,7 +1397,8 @@ function OrderEditor({ o, ws, admin, busy, error, close, mutate }) {
     if (await mutate(base + path, b, msg)) setConfirm('');
   };
   const status = (s) => action('/status', { status: s }, 'Order ' + s.toLowerCase());
-  const couriers = ws.integrations?.filter((c) => c.kind === 'Shipping' && c.enabled) || [];
+  const couriers =
+    ws.couriers || ws.integrations?.filter((c) => c.kind === 'Shipping' && c.enabled) || [];
   return (
     <Modal title={o.id} kicker="ORDER DETAILS" onClose={busy ? undefined : close}>
       <div className="order-editor-head">
@@ -1599,7 +1644,8 @@ function IntegrationForm({ c, busy, error, close, check, submit }) {
     </Modal>
   );
 }
-function SettingsForm({ initial, vendors, templates, backup, busy, onSave }) {
+function SettingsForm({ initial, vendors, token, templates, backup, busy, onSave }) {
+  const choices = useChoices('/staff/shop-options', token, vendors);
   const [f, set] = useState({ ...initial });
   const ch = (e) => set({ ...f, [e.target.name]: e.target.value });
   return (
@@ -1612,9 +1658,11 @@ function SettingsForm({ initial, vendors, templates, backup, busy, onSave }) {
     >
       <div className="row-title">
         <h2>Store identity</h2>
-        <button type="button" className="text-link" onClick={backup}>
-          Manual / automatic backup plan <ArrowUpRight size={14} />
-        </button>
+        {backup && (
+          <button type="button" className="text-link" onClick={backup}>
+            Manual / automatic backup plan <ArrowUpRight size={14} />
+          </button>
+        )}
       </div>
       <div className="form-grid">
         <Field label="Store name">
@@ -1650,8 +1698,11 @@ function SettingsForm({ initial, vendors, templates, backup, busy, onSave }) {
             value={f.singleShop}
             onChange={ch}
           >
-            <option value="">Choose an active grower</option>
-            {vendors
+            <option value="">Choose an active shop</option>
+            {f.singleShop && !choices.rows.some((v) => v.id === f.singleShop) && (
+              <option value={f.singleShop}>{f.singleShop}</option>
+            )}
+            {choices.rows
               .filter((v) => v.active)
               .map((v) => (
                 <option key={v.id} value={v.id}>
@@ -1660,6 +1711,7 @@ function SettingsForm({ initial, vendors, templates, backup, busy, onSave }) {
               ))}
           </select>
         </Field>
+        <ChoicePages label="shops" choices={choices} />
         <Field label="Marketplace commission (%)">
           <input
             name="commissionPct"

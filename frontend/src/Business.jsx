@@ -179,13 +179,18 @@ function Journal({ data, save, busy }) {
     </form>
   );
 }
-function EmployeeForm({ person: p = {}, busy, save }) {
+function EmployeeForm({ person: p = {}, credentials, busy, save }) {
   return (
     <form
       className="stack-form"
       onSubmit={(e) => {
         const f = fields(e);
-        save({ ...f, id: p.id || '', active: !!f.active, supportAgent: !!f.supportAgent });
+        save({
+          ...f,
+          id: p.id || '',
+          active: !!f.active,
+          supportAgent: credentials ? !!f.supportAgent : !!p.supportAgent,
+        });
       }}
     >
       <div className="form-grid">
@@ -212,18 +217,22 @@ function EmployeeForm({ person: p = {}, busy, save }) {
       <label className="check-inline">
         <input name="active" type="checkbox" defaultChecked={p.active ?? true} /> Active employee
       </label>
-      <label className="check-inline">
-        <input name="supportAgent" type="checkbox" defaultChecked={p.supportAgent} /> Allow
-        representative desk sign-in
-      </label>
-      <Input
-        label="New desk password (leave blank to keep)"
-        name="password"
-        type="password"
-        minLength={12}
-        maxLength={180}
-        autoComplete="new-password"
-      />
+      {credentials && (
+        <>
+          <label className="check-inline">
+            <input name="supportAgent" type="checkbox" defaultChecked={p.supportAgent} /> Allow
+            representative desk sign-in
+          </label>
+          <Input
+            label="New desk password (leave blank to keep)"
+            name="password"
+            type="password"
+            minLength={12}
+            maxLength={180}
+            autoComplete="new-password"
+          />
+        </>
+      )}
       <button className="button dark" disabled={busy}>
         Save employee
       </button>
@@ -370,6 +379,7 @@ function ReportView({ token, list }) {
       B(false);
     }
   };
+  if (!list.length) return <p>No reports available for your assigned features.</p>;
   return (
     <div className="work-panel padded">
       <form className="form-grid" onSubmit={go}>
@@ -415,8 +425,14 @@ function ReportView({ token, list }) {
     </div>
   );
 }
+export const studioFeatures = tools.map(([key]) => key);
+
 export default function Business({ ws, token, refresh, notify, initial = 'books' }) {
-  const [tab, T] = useState(initial),
+  const [tab, T] = useState(
+      ws.permissions.includes(initial)
+        ? initial
+        : tools.find(([id]) => ws.permissions.includes(id))[0],
+    ),
     [data, D] = useState(null),
     [error, E] = useState(''),
     [busy, B] = useState(false),
@@ -502,7 +518,7 @@ export default function Business({ ws, token, refresh, notify, initial = 'books'
       </div>
       <nav className="studio-menu" aria-label="Business studio tools">
         {tools
-          .filter((t) => ws.role === 'Manager' || ['poster', 'reports'].includes(t[0]))
+          .filter(([key]) => ws.permissions.includes(key))
           .map(([k, t, I]) => (
             <button
               key={k}
@@ -523,7 +539,7 @@ export default function Business({ ws, token, refresh, notify, initial = 'books'
       </nav>
       {!modal && <ErrorNote message={error} />}{' '}
       {tab === 'poster' ? (
-        <Poster ws={ws} />
+        <Poster ws={ws} token={token} />
       ) : tab === 'desk' ? (
         <Desk token={token} />
       ) : !data ? (
@@ -834,6 +850,7 @@ export default function Business({ ws, token, refresh, notify, initial = 'books'
         dlg(
           'New trade document',
           <DocForm
+            token={token}
             busy={busy}
             ws={ws}
             onSubmit={(b) => act('documents', b, (r) => open('sheet', r))}
@@ -871,7 +888,12 @@ export default function Business({ ws, token, refresh, notify, initial = 'books'
       {modal?.type === 'person' &&
         dlg(
           modal.value ? 'Edit employee' : 'Add employee',
-          <EmployeeForm person={modal.value} save={(b) => act('team', b)} busy={busy} />,
+          <EmployeeForm
+            credentials={ws.permissions.includes('access') && ws.permissions.includes('desk')}
+            person={modal.value}
+            save={(b) => act('team', b)}
+            busy={busy}
+          />,
         )}
       {['attendance', 'payroll'].includes(modal?.type) &&
         data &&

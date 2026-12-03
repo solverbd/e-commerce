@@ -1,5 +1,7 @@
 # ১০ · REST API v1, কর্মীর সেশন ও অডিট
 
+**সংস্করণ নোট:** নিচের স্তর ও login উদাহরণ PR #৬-এর ভিত্তি। বর্তমান feature-first প্যাকেজ (যেমন `catalog.controller`, `access.service`), পণ্য ও permission চুক্তি একসঙ্গে আছে `docs/reference/FruitPop-Requirements-and-Architecture.bn.md`-এ।
+
 FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and-Security-এর এই সংস্করণের](https://github.com/hridoykrisnadas/Standard-Rest-API-and-Security/tree/6dd13cf10c8d3e4e79ca2de9c090206281cbab99) প্যাকেজের দায়িত্ব, versioned product route, validation ও response DTO অনুসরণ করে। উদাহরণটি Java backend; নিচের React client এই দোকানের নিজস্ব। পুরোনো দোকান/অর্ডারের ID, ব্যবসার নিয়ম বা গ্রাহকের রসিদ বদলানো হয়নি।
 
 | Java প্যাকেজ (`com.fruitpop.market`-এর পরে) | এই প্রকল্পে দায়িত্ব |

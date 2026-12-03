@@ -47,7 +47,16 @@ public abstract class BaseModel {
     }
 
     @PreUpdate
-    protected void setPostUpdateData() {
+    protected void setPreUpdateData() {
         updateAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
+    // Post callbacks run after the SQL, but still inside the transaction. Verify the audit
+    // invariant here; assigning a last-modified timestamp here would be too late to persist it.
+    @PostPersist @PostUpdate
+    protected void verifyWrittenAudit() {
+        if (createdBy == null || updateBy == null || updateAt == null || updateAt.isBefore(createdAt)) {
+            throw new IllegalStateException("An audited write requires an actor and an ordered UTC timestamp.");
+        }
     }
 }

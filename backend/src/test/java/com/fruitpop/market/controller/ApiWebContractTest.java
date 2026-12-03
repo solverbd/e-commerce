@@ -3,10 +3,13 @@ package com.fruitpop.market.controller;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import com.fruitpop.market.authentication.*;
+import com.fruitpop.market.catalog.controller.ProductController;
+import com.fruitpop.market.catalog.service.InventoryService;
+import com.fruitpop.market.collections.service.CollectionService;
 import com.fruitpop.market.config.SecurityConfig;
 import com.fruitpop.market.filter.SecurityErrors;
-import com.fruitpop.market.service.*;
 import com.fruitpop.market.testing.FixtureTime;
 import com.fruitpop.market.utility.ResponseBuilder;
 import org.junit.jupiter.api.Test;
@@ -35,7 +38,7 @@ class ApiWebContractTest {
     }
 
     @Test void validationReturnsFieldErrorsWithActualHttp400() throws Exception {
-        when(sessions.authenticate("fixture")).thenReturn(new StaffPrincipal(StaffRole.MANAGER, "manager", 1, "sid"));
+        when(sessions.authenticate("fixture")).thenReturn(new StaffPrincipal(StaffRole.MANAGER, "manager", 1, "sid", "test-only", 0, com.fruitpop.market.access.model.Features.ceiling(StaffRole.MANAGER)));
         mvc.perform(post("/api/v1/product/create").header("Authorization", "Bearer fixture")
                 .contentType(MediaType.APPLICATION_JSON).content("{\"price\":0,\"name\":\"\"}"))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.statusCode").value(400))
@@ -44,7 +47,7 @@ class ApiWebContractTest {
     }
 
     @Test void wrongVerbAndUnreadableInputDoNotLookLikeSuccessfulUpdates() throws Exception {
-        when(sessions.authenticate("fixture")).thenReturn(new StaffPrincipal(StaffRole.MANAGER, "manager", 1, "sid"));
+        when(sessions.authenticate("fixture")).thenReturn(new StaffPrincipal(StaffRole.MANAGER, "manager", 1, "sid", "test-only", 0, com.fruitpop.market.access.model.Features.ceiling(StaffRole.MANAGER)));
         mvc.perform(post("/api/v1/product/update/mango").header("Authorization", "Bearer fixture"))
             .andExpect(status().isMethodNotAllowed()).andExpect(header().exists("Allow"))
             .andExpect(jsonPath("$.statusCode").value(405));
@@ -55,7 +58,7 @@ class ApiWebContractTest {
     }
 
     @Test void representativeCannotReadInventoryEvenWithAValidSession() throws Exception {
-        when(sessions.authenticate("fixture")).thenReturn(new StaffPrincipal(StaffRole.REPRESENTATIVE, "staff-id", 1, "sid"));
+        when(sessions.authenticate("fixture")).thenReturn(new StaffPrincipal(StaffRole.REPRESENTATIVE, "staff-id", 1, "sid", "test-only", 0, com.fruitpop.market.access.model.Features.ceiling(StaffRole.REPRESENTATIVE)));
         mvc.perform(get("/api/v1/product/details/mango").header("Authorization", "Bearer fixture"))
             .andExpect(status().isForbidden()).andExpect(jsonPath("$.statusCode").value(403));
         verifyNoInteractions(inventory);

@@ -29,8 +29,8 @@ const route = () => location.hash.slice(1).replace(/^\//, '') || 'shop';
 function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
   const [menu, setMenu] = useState(false);
   const links = [
-    ['shop', 'Fruit market'],
-    ['vendors', data?.settings.vendorMode === 'Single' ? 'Our grower' : 'Our growers'],
+    ['shop', 'Marketplace'],
+    ['vendors', data?.settings.vendorMode === 'Single' ? 'Our shop' : 'Our shops'],
     ['story', 'Our story'],
     ['track', 'Track order'],
   ];
@@ -84,13 +84,13 @@ function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
             <button
               className="icon-btn search-nav"
               onClick={() => open({ type: 'search' })}
-              aria-label="Search fruits"
+              aria-label="Search products"
             >
               <Search size={21} />
             </button>
             <button
               className={'icon-btn saved-nav ' + (page === 'saved' ? 'pink-text' : '')}
-              aria-label="View saved fruits"
+              aria-label="View saved products"
               onClick={() => go('saved')}
             >
               <Heart size={21} />
@@ -134,7 +134,7 @@ function Footer({ data, nav, info }) {
         </div>
         <div className="footer-links">
           <b>Explore</b>
-          <button onClick={() => nav('shop')}>Fruit market</button>
+          <button onClick={() => nav('shop')}>Marketplace</button>
           <button onClick={() => nav('vendors')}>Our vendors</button>
           <button onClick={() => nav('story')}>Our story</button>
         </div>
@@ -183,7 +183,7 @@ function App() {
     [saved, setSaved] = useState(() => read('saved', [])),
     [recent, setRecent] = useState(() => read('receipts', []));
   const [catalogEpoch, resetCatalog] = useState(0);
-  const [category, setCategory] = useState('All fruits'),
+  const [category, setCategory] = useState(''),
     [sort, setSort] = useState('featured'),
     [query, setQuery] = useState(''),
     [vendor, setVendor] = useState('');
@@ -225,7 +225,7 @@ function App() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    document.title = `${{ shop: 'Fresh fruit market', saved: 'Saved fruits', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || 'FruitPop'}`;
+    document.title = `${{ shop: 'Marketplace', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || 'FruitPop'}`;
   }, [page, data?.settings?.name]);
   useEffect(() => {
     const root = document.documentElement;
@@ -240,7 +240,7 @@ function App() {
     } else location.hash = p;
   };
   const clear = () => {
-    setCategory('All fruits');
+    setCategory('');
     setQuery('');
     setVendor('');
   };
@@ -259,7 +259,7 @@ function App() {
         }),
       60,
     );
-  function shop(c = 'All fruits', v = '', q = '') {
+  function shop(c = '', v = '', q = '') {
     resetCatalog((i) => i + 1);
     clear();
     setCategory(c);
@@ -285,7 +285,7 @@ function App() {
   const toggle = (id) => {
     const exists = saved.includes(id);
     setSaved((v) => (exists ? v.filter((i) => i !== id) : [...v, id]));
-    notify(exists ? 'Removed from saved fruits' : 'Saved for your next basket');
+    notify(exists ? 'Removed from saved products' : 'Saved for your next basket');
   };
   function quantity(id, q) {
     setCart((c) => {
@@ -391,7 +391,7 @@ function App() {
         ) : page === 'newsletter' ? (
           <SubscriptionLink key={path} path={path} />
         ) : page === 'vendors' ? (
-          <Vendors data={data} onShop={(id) => shop('All fruits', id)} />
+          <Vendors data={data} onShop={(id) => shop('', id)} />
         ) : page === 'story' ? (
           <Story onShop={() => navigate('vendors')} />
         ) : page === 'track' ? (
@@ -439,14 +439,14 @@ function App() {
           toggle={toggle}
           add={add}
           onClose={close}
-          shop={(v) => shop('All fruits', v)}
+          shop={(v) => shop('', v)}
         />
       )}
       {overlay?.type === 'search' && (
         <SearchPanel
           products={products}
           onClose={close}
-          results={(q) => shop('All fruits', '', q)}
+          results={(q) => shop('', '', q)}
           details={(p) => open({ type: 'details', p })}
         />
       )}

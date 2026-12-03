@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 /** One wire boundary for every JSON feature, not a wrapper in each business service. */
-@RestControllerAdvice(basePackageClasses = StoreController.class)
+@RestControllerAdvice(basePackageClasses = com.fruitpop.market.MarketApplication.class)
 class ApiResponseAdvice implements ResponseBodyAdvice<Object> {
     private final ResponseBuilder responses;
     ApiResponseAdvice(ResponseBuilder responses) { this.responses = responses; }

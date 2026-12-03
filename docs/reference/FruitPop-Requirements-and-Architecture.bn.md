@@ -1,10 +1,8 @@
 # FruitPop Market — সম্পন্ন কাজ, রিকোয়ারমেন্ট ও সিস্টেম আর্কিটেকচার
 
-**কোন সংস্করণের হিসাব:** `solverbd/e-commerce`-এর `main`, [merge commit `c6bfa97`](https://github.com/solverbd/e-commerce/tree/c6bfa97cc31add9c7355cb095e1e2e410f7c7727)। এই নথিতে PR #১ থেকে #৬ পর্যন্ত কাজ একত্র করা হয়েছে। এটি নতুন ফিচারের প্রস্তাব নয়।
+**লক্ষ্য:** FruitPop এখন ঢাকায় পণ্য কেনাবেচার সাধারণ মার্কেটপ্লেস। ফল একটি নমুনা ক্যাটালগ, পণ্যের ধরন নয়। একই দোকানে খাতা, পোশাক বা ইলেকট্রনিকসও তালিকাভুক্ত করা যায়। একাধিক দোকানের পণ্য এক কার্টে যায়; মজুত, মূল্য, ডেলিভারি ও বিক্রির হিসাব সার্ভারে নির্ধারিত হয়। **Settings → Vendor mode** থেকে Single ও Multi দুদিকেই ফেরা যায়।
 
-FruitPop ঢাকার ক্রেতাদের জন্য একটি ফলের বাজার। একজন ক্রেতা একাধিক দোকানের ফল এক কার্টে নিয়ে বাংলাদেশি টাকায় অর্ডার করতে পারেন। একই অর্ডার থেকে বিক্রেতা দেখেন তাঁর অংশ, ম্যানেজার দেখেন পুরো অর্ডার ও হিসাব, আর ক্রেতা পান ব্যক্তিগত রসিদ। দোকানটি এক বিক্রেতার বা বহু বিক্রেতার বাজার হিসেবে চালানো যায়।
-
-**বর্তমান অবস্থা:** মূল ফিচার ও API `main`-এ মার্জ হয়েছে; Java, MySQL, ফ্রন্টএন্ড ও ব্রাউজার পরীক্ষা পাস করেছে। শেষ সংস্করণের কনটেইনার ইমেজ প্রকাশ হয়েছে, কিন্তু ওই রিলিজ থেকে production deploy করা হয়নি। **কোড থাকা, স্থানীয় পরীক্ষায় পাস করা এবং বাস্তব টাকা/পার্সেল/ইমেইল দিয়ে গ্রহণযোগ্যতা প্রমাণ করা তিনটি আলাদা বিষয়।**
+**সংস্করণ ও পরিসর:** [PR #৭](https://github.com/solverbd/e-commerce/pull/7) পর্যন্ত মার্জ হওয়া কাজের ইতিহাস এবং তার পরের এই শাখার বাস্তবায়ন একই নথিতে আছে। শাখার পরীক্ষা আর `main`-এর release এক নয়। এই সংস্করণের checkout মজুতযোগ্য, পাঠানো যায় এমন পণ্য এবং BDT/ঢাকা ডেলিভারির জন্য। ডিজিটাল ফাইল সরবরাহ, subscription billing, service booking, SKU variant বা দেশভেদে করের পৃথক workflow এখনও নেই।
 
 **সূচি:** [কাজের ইতিহাস](#history) · [আর্কিটেকচার](#architecture) · [ভূমিকা](#access) · [ফিচার ও মানদণ্ড](#features) · [API](#api) · [ডেটা ও অডিট](#data) · [পরিচালনা](#operations) · [বাইরের সেবা](#integrations) · [যাচাইয়ের ফল](#verification)
 
@@ -21,14 +19,16 @@ FruitPop ঢাকার ক্রেতাদের জন্য একটি �
 | [PR #5 — স্তরভিত্তিক ব্যাকএন্ড](https://github.com/solverbd/e-commerce/pull/5) | controller/service/repository আলাদা; JWT **ও** বাতিলযোগ্য server session, সীমাবদ্ধ পেজিনেশন, `BaseModel`, inventory auditing এবং পুরোনো ডেটা রক্ষাকারী schema upgrade। |
 | [PR #6 — standard REST API ও React আপগ্রেড](https://github.com/solverbd/e-commerce/pull/6) | `/api/v1`, একরকম JSON উত্তর ও validation, Spring Security, product CRUD/আর্কাইভ, role/ownership সংশোধন, v1-নির্ভর storefront ও কর্মীদের পর্দা। পুরোনো `/api`-ও বহাল। |
 
+**এই শাখার পরিবর্তন (উপরের মার্জগুলির অংশ নয়):** ক্যাটাগরি/ছবি/সম্পাদনা ও storefront পণ্যনিরপেক্ষ; feature-ভিত্তিক Java প্যাকেজ; কর্মীর একক পরিচয়, অধস্তনকে permission দেওয়া, প্রত্যাহার, workspace projection ও মেনু; additive DB upgrade ও সংশ্লিষ্ট পরীক্ষা। আগের ৪ দোকান, ১০ ফল, ID, রসিদ এবং settings toggle রাখা হয়েছে।
+
 <a id="architecture"></a>
 
 ## ২. সিস্টেম কীভাবে যুক্ত
 
-এটি **একটি স্তরভিত্তিক Spring Boot অ্যাপ্লিকেশন**, আলাদা microservice-এর সমষ্টি নয়। দাম, মজুত, অর্ডার, অনুমতি ও হিসাবের চূড়ান্ত সিদ্ধান্ত সার্ভারের। ব্রাউজারের কার্ট বা তার গণনা বিক্রির রেকর্ড নয়।
+এটি **ফিচারভিত্তিক মডিউলে সাজানো একটি Spring Boot অ্যাপ্লিকেশন**, আলাদা microservice-এর সমষ্টি নয়। দাম, মজুত, অর্ডার, অনুমতি ও হিসাবের চূড়ান্ত সিদ্ধান্ত সার্ভারের। ব্রাউজারের কার্ট বা তার গণনা বিক্রির রেকর্ড নয়।
 
 ```text
-Customer / Manager / Vendor / Representative
+Guest / Super Admin / Super Management / Management / Vendor / Representative
                     |
               React storefront & workspaces
                     |  relative /api/v1 (older clients: /api)
@@ -38,7 +38,7 @@ Customer / Manager / Vendor / Representative
                     |
          SecurityFilterChain -> Controller + DTO -> Service
                 |                                     |
-         JWT + StaffSessions                  transaction / ownership
+         JWT + session + current grant        transaction / ownership
          (staff requests only)                        |
                                          JDBC repositories + JPA audit
                                                       |
@@ -52,21 +52,22 @@ Customer / Manager / Vendor / Representative
 - **ব্যাকএন্ড:** Java 17 target, প্রস্তাবিত JDK 21, Maven 3.9.x, Spring Boot 3.5.16, Spring MVC/Security/Validation, JDBC ও Spring Data JPA। ব্যবসার তথ্য MySQL-এ; H2 বিচ্ছিন্ন demo/test-এর জন্য। JDBC-তে পণ্য লেখা ও JPA-তে তার audit একই transaction-এ commit হয়।
 - **চালানোর ধরন:** স্থানীয় উন্নয়নে Vite `5173` থেকে `/api` backend `8080`-এ proxy করে। কনটেইনার build-এ React-এর static files Spring Boot JAR-এ থাকে। Compose-এ অ্যাপ ও MySQL 8.4 আলাদা service; MySQL port প্রকাশ করা হয় না। VPS-এ HTTPS proxy সামনে থাকে।
 
-### Java প্যাকেজের রিকোয়ারমেন্ট
+### ফিচারের সীমানা ও লেখার নিয়ম
 
-মূল namespace `com.fruitpop.market`। [Standard-Rest-API-and-Security রেফারেন্স](https://github.com/hridoykrisnadas/Standard-Rest-API-and-Security/tree/6dd13cf10c8d3e4e79ca2de9c090206281cbab99)-এর **সব প্যাকেজের দায়িত্ব** অনুসরণ করা হয়েছে। রেফারেন্সটি Java ব্যাকএন্ড; React-এ Java প্যাকেজ হুবহু বসানোর বদলে একই API চুক্তি ব্যবহার করা হয়েছে।
+মূল namespace `com.fruitpop.market`। **প্রথমে feature, তার মধ্যে layer**। ফিচার নিজে HTTP endpoint, DTO, service ও তার প্রয়োজনীয় repository রাখে। Auth, হিসাব ও checkout আলাদা deployment নয়: একটি checkout transaction-এ stock, order lines ও coupon use সবকটি সফল হবে, না হলে কোনোটিই থাকবে না।
 
-| প্যাকেজ | দায়িত্ব ও উদাহরণ |
+| কোথায় | দায়িত্ব / প্রবাহ |
 |---|---|
-| `controller` | HTTP পদ্ধতি, পথ ও status; `AuthController`, `ProductController`, `ApiResponseAdvice`, `Errors`; পুরোনো চুক্তির জন্য আলাদা login/product-write adapter। |
-| `dto` | `LoginDto`, `LoginResponseDto`, `ProductDto`, `ResponseDto`, `ErrorResponseDTO`। ইনপুট যাচাই হয়; DB entity সরাসরি ক্লায়েন্টের body থেকে লেখা হয় না। |
-| `model` | `OrderDraft`, `ProductDetails`, `PageResult`, `BaseModel`, `InventoryEdit`—ব্যবসার তথ্য ও অডিট মডেল। |
-| `service` ও `service.impl` | প্রথমটি interface, দ্বিতীয়টি implementation (রেফারেন্সের `service/IMPL`)। যেমন `InventoryService` → `InventoryServiceImpl`; এখানে নিয়ম, মালিকানা, লেনদেন ও একাধিক কাজের সমন্বয়। |
-| `repository` | SQL query, row lock, একই পরিসরে total ও page; `CatalogRepository`, `OrderRepository`, `StaffAccountRepository`; JPA-র জন্য `InventoryEditRepository`। |
-| `config` | configuration-এর আলাদা প্যাকেজ: `SecurityConfig`, `AuthenticationConfiguration`, **`AuditConfiguration`**, `ProviderRoutes`। |
-| `filter` | `JwtAuthenticationFilter` পরিচয় স্থাপন করে; `SecurityErrors` controller-এর আগের 401/403 ও `ResponseHeaders` cache/header সামলায়। |
-| `authentication` | `JwtSessionTokens`, `StaffSessions`, `StaffPrincipal`, `StaffRole`, `Credentials`; টোকেন, সচল সেশন ও কর্মীর যাচাইকৃত পরিচয়। |
-| `utility` | রেফারেন্সের `utli`-র দায়িত্ব: `URLConstraint`, `ResponseBuilder`; সঙ্গে ইনপুট, টাকা, ওজন, ব্যবসার তারিখ ও request limit। |
+| `catalog/{controller,dto,service,repository,model}` | `ProductController` → `InventoryService` → `InventoryRepository` / `InventoryEditRepository`। Path দিয়ে পণ্য চেনা, service-এ আসল মালিক/মজুত যাচাই, JDBC write ও JPA audit একই transaction-এ। `ProductDto` থেকে অনুমোদিত input; `ProductResponse` ও `InventoryAuditResponse` আউটপুট। |
+| `access/{controller,dto,service,repository,model}` | `AuthController` ও `AccessController` → authentication/directory service → `StaffAccountRepository` / `AccessUserRepository`। `AccessUser` বা password hash REST-এ ফেরে না। |
+| `checkout`, `payments`, `workspace`, `collections` | Storefront/অর্ডার, gateway callback, কর্মীদের কাজ, এবং paged read model। Order lock ও line snapshot `checkout.repository`-তে। `integrations` নির্দিষ্ট provider-এ পাঠায়, `bootstrap.MarketSeed` পুরোনো ডেটা বজায় রেখে শুরুর রেকর্ড বসায়। |
+| `studio`, `reports`, `support`, `newsletter`, `backup` | নিজস্ব controller ও service; অপর feature প্রয়োজনে ব্যবসার operation ব্যবহার করে। পুরোনো SQL-ভিত্তিক অংশ একটি shared `MarketRepository` gateway ব্যবহার করে। |
+| shared `config`, `authentication`, `filter` | `AuditConfiguration`, `SecurityConfig`, JWT/session, actor ও role, feature authority, request headers। Public guest capability ও staff JWT আলাদা। |
+| shared `model`, `dto`, `controller`, `utility` | `BaseModel`, `PageQuery`/`PageResult`, response envelope, `ApiResponseAdvice` ও কেন্দ্রীয় `Errors`, field/ওজন/টাকা যাচাই। |
+
+**নতুন endpoint-এর চুক্তি:** controller HTTP input/status পর্যন্ত; ব্যবসার সিদ্ধান্ত service-এ, persistence repository-তে। Request/Response DTO, Bean Validation ও server-side semantic validation আবশ্যিক। JPA entity সরাসরি serialize বা client body থেকে save করা যাবে না। পুরোনো map-ভিত্তিক JSON adapter-গুলির চুক্তি বজায় আছে; এগুলি typed DTO নয়, আবার JPA entity-ও নয়। নতুন কাজের নমুনা `catalog` ও `access`।
+
+**React:** `features/access/Directory.jsx`-তে অধস্তন account-এর search, পাতায় যাতায়াত, permission editing; `Workspace.jsx` ও `Business.jsx` server-এর `permissions` থেকে মেনু বানায়। ক্যাটালগে category তালিকা দৃশ্যমান পণ্য থেকে আসে, হার্ডকোড করা পাঁচটি ফলের group থেকে নয়। Loading, খালি ফল, validation error ও retry আলাদা অবস্থা; ফর্মে label, ছবিতে alt, dialog-এ keyboard focus এবং ছোট পর্দায় scroll-যোগ্য table রাখতে হবে।
 
 <a id="access"></a>
 
@@ -74,12 +75,27 @@ Customer / Manager / Vendor / Representative
 
 | ব্যবহারকারী | অনুমোদিত কাজ | যে সীমানাটি জরুরি |
 |---|---|---|
-| ক্রেতা / অতিথি | প্রকাশ্য ক্যাটালগ, কার্ট, checkout, নিজের রসিদ ও tracking, কেনা ফলের review, ব্যক্তিগত chat | কর্মীর অ্যাকাউন্ট লাগে না। Order ID + একই delivery mobile বা private receipt token দিয়ে tracking; সব অর্ডার বা সব কুপনের প্রকাশ্য তালিকা নেই। মোবাইল নম্বর এখানে OTP-যাচাইকৃত পরিচয় নয়। |
-| ম্যানেজার · `/#manage` | সব দোকানের পণ্য/অর্ডার, গ্রাহক-কুপন, কর্মী, হিসাব, রিপোর্ট, সাপোর্ট, সংযোগ, সেটিংস ও ব্যাকআপ | শুধু UI নয়, server-ও manager role যাচাই করে। সার্ভারের গোপন চাবি frontend-এ পাঠানোর প্রয়োজন নেই। |
+| ক্রেতা / অতিথি | প্রকাশ্য ক্যাটালগ, কার্ট, checkout, নিজের রসিদ ও tracking, কেনা পণ্যের review, ব্যক্তিগত chat | কর্মীর অ্যাকাউন্ট লাগে না। Order ID + একই delivery mobile বা private receipt token দিয়ে tracking; সব অর্ডার বা সব কুপনের প্রকাশ্য তালিকা নেই। মোবাইল নম্বর এখানে OTP-যাচাইকৃত পরিচয় নয়। |
+| Management (`MANAGER`) · `/#manage` | বরাদ্দ থাকলে: সব দোকানের পণ্য/অর্ডার, গ্রাহক-কুপন, কর্মী, হিসাব, রিপোর্ট, সাপোর্ট, সংযোগ, সেটিংস ও ব্যাকআপ | শুধু UI নয়, server-এ feature ও resource scope দুটোই যাচাই হয়। সার্ভারের গোপন চাবি frontend-এ পাঠানোর প্রয়োজন নেই। |
 | ভেন্ডর · `/#vendor-portal` | নিজের দোকানের প্রোফাইল, পণ্য/স্টক, অর্ডারের নিজের লাইন pack, নিজের রিপোর্ট ও পোস্টার | বহু দোকানের অর্ডারে নিজের অংশ ও subtotal দেখেন; অন্য দোকানের মজুত, পূর্ণ অর্ডারের অঙ্ক, গ্রাহকের কুপন, payroll বা backup নয়। |
 | প্রতিনিধি · `/#desk` | সক্রিয় ও support-enabled কর্মী email/password দিয়ে handoff queue, কথোপকথন নেওয়া, উত্তর ও close | নিজের বরাদ্দের সীমা প্রযোজ্য; অন্য প্রতিনিধির বরাদ্দ, inventory, ledger বা ম্যানেজারের অধিকার পান না। |
 
-**নিরাপত্তার আবশ্যিক চুক্তি:** কর্মীর প্রতিটি ব্যক্তিগত request-এ `Authorization: Bearer …`-তে **বৈধ HS256 JWT এবং সার্ভারের সচল সেশন দুটিই** লাগে। `iss=fruitpop-market`, `aud=fruitpop-staff`, `sub`, `role`, `jti`, `iat`, `exp` যাচাই হয়। `jti` দিয়ে session, subject, role ও মেয়াদ মেলে; ভেন্ডর/প্রতিনিধির বর্তমান account ও credential-ও পরীক্ষা হয়। তারপর route-এ role এবং service/query-তে প্রকৃত মালিকানা পরীক্ষা হয়।
+**স্থায়ী পরিচয়:** যাঁরা staff login করেন তাঁদের প্রত্যেকের আলাদা `userId` (UUID), `userCode` (`U-` + UUID), canonical username ও email। চারটিতেই DB uniqueness; username ও email ছোট হাতের অক্ষরে সংরক্ষণ। আগের ম্যানেজারের username `manager`, দোকানের username পুরোনো shop ID, প্রতিনিধির directory username `desk.<employeeId>`; প্রতিনিধির sign-in আগের employee email দিয়েই। যাঁর পুরোনো রেকর্ডে email ছিল না, তাঁকে অনন্য `@accounts.invalid` ঠিকানা দেওয়া হয়। এটি যোগাযোগের ঠিকানা বা যাচাইকৃত inbox নয়: directory-তে আসল ঠিকানা দিন; প্রতিনিধির email বদলাতে Employee record ব্যবহার করুন। Guest checkout, subscriber ও employee মাত্রই login account নয়।
+
+**কে কাকে অনুমতি দিতে পারে:**
+
+| দাতা (`access` থাকতে হবে) | কাদের পরিচালনা করতে পারেন |
+|---|---|
+| Super Admin (`superadmin`, `SUPER_ADMIN`) | Super Management, Management, Vendor, Representative। নিজেকে সম্পাদনা বা আরেকটি bootstrap admin তৈরি নয়। |
+| Super Management (`SUPER_MANAGEMENT`) | Management, Vendor ও Representative; সমপদস্থ বা ঊর্ধ্বতন নয়। |
+| Management (`MANAGER`) | Vendor ও Representative। নিজের/অন্য manager-এর policy নয়। |
+| Vendor / Representative | কাউকেই নয়। Vendor-এর সর্বোচ্চ পরিসর নিজের shop; প্রতিনিধিরটি support desk। |
+
+- **চালু করা:** operator `SUPER_ADMIN_EMAIL` ও `SUPER_ADMIN_PASSWORD` দুটিই দিয়ে অ্যাপ চালান। password ১২–১৮০ অক্ষর এবং `ADMIN_PASSWORD` থেকে আলাদা; দুটিই খালি থাকলে bootstrap login বন্ধ। Demo-তেও `superadmin`-এর password ছাড়া প্রবেশ নেই। `/#manage` → Username `superadmin` → **User permissions**। নতুন management account পর্দা থেকে তৈরি করলে প্রথমে শূন্য permission; পরের ধাপে checkbox বেছে save করুন। কোনো secret Git-এ নয়।
+- **নীতি:** কোনো দাতা নিজের নেই এমন feature দিতে পারেন না; কোনো grant role-এর সর্বোচ্চ সীমা বা দোকানের মালিকানা পেরোয় না। পরিবর্তন commit হলে আগের token দিয়ে পরের private call `401`; নতুন login-এ permission না থাকলে `403`। শূন্য grant মানে কোনো private feature নয়। সমষ্টিগত workspace-এ অন্য feature-এর orders/customers/costs/health ইত্যাদিও ফেরানো চলবে না। Reports-এর জন্য `reports` এবং সংশ্লিষ্ট data feature লাগে; vendor settlement কেবল নিজের scoped report। Backup দেওয়া মানে **সম্পূর্ণ encrypted store snapshot** নেওয়ার ক্ষমতা—শুধু বিশ্বস্ত operator-কে দিন।
+- **Upgrade:** মূল manager আগের সব কাজ এবং অধস্তন পরিচালনা করতে পারেন; পুরোনো vendor/rep নিজেদের আগের বৈধ পরিসর পান। পরের startup-এ পরিবর্তিত grants আবার default-এ ফেরে না।
+
+**নিরাপত্তার আবশ্যিক চুক্তি:** কর্মীর প্রতিটি ব্যক্তিগত request-এ `Authorization: Bearer …`-তে **বৈধ HS256 JWT এবং সার্ভারের সচল সেশন দুটিই** লাগে। `iss=fruitpop-market`, `aud=fruitpop-staff`, `sub`, `role`, `jti`, `iat`, `exp` যাচাই হয়। `jti` দিয়ে session, subject, role ও মেয়াদ মেলে; ভেন্ডর/প্রতিনিধির বর্তমান account ও credential-ও পরীক্ষা হয়। তারপর account active ও policy revision মেলে; route-এ feature authority, service/query-তে role ও মালিকানা মেলে।
 
 - সর্বোচ্চ মেয়াদ **৮ ঘণ্টা**। Logout ওই সেশনটি সরায়; পাসওয়ার্ড/প্রাসঙ্গিক অনুমতি বদল বা account স্থগিতের পরিবর্তন commit হলে সংশ্লিষ্ট সেশন বাতিল হয়। Restart-এ সবাইকে আবার login করতে হয়। Servlet-এর `STATELESS` মানে cookie session নেই; `StaffSessions` বাদ যায়নি। একাধিক app instance চালাতে হলে আগে অভিন্ন session store ও revocation ব্যবস্থা লাগবে।
 - ম্যানেজারের `ADMIN_PASSWORD` ১২–১৮০ অক্ষর; ভেন্ডর ও প্রতিনিধির password salted PBKDF2 hash হিসেবে থাকে। Password-এর শুরু/শেষের space-ও অক্ষর। `JWT_SECRET` দিলে Base64 decode করে অন্তত ৩২ byte হতে হয়; না দিলে startup-এ নতুন random key হয়। এটি `BACKUP_KEY` নয়।
@@ -95,14 +111,16 @@ Customer / Manager / Vendor / Representative
 
 | রিকোয়ারমেন্ট | বাস্তবায়ন / প্রত্যাশিত ফল |
 |---|---|
-| F01 · বাজার ও খোঁজ | প্রথম সেটআপে Padma Orchards, Berry Fields, Green Valley Farm ও Hilltop Harvest-এর মোট ১০টি ফল। দোকানভিত্তিক পাতা, ছবি/বিবরণ, search, sort, category/দাম/একক/stock/rating filter, saved fruits ও মোবাইল-উপযোগী কার্ট। Featured ম্যানেজারের পছন্দ; Trending গত ৩০ ঢাকার দিনের delivered units; Reviewed প্রকাশিত review-নির্ভর। |
-| F02 · বাজারের ধরন ও নকশা | Settings থেকে Multi ↔ Single; Single-এ নির্বাচিত সক্রিয় দোকান, Multi-তে সক্রিয় দোকানের তালিকাভুক্ত ফল। পরিবর্তনে আগের রসিদ, দোকানের পরিচয় বা বিক্রির সময়কার কমিশন বদলায় না। নাম, support email, theme (Orchard/Berry/Citrus), accent ও delivery policy সম্পাদনাযোগ্য। |
+| F01 · বাজার ও খোঁজ | প্রথম সেটআপে Padma Orchards, Berry Fields, Green Valley Farm ও Hilltop Harvest-এর মোট ১০টি ফল। দোকানভিত্তিক পাতা, ছবি/বিবরণ, search, sort, category/দাম/একক/stock/rating filter, saved products ও মোবাইল-উপযোগী কার্ট। Featured ম্যানেজারের পছন্দ; Trending গত ৩০ ঢাকার দিনের delivered units; Reviewed প্রকাশিত review-নির্ভর। |
+| F02 · বাজারের ধরন ও নকশা | Settings থেকে Multi ↔ Single; Single-এ নির্বাচিত সক্রিয় দোকান, Multi-তে সক্রিয় দোকানের তালিকাভুক্ত পণ্য। পরিবর্তনে আগের রসিদ, দোকানের পরিচয় বা বিক্রির সময়কার কমিশন বদলায় না। নাম, support email, theme (Orchard/Berry/Citrus), accent ও delivery policy সম্পাদনাযোগ্য। |
 | F03 · পণ্য ও মজুত | তৈরি, details, পূর্ণ সম্পাদনা, আড়াল/আর্কাইভ, unit cost, warning threshold, ছবি/badge ও listed অবস্থা। অনুমোদিত পরিসরে server-side search, filter ও পাতা। `previousStock` পাঠালে মাঝখানে বিক্রির কারণে stock বদলে গেলে পুরোনো পরিমাণ দিয়ে চাপা পড়ে না। আর্কাইভে আগের order line থাকে। |
-| F04 · ওজন ও ফি | বিক্রয় একক `kg`, `g`, `250 g`, `500 g`, `piece`, `set`, `dozen`, `মণ`। এই বাজারে ১ মণ = ৪০,০০০ গ্রাম; piece/set/dozen-এ প্রতি বিক্রয় এককের ওজন লাগে। ডিফল্ট: প্রথম ৩,০০০ গ্রাম ৳৬০, অতিরিক্ত প্রতি শুরু হওয়া ১,০০০ গ্রামে ৳২০; ছাড়ের **আগের** পণ্যমূল্য ৳১,৫০০ বা বেশি হলে ডেলিভারি ফ্রি। Checkout ও বাণিজ্যিক নথিতে একই fee নীতি। |
+| F04 · ওজন ও ফি | বিক্রয় একক `kg`, `g`, `250 g`, `500 g`, `মণ`, `piece`, `set`, `dozen`, `box`, `pack`, `pair`, `roll`, `bottle`। এই বাজারে ১ মণ = ৪০,০০০ গ্রাম; ওজন-নির্ধারিত নয় এমন এককে প্রতি বিক্রয় এককের ওজন লাগে। ডিফল্ট: প্রথম ৩,০০০ গ্রাম ৳৬০, অতিরিক্ত প্রতি শুরু হওয়া ১,০০০ গ্রামে ৳২০; ছাড়ের **আগের** পণ্যমূল্য ৳১,৫০০ বা বেশি হলে ডেলিভারি ফ্রি। Checkout ও বাণিজ্যিক নথিতে একই fee নীতি। |
 | F05 · বহু-দোকানের checkout | এক কার্ট, ঢাকা delivery area, প্রাপক/মোবাইল/ঠিকানা, COD বা সক্রিয় online payment। সার্ভার দাম, যোগ্যতা, ওজন ও stock আবার মেলায়। Stock সংরক্ষণ, order/line ও coupon redemption একই transaction-এ; একটি লাইন ব্যর্থ হলে আংশিক অর্ডার থাকে না। |
 | F06 · retry, tracking ও বাতিল | উত্তর হারালে একই `requestKey` ও অপরিবর্তিত checkout দিয়ে আগের রসিদ ফেরে; দ্বিতীয়বার stock/ছাড় কাটে না। Order ID, রসিদ ও shipment reference দিয়ে অগ্রগতি বোঝা যায়। অনুমোদিত pre-shipment cancellation-এ stock ও coupon use একবার ফেরে। পেমেন্ট হয়ে যাওয়া বাইরের অর্ডারকে অ্যাপ নিজে থেকে refunded বলে না। |
 | F07 · গ্রাহক ও ব্যক্তিগত কুপন | আগের অর্ডারের গ্রাহককে ম্যানেজার private code দেন। একই normalized mobile, code, minimum merchandise subtotal, তারিখ, enabled state ও use limit মেলাতে হয়। Fixed BDT বা ১–১০০%, শতাংশে ঐচ্ছিক cap; এক অর্ডারে এক কুপন। Preview-তে কাটে না; চূড়ান্ত checkout-এ কাটে। ছাড় দোকানের ব্যয়, ভেন্ডরের gross পাওনা কমে না। গ্রাহকের ঠিকানা পরে বদলালেও আগের রসিদ বদলায় না। |
 | F08 · অর্ডার পরিচালনা | ম্যানেজার confirm/pack করেন; ভেন্ডর কেবল নিজের লাইন pack করেন। Confirmed/Packed অর্ডারে একটি shipment booking; ম্যানুয়াল বা পছন্দের কুরিয়ারে automatic booking। অনিশ্চিত booking `Needs review`: provider-এর রেকর্ড না মিলিয়ে দ্বিতীয় booking নয়। Maintenance নতুন checkout ও automatic dispatch থামায়; browsing/tracking থাকে। Store health-এ DB, সাড়া দেওয়ার সময়, uptime ও visits দেখা যায়। |
+
+**ফল নয় এমন পণ্য চালানোর উদাহরণ:** Inventory → **Add product**: `A5 notebook pack`, category `অফিস সামগ্রী`, price ৳১৪০, stock ৮, unit `pack`, ওজন ৩৫০ গ্রাম। ফলের ছবি বাছার দরকার নেই। `photo` বাদ দিলে local `product.svg` parcel দেখায়। নিজের ছবি build-এ যোগ করতে `frontend/public/images/<key>.webp` দিন; lowercase key সর্বোচ্চ ৬০ অক্ষর, অক্ষর/সংখ্যা/`_`/`-`, প্রথমটি অক্ষর/সংখ্যা। আবার build করলে সেটি picker-এ পাওয়া যায়। অচেনা key-তে neutral ছবি; URL, file path বা remote upload নয়। Category-তে বাংলা/ইংরেজি নাম সর্বোচ্চ ২৪ অক্ষর। দুই pack-এর subtotal ৳২৮০, default delivery ৳৬০, total **৳৩৪০**, stock **৬**।
 
 **একটি গ্রহণযোগ্যতার উদাহরণ:** ২ × ৳১৮০ আম + ১ × ৳৩২০ স্ট্রবেরি = ৳৬৮০। ১৫% ছাড়ের cap ৳৮০ এবং delivery ৳৬০ হলে প্রদেয় **৳৬৬০**, ৳৭৪০ নয়। একই অর্ডারের রসিদ, invoice ও report-এ একই ছাড় থাকতে হবে। ১০% commission উদাহরণে ভেন্ডরদের পাওনা ৳৬১২, কমিশন ৳৬৮; কুপনের ৳৮০ ভেন্ডরের কাছ থেকে আবার কাটা যাবে না।
 
@@ -120,6 +138,19 @@ Customer / Manager / Vendor / Representative
 | F14 · ক্রেতা সহায়তা | আলাদা private thread, বাংলা/ইংরেজি প্রশ্নের স্থানীয় intent/FAQ, প্রয়োজনে মানব প্রতিনিধির কাছে handoff, reply ও close। বাইরের AI ঐচ্ছিক; ক্রেতার সম্মতিতে বর্তমান প্রশ্ন ও প্রকাশ্য বাজারের প্রাসঙ্গিক তথ্য যায়, পুরোনো private history নয়। সেবা না পেলে স্থানীয় উত্তর। |
 | F15 · নিউজলেটার | Double opt-in: সম্মতি → confirmation link → active subscriber। Campaign draft/schedule, outbox, পাঠানোর আগে consent পরীক্ষা ও unsubscribe। স্টেজিংয়ে পরীক্ষকের নির্দিষ্ট inbox-এ সীমিত করা যায়। Provider-এর `Accepted` মানে inbox-এ পৌঁছানোর প্রমাণ নয়। |
 
+### এই পরিবর্তনের যাচাইযোগ্য শর্ত
+
+| আইডি | গ্রহণের শর্ত |
+|---|---|
+| F16 · সাধারণ catalog | পরিষ্কার ইনস্টলে ১০ ফল/৪ দোকান। একটি নতুন category ও `pack` দিয়ে ১১তম পণ্য যোগ করলে তা filter/search, cart, checkout ও রসিদে সঠিক নামে/এককে আসে। Single-এ অন্য দোকান হলে পণ্য লুকায় ও checkout `409`; একই দোকান হলে কেনা যায়; Multi-তে ফিরে ১১ পণ্য, আগের receipt lines অপরিবর্তিত। |
+| F17 · user directory | চার পরিচয় unique ও স্থায়ী। একই username/email-এর case বদলে POST করলে `409`, অবৈধ role/feature combination-এ `400` বা scope অনুযায়ী `403`; login/তালিকা/বিস্তারিত উত্তরে password/hash নেই। দ্বিতীয় startup-এ row সংখ্যা ও user ID অপরিবর্তিত। |
+| F18 · অনুমতি ও ownership | শুধু `inventory` পাওয়া vendor অন্য shop-এর পণ্য edit করতে বা `/staff/orders` পড়তে পারবেন না; মেনুতে শুধু Inventory। উচ্চপদস্থকে edit, নিজের চেয়ে বেশি অধিকার দেওয়া ও metadata দিয়ে অন্যের credential বদল প্রত্যাখ্যাত। প্রত্যাহারের আগের সচল token-ও বাতিল। |
+| N01 · pagination | account, order, customer, inventory, shop, catalog ও inventory-audit list-এ `size=1` দিলে সর্বোচ্চ এক row, filter/scope-সঙ্গত total ও স্থিতিশীল page; `size=101`-এ `400`। পূর্ণ report export-এর আলাদা সীমা F12-তে। |
+| N02 · UI/validation | ৩২০–১৪৪০ px-এ storefront-এ document-level horizontal overflow নয়। নামসহ control, keyboard-চালিত dialog, loading/error/empty আলাদা। খালি category, অবৈধ photo key, ঋণাত্মক দাম সার্ভার প্রত্যাখ্যান করবে; UI-তে পণ্যের ফর্ম/ত্রুটি থেকে বের হওয়া যায়। |
+| N03 · স্থায়িত্ব ও নিরাপত্তা | সব JPA entity `BaseModel` ব্যবহার করে; created fields অপরিবর্তনীয়, update actor যাচাইকৃত। H2 ও বিচ্ছিন্ন MySQL-এ একই upgrade/permission/checkout suite পাস। Login response ছাড়া staff JWT নয়; plaintext password, provider secret বা backup key JSON/log/source ZIP-এ নয়। |
+
+**কাজের নিয়ম / Definition of Done:** আগে বর্তমান কোড ও চুক্তি পড়া → ফাইল ও পরিকল্পনা বলা → একটি পূর্ণ ব্যবহারপথ বাস্তবায়ন → DB বদলালে non-destructive migration ও backup যাচাই → server validation/central error এবং denied-path test → প্রাসঙ্গিক backend, client, browser ও build সবুজ → বদলানো contract, প্রমাণ ও বাকি সীমা এই নথিতে লেখা। শুধু mock UI বা demo login সফল হলেই Done নয়।
+
 <a id="api"></a>
 
 ## ৫. REST API ও সামঞ্জস্যের চুক্তি
@@ -128,15 +159,18 @@ Customer / Manager / Vendor / Representative
 
 | API পরিবার | পদ্ধতি ও কাজের গুরুত্বপূর্ণ পথ |
 |---|---|
-| পরিচয় | `POST /auth/login` (username = `manager` বা shop ID), `POST /auth/desk/login` (username = কর্মীর email); উভয়ে JSON `username`, `password` নেয়। `POST /auth/logout` Bearer session বাতিল করে। Login GET/query string দিয়ে নয়। |
+| পরিচয় | `POST /auth/login` (username = management username বা shop ID), `POST /auth/desk/login` (username = কর্মীর email); উভয়ে JSON `username`, `password` নেয়। `POST /auth/logout` Bearer session বাতিল করে। Login GET/query string দিয়ে নয়। |
+| User directory (v1) | `GET /auth/me`; `GET /access/users?q=&page=&size=`, `GET /access/users/{id}`, `POST /access/users` → `201` (`username,email,password,role,permissions`); `PUT /access/users/{id}/permissions` (`active,permissions`, সম্পূর্ণ set প্রতিস্থাপন), `PUT /access/users/{id}/email` (`email`)। Path ID হল user UUID, audit actor number নয়। |
 | পণ্য | `POST /product/create` → `201` ও `content.id`; `PUT /product/update/{id}`, `DELETE /product/delete/{id}`, `GET /product/details/{id}`, `GET /product/all-products`। Update-এ **path ID** চূড়ান্ত, অজানা ID-তে নতুন পণ্য হয় না। DELETE হল `listed=false`; আবার archive করলে অকারণে নতুন revision নয়। |
-| ক্রেতা | `GET /store`, `/products`, `/vendor-directory`; `POST /visits`, `/coupons/preview`, `/orders`, `/orders/track`; `GET/POST /fruits/{id}/reviews`। Payment শুরু `POST /payments/{id}/start`; `/payments/ipn` ও `/payments/return/{outcome}` provider callback। |
+| ক্রেতা | `GET /store`, `/products`, `/vendor-directory`; `POST /visits`, `/coupons/preview`, `/orders`, `/orders/track`; `GET/POST /products/{id}/reviews` (পুরোনো `/fruits/{id}/reviews`-ও চলে)। Payment শুরু `POST /payments/{id}/start`; `/payments/ipn` ও `/payments/return/{outcome}` provider callback। |
 | কর্মীর workspace | `GET /staff/workspace`; পাতায় `GET /staff/orders`, `/staff/customers`, `/staff/products`, `/staff/vendors`, `/staff/inventory-audits`। গ্রাহক-কুপন `/staff/customers/{mobile}/coupons`; order status/pack/dispatch/reconcile, settings ও integrations-এর নিজস্ব command আছে। |
 | স্টুডিও ও সহায়তা | `/staff/studio/`-র অধীনে books, journal, settle, close-period, templates, documents, team, attendance, payroll, reviews, news ও backups। রিপোর্ট `GET /staff/reports` ও `/staff/reports/{id}`। অতিথির `/support` ও কর্মীর `/desk` আলাদা; newsletter-এর subscribe/confirm/unsubscribe-ও আলাদা। |
 
+**Permission বদলের উদাহরণ:** `PUT /api/v1/access/users/{userId}/permissions`-এ `{"active":true,"permissions":["inventory"]}` পাঠালে এটি পুরোনো grant-এ যোগ হয় না—আগের set-টির জায়গায় **শুধু** Inventory থাকে। দাতার নিজের token লাগে। UI-তে একই কাজ: **User permissions → Manage → Allowed features → Save permissions**। `access`, `overview`, `orders`, `customers`, `inventory`, `vendors`, `settings`, `health`, `integrations`, `books`, `documents`, `team`, `reports`, `poster`, `news`, `desk`, `reviews`, `backups`—এগুলিই বর্তমান feature key। Account-এর response-এ `permissions` হল বর্তমান grant; `assignable` দেখে অধস্তনের editor-এ কোন checkbox দেওয়া যাবে বোঝা যায়।
+
 **উত্তর পড়া:** HTTP status-ই সফল/ব্যর্থ হওয়ার প্রথম সংকেত। v1 JSON-এর সাধারণ ক্ষেত্র `timestamp` (epoch milliseconds), `statusCode`, `status`, `message`; সফল ফল `content`-এ। DTO validation ব্যর্থ হলে `errorResponseDTO`-তে field ও message থাকে, জমা দেওয়া password নয়। `400` ভুল ইনপুট, `401` অচল/অনুপস্থিত পরিচয়, `403` কাজটির অনুমতি নেই, `404` চাওয়া রেকর্ড পাওয়া যায়নি। `204` visit-এর body নেই, `303` payment return-এ `Location` থাকে, আর সফল `.fpop` download binary—এগুলি JSON envelope নয়।
 
-**পেজিনেশন:** `page` শূন্য থেকে ১০০০০০; `size` ডিফল্ট ২৫, সীমা ১–১০০। Search-সমর্থিত তালিকায় `q` সর্বোচ্চ ১২০ অক্ষর। Inventory-তে `All`, `Listed`, `Hidden`, `Low stock` filter। `content` সরাসরি বর্তমান পাতার সারি; `numberOfElement` পাতার সংখ্যা নয়, **এই পাতার সারির সংখ্যা**। `rowCount` অনুমোদিত পরিসর ও filter মেলা মোট সারি। ক্রম স্থিতিশীল; শেষ পাতার পরেও আসল total থাকে। যেমন একটি মেলা সারি থাকা সত্ত্বেও পরের পাতার উত্তর হতে পারে:
+**পেজিনেশন:** `page` শূন্য থেকে ১০০০০০; `size` ডিফল্ট ২৫, সীমা ১–১০০। Search-সমর্থিত তালিকায় `q` সর্বোচ্চ ১২০ অক্ষর। প্রকাশ্য `/products`-এ নাম/category/shop-এ `q` এবং exact `category` একসঙ্গে দেওয়া যায়। Editor-এর dropdown-ও পরের পাতা নিতে পারে: `/staff/shop-options`, `/staff/product-options?purpose=poster` বা `documents`। শেষ দুটি purpose-এ unit cost বা shop credential যায় না। Inventory-তে `All`, `Listed`, `Hidden`, `Low stock` filter। `content` সরাসরি বর্তমান পাতার সারি; `numberOfElement` পাতার সংখ্যা নয়, **এই পাতার সারির সংখ্যা**। `rowCount` অনুমোদিত পরিসর ও filter মেলা মোট সারি। ক্রম স্থিতিশীল; শেষ পাতার পরেও আসল total থাকে। যেমন একটি মেলা সারি থাকা সত্ত্বেও পরের পাতার উত্তর হতে পারে:
 
 ```json
 {"timestamp":1780000000000,"statusCode":200,"status":"OK","message":"OK","content":[],"numberOfElement":0,"rowCount":1,"pagination":{"page":1,"size":25,"totalPages":1,"hasNext":false,"hasPrevious":true}}
@@ -148,7 +182,7 @@ Customer / Manager / Vendor / Representative
 
 ## ৬. ডেটা মডেল, লেনদেন ও অডিট
 
-মোট **৩৪টি টেবিল**। `schema.sql` স্থায়ী কাঠামো নির্ধারণ করে; Hibernate-এর `ddl-auto=none`। Seed নতুন বাজার শুরু করে, প্রতিদিন চালুর সময় আগের অর্ডার মুছে নতুন বাজার বানায় না।
+মোট **৩৬টি টেবিল**। `schema.sql` স্থায়ী কাঠামো নির্ধারণ করে; Hibernate-এর `ddl-auto=none`। Seed নতুন বাজার শুরু করে, প্রতিদিন চালুর সময় আগের অর্ডার মুছে নতুন বাজার বানায় না।
 
 | তথ্যের দল | টেবিল |
 |---|---|
@@ -161,6 +195,7 @@ Customer / Manager / Vendor / Representative
 | কর্মী | `employees`, `attendance`, `payroll` |
 | রিভিউ ও সহায়তা | `fruit_reviews`, `conversations`, `chat_messages` |
 | ইমেইল | `subscribers`, `campaigns`, `mail_outbox` |
+| Login পরিচয় ও অনুমতি | `access_users` (UUID এবং role+subject unique), `access_grants` (user ID + feature key যৌথ PK) |
 | ব্যাকআপ ও সম্পাদনার পরিচয় | `backup_runs`, `audit_actors`, `inventory_edits` |
 
 একটি দোকানে বহু পণ্য, একটি অর্ডারে বহু দোকানের লাইন থাকতে পারে। অর্ডারের লাইন ও বিক্রির শর্তে তৎকালীন পণ্য/দোকান, দাম, পরিমাণ, ওজন, মডেল, cost ও commission-এর প্রয়োজনীয় তথ্য স্থির থাকে। কুপন ব্যবহারের রেকর্ড অর্ডারের সঙ্গে যুক্ত। একটি journal entry-র একাধিক line মিলে দুই দিক সমান করে। এই আলাদা রেকর্ডগুলির কারণেই আজ দাম বা দোকানের মডেল পাল্টালেও গতকালের রসিদ নতুন করে গণনা করতে হয় না।
@@ -176,9 +211,11 @@ Customer / Manager / Vendor / Representative
 | `updateBy`, `updateAt` | `Integer` + `@LastModifiedBy`; UTC `LocalDateTime` + `@LastModifiedDate`। নামগুলি ইচ্ছাকৃতভাবে `updateBy` ও `updateAt`। |
 | `isActive` | `Boolean`; নতুন audited record সক্রিয় হয়। পণ্যের প্রকাশ্য listing-এর `listed` থেকে এটি আলাদা। |
 
-`@PrePersist setPreInsertData()` তৈরির সময় না থাকলে UTC সময় বসায় এবং `isActive=true` করে। `@PreUpdate setPostUpdateData()` সর্বশেষ পরিবর্তনের UTC সময় লেখে। `AuditConfiguration`-এর `@EnableJpaAuditing` ও `AuditorAware<Integer>` Spring Security-র **যাচাইকৃত** কর্মী থেকে editor ID নেয়। মূল নমুনার সঙ্গে একটি সচেতন পার্থক্য: `updateBy`-তে `updatable=false` রাখা হয়নি—দ্বিতীয় কর্মী সম্পাদনা করলে তাঁর ID লেখা না গেলে “সর্বশেষ সম্পাদক” ভুল হতো।
+`@PrePersist setPreInsertData()` তৈরির সময় না থাকলে UTC সময় বসায় এবং `isActive=true` করে। `@PreUpdate setPreUpdateData()` SQL update-এর **আগে** সর্বশেষ UTC সময় লেখে। `@PostPersist` / `@PostUpdate` SQL চলার পরে, commit-এর আগে actor ও audit timestamp-এর ক্রম পরীক্ষা করে; তখন timestamp বসালে সেটি ঐ UPDATE-এ লেখা যেত না। `AuditConfiguration`-এর `@EnableJpaAuditing` ও `AuditorAware<Integer>` Spring Security-র **যাচাইকৃত** কর্মী থেকে editor ID নেয়। মূল নমুনার সঙ্গে একটি সচেতন পার্থক্য: `updateBy`-তে `updatable=false` রাখা হয়নি—দ্বিতীয় কর্মী সম্পাদনা করলে তাঁর ID লেখা না গেলে “সর্বশেষ সম্পাদক” ভুল হতো।
 
-`audit_actors` role + পুরোনো string পরিচয়কে স্থায়ী numeric actor ID-তে মেলায়। `InventoryEdit` এই base class ব্যবহার করে; প্রতি পণ্যে প্রথম/সর্বশেষ সম্পাদক, সময় ও revision থাকে। এটি **প্রতি পরিবর্তনের পূর্ণ event log নয়**। Checkout-এর stock reservation-ও staff edit নয়। পুরোনো business ID/foreign key-কে UUID-তে পুনর্লিখন করা হয়নি।
+`audit_actors` role + পুরোনো string পরিচয়কে স্থায়ী numeric actor ID-তে মেলায়। `AccessUser` ও `InventoryEdit`—দুটি JPA entity-ই এই base class ব্যবহার করে; inventory-তে প্রতি পণ্যে প্রথম/সর্বশেষ সম্পাদক, সময় ও revision থাকে। এটি **প্রতি পরিবর্তনের পূর্ণ event log নয়**। Checkout-এর stock reservation-ও staff edit নয়। পুরোনো business ID/foreign key-কে UUID-তে পুনর্লিখন করা হয়নি।
+
+**Migration / compatibility:** `schema.sql` দুই নতুন table additive ভাবে তৈরি করে। `MarketSeed` অনুপস্থিত account-ই backfill করে; আগের shop/employee ID, hashed password, audit actor ID, ফল/অর্ডার/হিসাবের সারি পুনর্লিখন নয়। DB-তে `fruits`, `fruit_rules`, `fruit_reviews` নামগুলি compatibility-র জন্য রয়ে গেছে; এগুলি category restriction নয়। Source-সহ নতুন backup-এ ৩৬টি table ও access grants থাকে। পুরোনো archive তার নিজস্ব schema-তে নতুন staging DB-তে restore করে তারপর নতুন app দিয়ে upgrade করুন। আগে private backup নিন। প্যাকেজ সরেছে: app বন্ধ করে compiled classes পরিষ্কার করে build করুন, **MySQL বা `.data` নয়**। পুরোনো binary নতুন grants বোঝে না; access প্রত্যাহারের পর যাচাই ছাড়া পুরোনো image জনসাধারণের জন্য খুলবেন না।
 
 <a id="operations"></a>
 
@@ -209,7 +246,15 @@ Customer / Manager / Vendor / Representative
 
 ## ৯. SQA: কোন দাবির কী প্রমাণ আছে
 
-কাজ দেওয়ার নিয়ম ছিল: বাস্তবায়ন ও ফ্রন্টএন্ড আপগ্রেড শেষ → standard Java test ও SQA → pull request → CI ফল দেখে মার্জ। নিচের সংখ্যা **মার্জ হওয়া সংস্করণের নথিভুক্ত রান**; এই Markdown লেখার জন্য নতুন করে দোকানের DB-তে পরীক্ষা চালানো হয়নি।
+**এই শাখার স্থানীয় ফল:** Java/H2 **৬৩/৬৩**, MySQL 8.0.29 কনফিগার করেও **৬৩/৬৩**; দুই ক্ষেত্রেই failure/error/skip শূন্য (JPA slice H2-তে, ৫২টি real HTTP case নির্বাচিত DB-তে)। `DirectoryApiIntegrationTest`-এ hierarchy, uniqueness, policy change, aggregate ও credential boundary; `MarketIntegrationTest`-এ non-fruit checkout/fee/receipt ও দুই mode। Node client **৪/৪**, production build সফল, Chromium 141 **১৪/১৪** (নতুন category/neutral ছবি এবং permission বদলের পর vendor menu-সহ), offline staging **৫/৫**, deployment stub সফল। কোনো বাস্তব payment, email, parcel বা production deploy চালানো হয়নি।
+
+**MySQL upgrade ও restore মহড়া:** আগের ৩৪-টেবিলের schema-তে সম্পাদিত পণ্যের নাম, পুরোনো দোকান, support employee ও বাংলা order line রেখে নতুন JAR চালানো হয়েছে। ৩৬ টেবিলে ওঠার পর পুরোনো রসিদে একই নাম ও ৳২৪০ total পাওয়া গেছে। নতুন notebook ও সীমিত vendor grant-সহ encrypted backup নিয়ে `scripts/restore.py` দিয়ে পৃথক খালি DB-তে ফেরানো হয়েছে। **৩৬/৩৬ টেবিলের সারি-সংখ্যা**, user ID/code/email/revision, vendor-এর একমাত্র `inventory` grant এবং পুরোনো order line মিলেছে; recovery DB maintenance mode-এ ছিল। এটি বিচ্ছিন্ন fixture-এ recovery test, live দোকানের backup নয়।
+
+**আবার যাচাই করতে:** repository root-এ `npm ci`, `npm run test:client`, `npm run build`, `mvn -f backend/pom.xml package`। MySQL run-এ কেবল disposable `fruitpop_test`-এর `MYSQL_TEST_URL`, `MYSQL_TEST_USER`, `MYSQL_TEST_PASSWORD` দিয়ে `mvn -f backend/pom.xml test`; মাসের দোকানের database নয়। Chromium থাকলে `npx playwright test` নিজস্ব demo fixture চালায়।
+
+**এখনও সীমা আছে:** বড় ক্যাটালগের জন্য `/products` এবং কর্মীদের মূল collection-গুলি server-paged। পুরোনো `/store` bootstrap সম্পূর্ণ দৃশ্যমান catalog আনে; কিছু studio aggregate এখনও bounded recent-list বা পুরোনো list, পূর্ণ server-paged CRUD নয়। সব legacy DTO ও list এই মানে এসেছে বলে দাবি করা হচ্ছে না। বড় deployment-এর আগে facet-সহ public search, সব studio list-এর server paging এবং প্রকৃত load test আলাদা acceptance gate। নতুন product photo deployer build-এ যোগ করেন; browser upload/CDN নয়।
+
+**ঐতিহাসিক প্রমাণ (PR #৬ পর্যন্ত; এই শাখার ফল নয়):**
 
 | পরীক্ষা | ফল ও সীমা |
 |---|---|

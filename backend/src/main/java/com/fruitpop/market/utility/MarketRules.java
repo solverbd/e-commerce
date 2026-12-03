@@ -9,7 +9,7 @@ import java.util.*;
 public final class MarketRules {
     private MarketRules() {}
 
-    public static final List<String> UNITS = List.of("kg", "g", "250 g", "500 g", "piece", "set", "dozen", "মণ");
+    public static final List<String> UNITS = List.of("kg", "g", "250 g", "500 g", "piece", "set", "dozen", "মণ", "box", "pack", "pair", "roll", "bottle");
     public static final Map<String, Integer> MASS = Map.of(
         "kg",
         1000,
