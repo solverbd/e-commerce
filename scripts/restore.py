@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an authenticated FruitPop snapshot; optionally restore to an EMPTY staging database.
+"""Verify an authenticated FruitPop snapshot; optionally restore to a confirmed EMPTY MySQL database.
 Install cryptography and pymysql in a separate environment. Never use an online unzip service.
 """
 import argparse
@@ -13,22 +13,59 @@ import zipfile
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+
+def validate_target(database, confirmation):
+    if (not re.fullmatch(r'[a-zA-Z0-9_]{1,64}', database) or database != confirmation
+            or database.lower() in {'mysql', 'sys', 'performance_schema', 'information_schema'}):
+        raise ValueError('Repeat the empty application schema name with --confirm-empty; never restore to a system schema')
+
+
+def require_empty(cursor, database):
+    cursor.execute('SELECT DATABASE()')
+    if cursor.fetchone() != (database,):
+        raise ValueError('Unexpected destination; nothing was changed')
+    cursor.execute('SHOW FULL TABLES')
+    if cursor.fetchone() is not None:
+        raise ValueError('Destination must be EMPTY; nothing was changed')
+
+
+def create_tables(schema, table_names):
+    # FruitPop snapshots use additive CREATE TABLE statements. A restore never needs
+    # USE, DROP, qualified destinations, or IF NOT EXISTS (which could reuse a table).
+    ddl = '\n'.join(line for line in schema.splitlines() if not line.lstrip().startswith('--'))
+    remaining, plan = set(table_names), []
+    for statement in filter(str.strip, ddl.split(';')):
+        match = re.fullmatch(r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z_]+)\s*(\(.*\))',
+                             statement.strip(), flags=re.IGNORECASE | re.DOTALL)
+        if not match or match[1] not in remaining:
+            raise ValueError('Unexpected table definition in backup schema')
+        remaining.remove(match[1])
+        plan.append(f'CREATE TABLE `{match[1]}` {match[2]}')
+    if remaining:
+        raise ValueError('Missing table definition in backup schema')
+    return plan
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('archive', type=Path)
     p.add_argument('--project-zip', type=Path, help='Save the bundled sources at a NEW path')
-    p.add_argument('--database', help='Optional empty fruitpop_restore_* MySQL schema')
+    p.add_argument('--database', help='Empty replacement MySQL schema (verify-only when omitted)')
+    p.add_argument('--confirm-empty', help='Repeat the database name to explicitly authorize recovery')
     p.add_argument('--host', default='127.0.0.1')
     p.add_argument('--port', type=int, default=3306)
-    p.add_argument('--user', default='fruitpop_restore')
+    p.add_argument('--user', default=os.getenv('DB_USER', 'fruitpop'))
     args = p.parse_args()
+    if args.database is not None:
+        validate_target(args.database, args.confirm_empty)
+    elif args.confirm_empty is not None:
+        p.error('--confirm-empty requires --database')
     raw = args.archive.read_bytes()
     if not raw.startswith(b'FPOP2\n'):
         raise ValueError('Not a FruitPop v2 archive')
     key = base64.b64decode(os.getenv('BACKUP_KEY') or getpass.getpass('Backup key: '), validate=True)
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     z = zipfile.ZipFile(io.BytesIO(AESGCM(key).decrypt(raw[6:18], raw[18:], None)))
     manifest = json.loads(z.read('manifest.json'))
     tables = manifest['tables']
@@ -49,22 +86,17 @@ def main():
             dest.write(project)
     if not args.database:
         return
-    if not re.fullmatch(r'fruitpop_restore_[a-z0-9_]+', args.database):
-        raise ValueError('Restore only to a new fruitpop_restore_* staging schema')
+    plan = create_tables(z.read('schema.sql').decode(), tables)
     import pymysql
     conn = pymysql.connect(host=args.host, port=args.port, user=args.user, database=args.database,
-                           password=os.getenv('RESTORE_DB_PASSWORD') or getpass.getpass('Staging DB password: '),
+                           password=os.getenv('RESTORE_DB_PASSWORD') or getpass.getpass('Recovery DB password: '),
                            charset='utf8mb4', autocommit=False)
     try:
         with conn.cursor() as c:
-            c.execute('SHOW TABLES')
-            if c.fetchall():
-                raise ValueError('Destination must be EMPTY; nothing was changed')
+            require_empty(c, args.database)
             c.execute("SET time_zone='+00:00'")
-            ddl = '\n'.join(l for l in z.read('schema.sql').decode().splitlines() if not l.lstrip().startswith('--'))
-            for statement in ddl.split(';'):
-                if statement.strip():
-                    c.execute(statement)
+            for statement in plan:
+                c.execute(statement)
             for t in tables:
                 c.execute(f'SHOW COLUMNS FROM `{t}`')
                 cols = [r[0] for r in c.fetchall()]
@@ -87,7 +119,7 @@ def main():
             c.execute("UPDATE campaigns SET state_name='Draft',scheduled_for=NULL WHERE state_name='Scheduled'")
             c.execute("UPDATE backup_runs SET state_name='Expired',detail='Previous archive storage not restored' WHERE state_name IN ('Running','Ready')")
         conn.commit()
-        print('Restored to staging in maintenance mode. Reconcile queues and balances before cutover.')
+        print('Restored to the empty database in maintenance mode. Reconcile queues and balances before cutover.')
     finally:
         conn.close()
 

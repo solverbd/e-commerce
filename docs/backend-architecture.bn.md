@@ -55,7 +55,7 @@ FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and
 
 ## JWT ও সেশন দুটিই কেন লাগে?
 
-1. স্বাভাবিক প্রোফাইলে ম্যানেজারের `ADMIN_PASSWORD` ১২–১৮০ অক্ষর। পাসওয়ার্ডের শুরু/শেষের স্পেসসহ প্রতিটি অক্ষর মেলে; নামের মতো trim হয় না। `demo` কেবল বিচ্ছিন্ন প্রদর্শনীর জন্য, ইন্টারনেটে নয়।
+1. স্বাভাবিক প্রোফাইলে ম্যানেজারের `ADMIN_PASSWORD` ১২–১৮০ অক্ষর। পাসওয়ার্ডের শুরু/শেষের স্পেসসহ প্রতিটি অক্ষর মেলে; নামের মতো trim হয় না। CI-তে provider অনুকৃত হলেও password বাধ্যতামূলক।
 2. পরের ব্যক্তিগত request-এ `Authorization: Bearer <token>` দিন। HS256 JWT-তে `iss`, `aud`, `sub`, `role`, `jti`, `iat`, `exp` থাকে। স্বাক্ষর মানে এনক্রিপশন নয়; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য নেই।
 3. Filter স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করায়। তারপর `jti` দিয়ে সার্ভারের সচল সেশন, subject, role ও expiry মেলায়। ভেন্ডর/প্রতিনিধির অ্যাকাউন্ট সক্রিয় ও credential অপরিবর্তিত হতে হয়। শুধু বৈধ স্বাক্ষর যথেষ্ট নয়।
 4. ম্যানেজার প্রশাসনিক কাজ করেন। ভেন্ডর কেবল নিজের অর্ডার-লাইন pack করতে পারেন। প্রতিনিধির বরাদ্দ ও manager role যাচাইয়ের পরেই ব্যক্তিগত কথোপকথন পড়া যায়। অতিথির রসিদ বা chat token কর্মীর JWT নয়।
@@ -73,4 +73,4 @@ FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and
 
 `schema.sql` পুরোনো দোকান বা অর্ডারের primary key বদলায় না। `audit_actors` পুরোনো string পরিচয় ও ভূমিকার জোড়াকে স্থায়ী সংখ্যায় মেলায়; `inventory_edits` প্রতি পণ্যের প্রথম ও সর্বশেষ কর্মী, সময় ও revision রাখে। এটি **সম্পূর্ণ পরিবর্তন-ইতিহাস নয়**, আর stock reservation-কে staff edit হিসেবে দেখায় না। পুরোনো সারির জন্য কাল্পনিক সম্পাদক বানানো হয় না। JDBC ও JPA একই datasource/transaction manager ব্যবহার করে; Hibernate-কে পুরোনো টেবিল পুনর্গঠনের অনুমতি দেওয়া নেই।
 
-আপগ্রেডের আগে [ব্যাকআপ নিয়ে আলাদা DB-তে ফেরান](backup-restore.bn.md)। নতুন backup-এ দুটি অডিট টেবিল থাকে, JWT বা সচল সেশন থাকে না। আগের flat package থেকে আপগ্রেড করলে অ্যাপ বন্ধ করে পুরোনো compiled class সরিয়ে **clean build** নিন; MySQL বা `.data` মুছবেন না। প্রকল্পের মূলে `mvn -f backend/pom.xml clean`, তারপর `npm run build` (backup-এর source bundle আবার বানায়) ও `mvn -f backend/pom.xml package`। IntelliJ-তে Maven project reload করুন এবং Lombok annotation processing সক্রিয় রাখুন। পরীক্ষার জন্য [H2 ও বিচ্ছিন্ন MySQL নির্দেশনা](verification.md) অনুসরণ করুন; মাসের দোকানের DB-তে টেস্ট চালাবেন না।
+আপগ্রেডের আগে [ব্যাকআপ নিয়ে DB ছাড়াই ফাইল যাচাই করুন](backup-restore.bn.md)। নতুন backup-এ দুটি অডিট টেবিল থাকে, JWT বা সচল সেশন থাকে না। আগের flat package থেকে আপগ্রেড করলে অ্যাপ বন্ধ করে পুরোনো compiled class সরিয়ে **clean build** নিন; MySQL বা `.data` মুছবেন না। প্রকল্পের মূলে `mvn -f backend/pom.xml clean`, তারপর `npm run build` (backup-এর source bundle আবার বানায়) ও `mvn -f backend/pom.xml package`। IntelliJ-তে Maven project reload করুন এবং Lombok annotation processing সক্রিয় রাখুন। পরীক্ষার জন্য [এক MySQL-এ নিরাপদ যাচাইয়ের নির্দেশনা](verification.md) অনুসরণ করুন; মাসের দোকানের DB-তে টেস্ট চালাবেন না।

@@ -1,0 +1,49 @@
+# Existing MySQL: run only the app. No database container or data volume is created.
+services:
+  market:
+    build: .
+    image: ${MARKET_IMAGE:-fruitpop-market:local}
+    volumes:
+      - market-backups:/app/backups
+    restart: unless-stopped
+    ports:
+      - "${STORE_BIND:-127.0.0.1}:${STORE_PORT:-8080}:8080"
+    environment:
+      # No implicit db hostname in app-only mode. A missing URL must not choose another store.
+      DB_URL: ${DB_URL:-}
+      DB_USER: ${DB_USER:-fruitpop}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      BACKUP_DIR: /app/backups
+      BACKUP_KEY: ${BACKUP_KEY:-}
+      NEWSLETTER_API_KEY: ${NEWSLETTER_API_KEY:-}
+      NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
+      NEWSLETTER_TEST_RECIPIENT: ${NEWSLETTER_TEST_RECIPIENT:-}
+      ENABLE_LIVE_MAIL: ${ENABLE_LIVE_MAIL:-false}
+      AI_CHAT_URL: ${AI_CHAT_URL:-}
+      AI_CHAT_KEY: ${AI_CHAT_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      ENABLE_LIVE_INTEGRATIONS: ${ENABLE_LIVE_INTEGRATIONS:-false}
+      SSLCOMMERZ_STORE_ID: ${SSLCOMMERZ_STORE_ID:-}
+      SSLCOMMERZ_PASSWORD: ${SSLCOMMERZ_PASSWORD:-}
+      SSLCOMMERZ_ENV: ${SSLCOMMERZ_ENV:-sandbox}
+      COURIER_ENV: ${COURIER_ENV:-disabled}
+      STEADFAST_API_KEY: ${STEADFAST_API_KEY:-}
+      STEADFAST_SECRET: ${STEADFAST_SECRET:-}
+      REDX_TOKEN: ${REDX_TOKEN:-}
+      PATHAO_CLIENT_ID: ${PATHAO_CLIENT_ID:-}
+      PATHAO_CLIENT_SECRET: ${PATHAO_CLIENT_SECRET:-}
+      PATHAO_USERNAME: ${PATHAO_USERNAME:-}
+      PATHAO_PASSWORD: ${PATHAO_PASSWORD:-}
+      PATHAO_STORE_ID: ${PATHAO_STORE_ID:-}
+      COURIER_AREAS: ${COURIER_AREAS:-}
+      CRM_URL: ${CRM_URL:-}
+      CRM_SECRET: ${CRM_SECRET:-}
+      ANALYTICS_URL: ${ANALYTICS_URL:-}
+      ANALYTICS_SECRET: ${ANALYTICS_SECRET:-}
+volumes:
+  market-backups:

@@ -149,19 +149,22 @@ function Account({ id, token, close, saved }) {
   const [d, setD] = useState(null),
     [error, fail] = useState(''),
     [busy, wait] = useState(false),
-    [email, setEmail] = useState('');
+    [email, setEmail] = useState(''),
+    [baseline, setBaseline] = useState(null),
+    [refresh, reload] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
     request(path, { token, signal: abort.signal })
       .then((data) => {
         if (!abort.signal.aborted) {
           setD(data);
+          setBaseline(data);
           setEmail(data.user.email);
         }
       })
       .catch((e) => !abort.signal.aborted && fail(e.message));
     return () => abort.abort();
-  }, [path, token]);
+  }, [path, token, refresh]);
   async function submit(e, route, body) {
     e.preventDefault();
     wait(true);
@@ -170,6 +173,11 @@ function Account({ id, token, close, saved }) {
       await request(path + '/' + route, { method: 'PUT', token, body });
       saved();
     } catch (e) {
+      if (route === 'permissions' && e.status === 409) {
+        // Never replay a stale draft. Fetch the committed policy before allowing another edit.
+        setD(null);
+        reload((n) => n + 1);
+      }
       fail(e.message);
     } finally {
       wait(false);
@@ -183,7 +191,14 @@ function Account({ id, token, close, saved }) {
     >
       <ErrorNote message={error} />
       {!d ? (
-        !error && <p role="status">Loading permissions…</p>
+        <>
+          <p role="status">Loading permissions…</p>
+          {error && (
+            <button className="text-link" onClick={() => reload((n) => n + 1)}>
+              Reload account
+            </button>
+          )}
+        </>
       ) : (
         <>
           <p className="muted-mini">
@@ -210,12 +225,16 @@ function Account({ id, token, close, saved }) {
           <form
             className="stack-form"
             onSubmit={(e) =>
-              submit(e, 'permissions', { active: d.user.active, permissions: d.permissions })
+              submit(e, 'permissions', {
+                expectedRevision: d.revision,
+                active: d.user.active,
+                permissions: d.permissions,
+              })
             }
           >
             <fieldset>
               <legend>Allowed features</legend>
-              {Array.from(new Set([...d.assignable, ...d.permissions]))
+              {Array.from(new Set([...d.assignable, ...baseline.permissions]))
                 .sort()
                 .map((key) => (
                   <label key={key} className="check-inline">
@@ -232,18 +251,36 @@ function Account({ id, token, close, saved }) {
                       }
                     />{' '}
                     {title(key)}
+                    {!d.assignable.includes(key) &&
+                      ' (existing grant; once removed, you cannot grant it again)'}
                   </label>
                 ))}
             </fieldset>
             <label className="check-inline">
               <input
                 type="checkbox"
+                disabled={
+                  !baseline.user.active &&
+                  !d.user.active &&
+                  d.permissions.some((key) => !d.assignable.includes(key))
+                }
                 checked={d.user.active}
                 onChange={(e) => setD({ ...d, user: { ...d.user, active: e.target.checked } })}
               />{' '}
               Account active
             </label>
-            <button className="button dark" disabled={busy}>
+            {!baseline.user.active && d.permissions.some((key) => !d.assignable.includes(key)) && (
+              <small>Reactivation requires authority over all retained features.</small>
+            )}
+            <button
+              className="button dark"
+              disabled={
+                busy ||
+                (!baseline.user.active &&
+                  d.user.active &&
+                  d.permissions.some((key) => !d.assignable.includes(key)))
+              }
+            >
               {busy ? 'Saving…' : 'Save permissions'}
             </button>
           </form>

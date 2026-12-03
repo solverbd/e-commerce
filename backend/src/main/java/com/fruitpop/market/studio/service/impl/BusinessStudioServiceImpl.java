@@ -240,11 +240,21 @@ class BusinessStudioServiceImpl implements BusinessStudioService {
         var old = fresh
             ? Map.<String, Object>of()
             : db.one("SELECT * FROM employees WHERE id=? FOR UPDATE", id);
-        boolean deskAccessChanged = (agent || yes(old,"supportAgent")) && (fresh || !pw.isEmpty() ||
-            agent != yes(old,"supportAgent") || !email.equals(val(old,"email")) || yes(b,"active") != yes(old,"active"));
-        if (deskAccessChanged) directory.requireCredentialControl(actor,StaffRole.REPRESENTATIVE,id);
-        String hash = pw.isEmpty() ? val(old, "passwordHash") : Credentials.hash(pw);
-        require(!agent || !hash.isEmpty(), "Set a password for representative access.");
+        boolean wasAgent = yes(old, "supportAgent"), active = yes(b, "active");
+        boolean deskAccessChanged = !pw.isEmpty() || agent != wasAgent ||
+            (agent && (active != yes(old, "active") || !email.equals(val(old, "email"))));
+        if (deskAccessChanged) {
+            actor.require("desk");
+            directory.requireCredentialControl(actor, StaffRole.REPRESENTATIVE, id);
+        }
+        require(agent || pw.isEmpty(), "Only representatives can have a desk password.");
+        String hash = null; // Never retain or pre-install a credential on a non-representative.
+        if (agent) {
+            boolean enabling = !wasAgent || (active && !yes(old, "active"));
+            require(!enabling || !pw.isEmpty(), "Set a fresh password when enabling desk sign-in.");
+            hash = pw.isEmpty() ? val(old, "passwordHash") : Credentials.hash(pw);
+            require(!hash.isEmpty(), "Set a password for representative access.");
+        }
         require(
             db.count("SELECT COUNT(*) FROM employees WHERE email=? AND id<>?", email, id) == 0,
             "Employee email already in use."
@@ -259,7 +269,7 @@ class BusinessStudioServiceImpl implements BusinessStudioService {
             dept,
             joined,
             salary,
-            yes(b, "active"),
+            active,
             agent,
             hash
         );
@@ -271,12 +281,12 @@ class BusinessStudioServiceImpl implements BusinessStudioService {
             dept,
             joined,
             salary,
-            yes(b, "active"),
+            active,
             agent,
             hash,
             id
         );
-        if (agent) directory.representative(id, email);
+        directory.syncRepresentative(id, email, agent);
         if (deskAccessChanged) events.publishEvent(new AccountAccessChanged(StaffRole.REPRESENTATIVE, id));
         return Map.of("id", id);
     }

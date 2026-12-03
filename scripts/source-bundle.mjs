@@ -36,6 +36,7 @@ for (const p of [
   '.github/workflows',
   'Dockerfile',
   'compose.yaml',
+  'compose.app.yaml',
   '.env.example',
   '.dockerignore',
   '.gitignore',

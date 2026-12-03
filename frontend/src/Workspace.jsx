@@ -1000,25 +1000,18 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
               />
             </Field>
           )}
-          {store.demo && (vendorOnly || username.trim().toLowerCase() === 'manager') ? (
-            <div className="info-note">
-              <Leaf size={16} />
-              Demo workspace. Changes are saved to the preview database; no password is needed.
-            </div>
-          ) : (
-            <Field label="Workspace password">
-              <input
-                type="password"
-                required
-                value={pw}
-                autoComplete="current-password"
-                onChange={(e) => setPw(e.target.value)}
-              />
-            </Field>
-          )}
+          <Field label="Workspace password">
+            <input
+              type="password"
+              required
+              value={pw}
+              autoComplete="current-password"
+              onChange={(e) => setPw(e.target.value)}
+            />
+          </Field>
           <ErrorNote message={error || globalError} />
           <button className="button dark" disabled={busy || (vendorOnly && !vendor)}>
-            {busy ? 'Opening…' : store.demo ? 'Enter demo workspace' : 'Sign in'}
+            {busy ? 'Opening…' : 'Sign in'}
             <ArrowRight size={16} />
           </button>
         </form>

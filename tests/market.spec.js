@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { enterWorkspace } from './fixture-login.js';
 
 test('market browsing, filters, sort, search, favorites and vendor storefronts', async ({
   page,
@@ -58,7 +59,7 @@ test('mobile checkout persists a multi-vendor order; manager dispatches and cust
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.getByRole('button', { name: 'Store manager', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Enter demo workspace' }).click();
+  await enterWorkspace(page);
   await page.getByRole('button', { name: 'Orders', exact: true }).click();
   await page.getByLabel('Manage ' + id).click();
   await page.getByRole('button', { name: 'Confirm order', exact: true }).click();
@@ -78,7 +79,7 @@ test('inventory updates, integration settings, maintenance and vendor isolation'
   page,
 }) => {
   await page.goto('/#manage');
-  await page.getByRole('button', { name: 'Enter demo workspace' }).click();
+  await enterWorkspace(page);
   await page.getByRole('button', { name: 'Inventory', exact: true }).click();
   await page.getByLabel('Edit Royal Gala Apples').click();
   await page.getByLabel('Stock quantity').fill('24');
@@ -102,7 +103,7 @@ test('inventory updates, integration settings, maintenance and vendor isolation'
   await expect(page.locator('.maintenance-bar')).toHaveCount(0);
   await page.goto('/#vendor-portal');
   await page.getByLabel('Choose your shop').selectOption('berry');
-  await page.getByRole('button', { name: 'Enter demo workspace' }).click();
+  await enterWorkspace(page);
   await page.getByRole('button', { name: 'Inventory', exact: true }).click();
   await expect(page.getByLabel('Edit Sweet Strawberries')).toBeVisible();
   await expect(page.getByLabel('Edit Himsagar Mango')).toHaveCount(0);
@@ -132,7 +133,7 @@ test('manager issues a private coupon; the assigned customer previews and redeem
     ).ok(),
   ).toBeTruthy();
   await page.goto('/#manage');
-  await page.getByRole('button', { name: 'Enter demo workspace' }).click();
+  await enterWorkspace(page);
   await page.getByRole('button', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: 'Coupons for ' + name }).click();
   const dialog = page.getByRole('dialog');
@@ -186,4 +187,27 @@ test('manager issues a private coupon; the assigned customer previews and redeem
   await expect(dialog.locator('.receipt-view')).not.toContainText(code);
   await dialog.getByRole('button', { name: 'Track this order' }).click();
   await expect(page.locator('.receipt-view .coupon-saving')).toContainText('−৳30');
+});
+
+test('a general catalog keeps all categories and sorting within the page', async ({ page }) => {
+  await page.route('**/api/v1/store', async (route) => {
+    const res = await route.fetch();
+    const dto = await res.json(),
+      first = dto.content.products[0];
+    dto.content.products = Array.from({ length: 24 }, (_, i) => ({
+      ...first,
+      id: 'group-' + i,
+      category: 'Department number ' + i,
+    }));
+    await route.fulfill({ json: dto });
+  });
+  await page.goto('/');
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(page.locator('.chip')).toHaveCount(25);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const sort = await page.getByLabel('Sort products').boundingBox();
+    expect(sort.x).toBeGreaterThanOrEqual(0);
+    expect(sort.x + sort.width).toBeLessThanOrEqual(width);
+  }
 });

@@ -6,7 +6,7 @@ import com.fruitpop.market.bootstrap.MarketSeed;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 
-/** Real login, persisted grants and audit on the same H2/MySQL fixtures as checkout. */
+/** Real login, persisted grants and audit on the same MySQL fixture as checkout. */
 class DirectoryApiIntegrationTest extends MarketHttpFixture {
 
     @Override
@@ -57,7 +57,7 @@ class DirectoryApiIntegrationTest extends MarketHttpFixture {
         return http(
             "PUT",
             USERS + "/" + id + "/permissions",
-            Map.of("active", active, "permissions", List.of(grants)),
+            Map.of("expectedRevision", db.count("SELECT revision FROM access_users WHERE id=?", id), "active", active, "permissions", List.of(grants)),
             who
         ).statusCode();
     }
@@ -172,5 +172,124 @@ class DirectoryApiIntegrationTest extends MarketHttpFixture {
         shop.put("password", UUID.randomUUID().toString());
         assertEquals(403, call("/staff/vendors", shop, editor).statusCode());
         assertNull(db.one("SELECT password_hash FROM shops WHERE id='padma'").get("passwordHash"));
+    }
+
+    @Test
+    void staleFormCannotUndoSuspensionAndReactivationChecksEveryRetainedGrant() throws Exception {
+        String root = root();
+        create(root, account("delegate", "MANAGER", "inventory", "access"));
+        String delegate = login("delegate", password);
+        String id = ok(USERS + "?q=padma", null, delegate).at("/content/0/userId").asText();
+        String path = USERS + "/" + id + "/permissions";
+        var opened = ok(USERS + "/" + id, null, root).get("content");
+        assertTrue(opened.path("revision").isInt());
+        assertEquals(400, http("PUT", path, Map.of("active", true, "permissions", List.of()), root).statusCode());
+        assertEquals(200, set(root, id, false, "orders", "inventory"));
+        var stale = Map.of("active", true, "permissions", List.of("inventory"), "expectedRevision", opened.get("revision").asInt());
+        assertEquals(409, http("PUT", path, stale, root).statusCode());
+        var paused = ok(USERS + "/" + id, null, root).get("content");
+        assertFalse(paused.at("/user/active").asBoolean());
+        assertEquals(opened.get("revision").asInt() + 1, paused.get("revision").asInt());
+        // Retain orders while revoking inventory. This isn't a new grant of orders.
+        assertEquals(200, set(delegate, id, false, "orders"));
+        assertEquals(403, set(delegate, id, true, "orders"));
+        assertEquals(403, set(delegate, id, false, "orders", "poster"));
+        assertEquals(200, set(root, id, true, "orders"));
+        assertEquals(200, set(delegate, id, true, "orders", "inventory"));
+        var retained = ok(USERS + "/" + id, null, delegate).get("content");
+        assertEquals(2, retained.get("permissions").size());
+        assertEquals(200, set(delegate, id, true, "orders", "inventory"));
+        assertEquals(retained.get("revision"), ok(USERS + "/" + id, null, delegate).at("/content/revision"));
+    }
+
+    private static final String TEAM = "/v1/staff/studio/team";
+
+    private static Map<String, Object> employee(String email) {
+        return new HashMap<>(Map.of("name", "Test Employee", "email", email,
+            "designation", "Assistant", "department", "Service", "joinedOn", "2024-01-01", "salary", 12000,
+            "active", true, "supportAgent", false));
+    }
+
+    @Test
+    void hrCanEditMetadataButCannotPreinstallOrChangeDeskCredentials() throws Exception {
+        String root = root();
+        create(root, account("hr.editor", "MANAGER", "team"));
+        create(root, account("hr.delegate", "MANAGER", "team", "access"));
+        String hr = login("hr.editor", password);
+        var person = employee("hr@example.test");
+        String employee = ok(TEAM, person, hr).at("/content/id").asText();
+        person.put("id", employee);
+        person.put("password", password);
+        assertEquals(403, call(TEAM, person, hr).statusCode());
+        assertEquals(400, call(TEAM, person, root).statusCode());
+        assertNull(db.one("SELECT password_hash FROM employees WHERE id=?", employee).get("passwordHash"));
+        person.put("supportAgent", true);
+        ok(TEAM, person, root);
+        person.remove("password");
+        person.put("designation", "Senior Assistant");
+        ok(TEAM, person, hr);
+        String id = ok(USERS + "?q=hr@example.test", null, root).at("/content/0/userId").asText();
+        assertEquals(200, set(root, id, true)); // even when the representative currently has no grants
+        person.put("password", UUID.randomUUID().toString());
+        assertEquals(403, call(TEAM, person, login("hr.delegate", password)).statusCode());
+    }
+
+    @Test
+    void retiringARepresentativeReleasesEmailWithoutReplacingIdentityOrReactivatingPolicy() throws Exception {
+        String root = root(), address = "support@example.test";
+        var person = employee(address);
+        person.put("supportAgent", true);
+        person.put("password", password);
+        String employee = ok(TEAM, person, root).at("/content/id").asText();
+        person.put("id", employee);
+        String id = ok(USERS + "?q=" + address, null, root).at("/content/0/userId").asText();
+        var session = ok("/desk/login", Map.of("email", address, "password", password), null).path("token").asText();
+        person.remove("password");
+        person.put("supportAgent", false);
+        ok(TEAM, person, root);
+        person.put("email", "office@example.test");
+        ok(TEAM, person, root);
+        assertEquals(401, call("/desk", null, session).statusCode());
+        assertNull(db.one("SELECT password_hash FROM employees WHERE id=?", employee).get("passwordHash"));
+        assertTrue(ok(USERS + "/" + id, null, root).at("/content/user/email").asText().endsWith("@accounts.invalid"));
+        var replacement = employee(address);
+        replacement.put("supportAgent", true);
+        replacement.put("password", UUID.randomUUID().toString());
+        ok(TEAM, replacement, root);
+        assertEquals(200, set(root, id, false));
+        person.put("supportAgent", true);
+        // Even a legacy dormant hash must never become the credential on promotion.
+        db.write("UPDATE employees SET password_hash=? WHERE id=?", com.fruitpop.market.authentication.Credentials.hash(password), employee);
+        assertEquals(400, call(TEAM, person, root).statusCode());
+        person.put("password", UUID.randomUUID().toString());
+        ok(TEAM, person, root);
+        var restored = ok(USERS + "/" + id, null, root).get("content");
+        assertEquals("office@example.test", restored.at("/user/email").asText());
+        assertFalse(restored.at("/user/active").asBoolean());
+        assertTrue(restored.get("permissions").isEmpty());
+    }
+
+    @Test
+    void startupRepairsFormerDeskEmailAndCredentialIdempotently() throws Exception {
+        String root = root();
+        var person = employee("old@example.test");
+        person.put("supportAgent", true);
+        person.put("password", password);
+        String employee = ok(TEAM, person, root).at("/content/id").asText();
+        String id = ok(USERS + "?q=old@example.test", null, root).at("/content/0/userId").asText();
+        assertEquals(200, set(root, id, false));
+        var old = ok(USERS + "/" + id, null, root).get("content");
+        // Rows written by the earlier version, before the directory was updated on demotion.
+        db.write("UPDATE employees SET support_agent=false,email='new@example.test' WHERE id=?", employee);
+        var seed = context.getBean(MarketSeed.class);
+        seed.run(null);
+        var fixed = ok(USERS + "/" + id, null, root).get("content");
+        assertTrue(fixed.at("/user/email").asText().endsWith("@accounts.invalid"));
+        assertNull(db.one("SELECT password_hash FROM employees WHERE id=?", employee).get("passwordHash"));
+        assertEquals(old.get("revision"), fixed.get("revision"));
+        assertEquals(old.at("/user/userCode"), fixed.at("/user/userCode"));
+        assertEquals(old.get("permissions"), fixed.get("permissions"));
+        seed.run(null);
+        assertEquals(fixed, ok(USERS + "/" + id, null, root).get("content"));
     }
 }

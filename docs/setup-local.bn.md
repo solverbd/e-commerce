@@ -1,6 +1,6 @@
 # ১ · নিজের কম্পিউটারে প্রথমবার FruitPop চালানো
 
-**শেষে যা পাবেন:** ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং `fruitpop_month` নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। এক মাস এই একই ডেটাবেস ব্যবহার করবেন। **এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।**
+**শেষে যা পাবেন:** ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং `fruitpop` নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। লোকাল, হাতে পরীক্ষা ও পরে প্রোডাকশনেও এটিই রাখবেন। আগে থেকে আপনার ডেটা অন্য MySQL schema-তে থাকলে তার নাম/সংযোগ অপরিবর্তিত রাখুন; ধাপ ২–৩-এ নতুন কিছু বানাবেন না। **এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।**
 
 পড়া ও কাজ করার ক্রম: সফটওয়্যার বসান → কোড খুলুন → খালি ডেটাবেস ও তার ব্যবহারকারী বানান → পর্দার ফাইল তৈরি করুন → Java চালান → React চালান → প্রথম অর্ডার মিলিয়ে দেখুন। প্রতিটি ধাপের শেষে কী দেখার কথা তা দেওয়া আছে। কোথাও ভুল হলে সেখানেই থামুন; সব মুছে আবার শুরু করবেন না।
 
@@ -49,22 +49,22 @@
 **শুধু প্রথমবার**, আগের ধাপের প্রশাসকের `mysql>` পর্দায় প্রথমে দেখুন:
 
 ```sql
-SHOW DATABASES LIKE 'fruitpop_month';
+SHOW DATABASES LIKE 'fruitpop';
 ```
 
-নতুন ইনস্টলে খালি ফল। নামটি আগে থেকেই থাকলে **থামুন**: সেটি আপনার আগের মাসের কাজ কি না জানুন। পুরোনো DB মুছবেন না। নিচের `GRANT`-এ পেছনের বাঁকা দাগ (`\_`) MySQL-এর সাধারণ সেটিংসে আন্ডারস্কোরকে নামের অংশ করে, যাতে অন্য কোনো কাছাকাছি নামের খাতায় অধিকার না যায়। `SELECT @@global.partial_revokes;` সাধারণত `0`; যদি `1` হয়, শুধু `GRANT` লাইনে `\_`-এর বদলে `_` লিখবেন। একেবারে নতুন হলে নিচের তিনটি বাক্য **একটি করে** চালান:
+নতুন ইনস্টলে খালি ফল। **আগেই নিজের দোকানের DB থাকলে `CREATE` চালাবেন না**—তার স্বাভাবিক সংযোগে ঢুকে `SELECT DATABASE(), @@server_uuid;` দিয়ে সঠিক DB শনাক্ত করে সেই সংযোগ নিন। অন্যের একই নামের schema ব্যবহার করবেন না। সম্পূর্ণ নতুন দোকান হলেই নিচের তিনটি বাক্য **একটি করে** চালান:
 
 ```sql
-CREATE DATABASE fruitpop_month CHARACTER SET utf8mb4;
-CREATE USER 'fruitpop_app'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `fruitpop\_month`.* TO 'fruitpop_app'@'127.0.0.1';
+CREATE DATABASE fruitpop CHARACTER SET utf8mb4;
+CREATE USER 'fruitpop'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `fruitpop`.* TO 'fruitpop'@'127.0.0.1';
 ```
 
 - `utf8mb4` বাংলা লেখা রাখতে পারে। `CREATE USER` নতুন এলোমেলো পাসওয়ার্ড একবার **ফলাফলে** দেখায়। সেটি ব্যক্তিগতভাবে সংরক্ষণ করুন: এটাই পরে `DB_PASSWORD`। শেষ বাক্য শুধু এই খাতায় অ্যাপকে টেবিল তৈরি, সম্পর্ক রাখা ও ডেটা ব্যবহারের অধিকার দেয়। অ্যাপকে `root` বা সব ডেটাবেসের অনুমতি দেবেন না।
 - `exit` দিয়ে বেরিয়ে **নতুন ব্যবহারকারী হিসেবে** সংযোগ করুন:
 
 ```sh
-mysql -h 127.0.0.1 -P 3306 -u fruitpop_app -p fruitpop_month
+mysql -h 127.0.0.1 -P 3306 -u fruitpop -p fruitpop
 ```
 
 ```sql
@@ -72,7 +72,7 @@ SELECT DATABASE(), CURRENT_USER();
 SHOW TABLES;
 ```
 
-ফলে `fruitpop_month`, `fruitpop_app@127.0.0.1` এবং প্রথম চালুর আগে খালি টেবিল তালিকা পাবেন। **ঠিক আছে**: Spring Boot নিজেই `schema.sql` চালাবে। টেবিল বা অর্ডার হাতে বসাতে হবে না। `exit` দিন।
+ফলে `fruitpop`, `fruitpop@127.0.0.1` এবং প্রথম চালুর আগে খালি টেবিল তালিকা পাবেন। **ঠিক আছে**: Spring Boot নিজেই `schema.sql` চালাবে। টেবিল বা অর্ডার হাতে বসাতে হবে না। `exit` দিন।
 
 ## ধাপ ৪ — কোডের একটি কপি ও ব্যক্তিগত ফোল্ডার
 
@@ -121,8 +121,8 @@ npm run build
 
 | Name (হুবহু) | Value / কোথা থেকে নেবেন |
 |---|---|
-| `DB_URL` | `jdbc:mysql://127.0.0.1:3306/fruitpop_month?connectionTimeZone=UTC&characterEncoding=UTF-8` |
-| `DB_USER` | `fruitpop_app` |
+| `DB_URL` | `jdbc:mysql://127.0.0.1:3306/fruitpop?connectionTimeZone=UTC&characterEncoding=UTF-8` |
+| `DB_USER` | `fruitpop` |
 | `DB_PASSWORD` | ধাপ ৩-এ MySQL যে মান দিয়েছে |
 | `ADMIN_PASSWORD` | ম্যানেজারের জন্য **অন্য** নতুন পাসওয়ার্ড, অন্তত ১২ অক্ষর (সীমা ১৮০)। স্থানীয় টার্মিনালে `node -p "require('node:crypto').randomBytes(24).toString('hex')"` দিয়ে তৈরি করতে পারেন |
 | `JWT_SECRET` | ঐচ্ছিক; খালি থাকলে startup-এ নতুন JWT signing key হয়। স্থায়ী মান ও login/session নিয়ম [ব্যাকএন্ড অধ্যায়ে](backend-architecture.bn.md) |
@@ -134,10 +134,12 @@ npm run build
 | `COURIER_ENV` | `disabled` |
 | `ENABLE_LIVE_MAIL` | `false` |
 
-**ফাঁকা থাকবে:** Active profiles / `SPRING_PROFILES_ACTIVE`। স্বাভাবিক প্রোফাইলই MySQL চায়। বাইরের সেবার `PUBLIC_URL`, পেমেন্ট/কুরিয়ার চাবি, নিউজলেটার চাবি, `AI_CHAT_URL`, `AI_CHAT_KEY`, `AI_CHAT_MODEL` দেবেন না। আগে মেশিনে অন্য প্রকল্পের এ-জাতীয় variable বসানো থাকলে যাতে এই Run-এ না আসে তা যাচাই করুন। `MYSQL_TEST_*` এই configuration-এ নয়। পাসওয়ার্ড/চাবিসহ পর্দার ছবি শেয়ার করবেন না।
+**ফাঁকা থাকবে:** Active profiles / `SPRING_PROFILES_ACTIVE`। স্বাভাবিক প্রোফাইলই MySQL চায়। বাইরের সেবার `PUBLIC_URL`, পেমেন্ট/কুরিয়ার চাবি, নিউজলেটার চাবি, `AI_CHAT_URL`, `AI_CHAT_KEY`, `AI_CHAT_MODEL` দেবেন না। আগে মেশিনে অন্য প্রকল্পের এ-জাতীয় variable বসানো থাকলে যাতে এই Run-এ না আসে তা যাচাই করুন। অ্যাপের আলাদা test datasource নেই। পাসওয়ার্ড/চাবিসহ পর্দার ছবি শেয়ার করবেন না।
 
 5. Apply → OK → ঐ নাম বেছে সবুজ **Run**। Run console-এ Tomcat-এর `8080`, অ্যাপ শুরু হওয়ার বার্তা এবং চলমান process দেখবেন। লাল Stop চাপবেন না।
 6. **ব্রাউজারে** `http://127.0.0.1:8080/api/store` খুলুন। লেখা ও বন্ধনীর মধ্যে `products`, `areas`, **`"demo":false`** এবং নতুন দোকানে **`"onlinePayment":false`** খুঁজুন (`Ctrl+F`)। এটি তথ্যের ফরম্যাট *JSON*, ভাঙা ওয়েবপেজ নয়। শুধু `8080/`-এ দোকানের ছবি না আসা এই দুই-IDE পদ্ধতিতে স্বাভাবিক। ভুল প্রোফাইল হলে এখানেই থেমে configuration ঠিক করুন।
+
+**আগে থেকেই live দোকান থাকলে:** চালু backend-এর পাশে দ্বিতীয়টি চালাবেন না। নিচের পরীক্ষার অর্ডারও বাস্তব খাতায় লেখা হবে। সেই ক্ষেত্রে অর্ডার না দিয়ে [read-only যাচাই](verification.md) করুন।
 
 ## ধাপ ৭ — VS Code-এ React চালিয়ে কেনাকাটা
 
@@ -153,7 +155,7 @@ npm run dev -- --host 127.0.0.1 --strictPort
 
 1. উপরে **Store manager → Sign in**। `ADMIN_PASSWORD` লাগে কি দেখুন। **Store health**-এ database engine `MySQL`; **Integrations**-এ সব সংযোগ বন্ধ; **Site settings**-এ `Automatic delivery booking` বন্ধ।
 2. [ব্যবহারবিধির প্রথম অর্ডার](user-guide.bn.md) অনুসরণ করে একটি COD অর্ডার দিন। `FP-…` রসিদ নম্বর ও মোট লিখে রাখুন। Orders-এ একই নম্বর খুঁজুন।
-3. ধাপ ৩-এর মতো `fruitpop_app` দিয়ে `fruitpop_month`-এ ঢুকে **শুধু পড়ার** এই পরীক্ষা করুন:
+3. ধাপ ৩-এর মতো `fruitpop` দিয়ে `fruitpop`-এ ঢুকে **শুধু পড়ার** এই পরীক্ষা করুন:
 
 ```sql
 SELECT DATABASE();

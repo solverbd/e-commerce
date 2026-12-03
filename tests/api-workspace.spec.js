@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { enterWorkspace } from './fixture-login.js';
 
-const enter = (page) => page.getByRole('button', { name: 'Enter demo workspace' }).click();
 const inventory = (page) => page.getByRole('button', { name: 'Inventory', exact: true }).click();
 const tokenFor = (page, session) =>
   page.evaluate((key) => JSON.parse(sessionStorage.getItem('fruitpop:' + key)).token, session);
@@ -10,7 +10,7 @@ test('inventory creates and archives via v1; hidden results span real server pag
   request,
 }) => {
   await page.goto('/#manage');
-  await enter(page);
+  await enterWorkspace(page);
   await inventory(page);
   const prefix = 'Page fixture ' + Date.now();
   await page.getByRole('button', { name: 'Add product' }).click();
@@ -74,11 +74,11 @@ test('revoking a vendor session clears only that workspace, not the manager sess
   request,
 }) => {
   await page.goto('/#manage');
-  await enter(page);
+  await enterWorkspace(page);
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
   await page.goto('/#vendor-portal');
   await page.getByLabel('Choose your shop').selectOption('berry');
-  await enter(page);
+  await enterWorkspace(page);
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
   const token = await tokenFor(page, 'vendor-session');
   expect(
@@ -100,7 +100,7 @@ test('directory grants change the vendor menu and the server scope together', as
   request,
 }) => {
   await page.goto('/#manage');
-  await enter(page);
+  await enterWorkspace(page);
   await page.getByRole('button', { name: 'User permissions', exact: true }).click();
   const token = await tokenFor(page, 'staff-session');
   const headers = { Authorization: 'Bearer ' + token };
@@ -116,7 +116,7 @@ test('directory grants change the vendor menu and the server scope together', as
     await expect(modal).toHaveCount(0);
     await page.goto('/#vendor-portal');
     await page.getByLabel('Choose your shop').selectOption('padma');
-    await enter(page);
+    await enterWorkspace(page);
     await expect(page.locator('.workspace-tabs button')).toHaveCount(1);
     await expect(page.locator('.workspace-tabs')).toHaveText('Inventory');
     await expect(page.getByLabel('Edit Himsagar Mango')).toBeVisible();
@@ -133,7 +133,61 @@ test('directory grants change the vendor menu and the server scope together', as
       (
         await request.put(url + '/permissions', {
           headers,
-          data: { active: original.user.active, permissions: original.permissions },
+          data: {
+            expectedRevision: (await (await request.get(url, { headers })).json()).content.revision,
+            active: original.user.active,
+            permissions: original.permissions,
+          },
+        })
+      ).ok(),
+    ).toBe(true);
+  }
+});
+
+test('a stale permissions dialog reloads the committed policy without replaying its draft', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/#manage');
+  await enterWorkspace(page);
+  await page.getByRole('button', { name: 'User permissions', exact: true }).click();
+  const headers = { Authorization: 'Bearer ' + (await tokenFor(page, 'staff-session')) };
+  const users = (await (await request.get('/api/v1/access/users?q=berry', { headers })).json())
+    .content;
+  const url = '/api/v1/access/users/' + users[0].userId;
+  const original = (await (await request.get(url, { headers })).json()).content;
+  await page.getByRole('button', { name: 'Manage berry' }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal.getByLabel('Account active')).toBeChecked();
+  try {
+    expect(
+      (
+        await request.put(url + '/permissions', {
+          headers,
+          data: {
+            expectedRevision: original.revision,
+            permissions: original.permissions,
+            active: false,
+          },
+        })
+      ).ok(),
+    ).toBe(true);
+    await modal.getByLabel('inventory', { exact: true }).uncheck();
+    await modal.getByRole('button', { name: 'Save permissions' }).click();
+    await expect(modal).toContainText('Permissions changed');
+    await expect(modal.getByLabel('Account active')).not.toBeChecked();
+    await expect(modal.getByLabel('inventory', { exact: true })).toBeChecked();
+  } finally {
+    const { revision } = (await (await request.get(url, { headers })).json()).content;
+    expect(
+      (
+        await request.put(url + '/permissions', {
+          headers,
+          data: {
+            expectedRevision: revision,
+            permissions: original.permissions,
+            active: original.user.active,
+          },
         })
       ).ok(),
     ).toBe(true);

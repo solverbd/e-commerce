@@ -17,6 +17,10 @@ public interface AccessUserRepository extends JpaRepository<AccessUser, String> 
     @Query("select u from AccessUser u where u.id=:id")
     Optional<AccessUser> lockById(String id);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from AccessUser u where u.role=:role and u.subject=:subject")
+    Optional<AccessUser> lockIdentity(StaffRole role, String subject);
+
     boolean existsByIdAndIsActiveTrueAndRevision(String id, int revision);
 
     @Query(

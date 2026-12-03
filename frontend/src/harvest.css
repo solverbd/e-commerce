@@ -359,6 +359,17 @@
 .catalog-tools {
   margin: 15px 0;
 }
+/* Free-form categories are not limited to the five seed groups. Keep sorting in view. */
+@media (min-width: 701px) {
+  .catalog-tools .chips {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .catalog-tools .sort-control {
+    flex: none;
+  }
+}
 .chip {
   border-radius: 9px;
   font-size: 12px;
