@@ -21,7 +21,7 @@ class JwtSessionTokensTest {
     void verifierRequiresOurKeyIssuerAudienceAndExpiry() {
         var key = key();
         var tokens = new JwtSessionTokens(key, clock);
-        var staff = new StaffPrincipal(StaffRole.MANAGER, "manager", 1, "test-session");
+        var staff = new StaffPrincipal(StaffRole.MANAGER, "manager", 1, "test-session", "test-only", 0, com.fruitpop.market.access.model.Features.ceiling(StaffRole.MANAGER));
         String valid = tokens.issue(staff, clock.instant(), clock.instant().plusSeconds(60));
         assertEquals("test-session", tokens.verify(valid).getId());
         assertUnauthorized(() -> new JwtSessionTokens(key(), clock).verify(valid));

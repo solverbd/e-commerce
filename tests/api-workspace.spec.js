@@ -13,12 +13,25 @@ test('inventory creates and archives via v1; hidden results span real server pag
   await enter(page);
   await inventory(page);
   const prefix = 'Page fixture ' + Date.now();
-  await page.getByRole('button', { name: 'Add fruit' }).click();
+  await page.getByRole('button', { name: 'Add product' }).click();
   const form = page.getByRole('dialog');
-  await form.getByLabel('Fruit name').fill(prefix + ' first');
-  await form.getByLabel('Description').fill('A fruit grown for this test.');
-  await form.getByRole('button', { name: 'Save fruit' }).click();
+  await form.getByLabel('Product name').fill(prefix + ' first');
+  await form.getByLabel('Category', { exact: true }).fill('Stationery');
+  await form.getByLabel('Sell by').selectOption('pack');
+  await form.getByLabel('Description').fill('A pack of lined notebooks.');
+  await form.getByRole('button', { name: 'Save product' }).click();
   const edit = page.getByLabel('Edit ' + prefix + ' first', { exact: true });
+  await expect(edit).toBeVisible();
+  await page.goto('/#shop');
+  await page.getByRole('button', { name: 'Stationery', exact: true }).click();
+  const card = page.locator('.product-card').filter({ hasText: prefix });
+  await expect(card.locator('img')).toHaveAttribute('src', '/images/product.svg');
+  await card.getByRole('button', { name: 'Add ' + prefix + ' first to cart' }).click();
+  await page.locator('.cart-nav').click();
+  await expect(page.getByRole('dialog')).toContainText(prefix + ' first');
+  await page.getByLabel('Close dialog').click();
+  await page.goto('/#manage');
+  await inventory(page);
   await edit.click();
   await form.getByRole('button', { name: 'Archive listing' }).click();
   await form.getByRole('button', { name: 'Confirm archive' }).click();
@@ -45,7 +58,7 @@ test('inventory creates and archives via v1; hidden results span real server pag
     expect(created.status()).toBe(201);
   }
   await page.getByLabel('Filter records').selectOption('Hidden');
-  await page.getByLabel('Search products or growers…').fill(prefix);
+  await page.getByLabel('Search products or shops…').fill(prefix);
   await expect(page.locator('.pager')).toContainText('26 records · Page 1 of 2');
   await expect(page.locator('tbody tr')).toHaveCount(25);
   await expect(page.locator('tr').filter({ has: edit })).toContainText('Archived');
@@ -80,4 +93,49 @@ test('revoking a vendor session clears only that workspace, not the manager sess
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The market studio.' })).toBeVisible();
+});
+
+test('directory grants change the vendor menu and the server scope together', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/#manage');
+  await enter(page);
+  await page.getByRole('button', { name: 'User permissions', exact: true }).click();
+  const token = await tokenFor(page, 'staff-session');
+  const headers = { Authorization: 'Bearer ' + token };
+  const list = await (await request.get('/api/v1/access/users?q=padma', { headers })).json();
+  const url = '/api/v1/access/users/' + list.content[0].userId;
+  const original = (await (await request.get(url, { headers })).json()).content;
+  try {
+    await page.getByRole('button', { name: 'Manage padma' }).click();
+    const modal = page.getByRole('dialog');
+    for (const key of original.permissions.filter((x) => x !== 'inventory'))
+      await modal.getByLabel(key, { exact: true }).uncheck();
+    await modal.getByRole('button', { name: 'Save permissions' }).click();
+    await expect(modal).toHaveCount(0);
+    await page.goto('/#vendor-portal');
+    await page.getByLabel('Choose your shop').selectOption('padma');
+    await enter(page);
+    await expect(page.locator('.workspace-tabs button')).toHaveCount(1);
+    await expect(page.locator('.workspace-tabs')).toHaveText('Inventory');
+    await expect(page.getByLabel('Edit Himsagar Mango')).toBeVisible();
+    const vendor = await tokenFor(page, 'vendor-session');
+    expect(
+      (
+        await request.get('/api/v1/staff/orders', {
+          headers: { Authorization: 'Bearer ' + vendor },
+        })
+      ).status(),
+    ).toBe(403);
+  } finally {
+    expect(
+      (
+        await request.put(url + '/permissions', {
+          headers,
+          data: { active: original.user.active, permissions: original.permissions },
+        })
+      ).ok(),
+    ).toBe(true);
+  }
 });

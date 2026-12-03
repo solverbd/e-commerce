@@ -4,23 +4,23 @@ test('market browsing, filters, sort, search, favorites and vendor storefronts',
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Good fruit, better days.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Local shops, one market.' })).toBeVisible();
   for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 940 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
-  await page.getByRole('button', { name: 'More fresh finds' }).click();
+  await page.getByRole('button', { name: 'More products' }).click();
   await expect(page.locator('.product-card')).toHaveCount(10);
   await page.getByRole('button', { name: 'Berries', exact: true }).click();
   await expect(page.locator('.product-card')).toHaveCount(2);
-  await page.getByLabel('Sort fruits').selectOption('high');
+  await page.getByLabel('Sort products').selectOption('high');
   await expect(page.locator('.name-link').first()).toHaveText('Plump Blueberries');
   await page.getByRole('button', { name: 'Save Plump Blueberries', exact: true }).click();
-  await page.getByRole('button', { name: 'View saved fruits' }).click();
+  await page.getByRole('button', { name: 'View saved products' }).click();
   await expect(page.locator('.product-card')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Search fruits', exact: true }).click();
+  await page.getByRole('button', { name: 'Search products', exact: true }).click();
   await page.getByLabel('Search the market').fill('kiwi');
-  await page.getByRole('button', { name: 'View 1 fruit', exact: true }).click();
+  await page.getByRole('button', { name: 'View 1 product', exact: true }).click();
   await expect(page.locator('.name-link')).toHaveText('Green Kiwi');
   await page.getByRole('button', { name: 'View Green Kiwi' }).click();
   await expect(page.getByRole('dialog')).toContainText('emerald-green');
@@ -82,7 +82,7 @@ test('inventory updates, integration settings, maintenance and vendor isolation'
   await page.getByRole('button', { name: 'Inventory', exact: true }).click();
   await page.getByLabel('Edit Royal Gala Apples').click();
   await page.getByLabel('Stock quantity').fill('24');
-  await page.getByRole('button', { name: 'Save fruit' }).click();
+  await page.getByRole('button', { name: 'Save product' }).click();
   await expect(page.locator('tr').filter({ hasText: 'Royal Gala Apples' })).toContainText('24');
   await page.getByRole('button', { name: 'Integrations', exact: true }).click();
   await page

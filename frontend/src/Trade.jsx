@@ -3,6 +3,7 @@ import { Plus, Trash2, Download, FileText } from 'lucide-react';
 import { Field, Status, ErrorNote } from './ui';
 import { money, delivery, massUnits, units, photo, todayBD } from './lib';
 import { download, pdf } from './exports';
+import { useChoices, ChoicePages } from './features/inventory/ChoicePages';
 export const layouts = ['Harvest', 'Classic', 'Minimal'];
 export function DocView({ doc: d }) {
   const [busy, B] = useState(false),
@@ -98,14 +99,16 @@ export function DocView({ doc: d }) {
     </div>
   );
 }
-export function DocForm({ ws, onSubmit, busy }) {
+export function DocForm({ ws, token, onSubmit, busy }) {
   const cfg = ws.settings,
-    products = ws.products.filter(
+    initial = ws.products.filter(
       (p) =>
         p.listed &&
         ws.vendors.some((v) => v.id === p.vendorId && v.active) &&
         (cfg.vendorMode !== 'Single' || p.vendorId === cfg.singleShop),
     );
+  const choices = useChoices('/staff/product-options?purpose=documents', token, initial);
+  const products = choices.rows;
   const blank = () => ({
     productId: products[0]?.id || '',
     quantity: 1,
@@ -209,6 +212,7 @@ export function DocForm({ ws, onSubmit, busy }) {
         </Field>
       </div>
       <h3>Line items</h3>
+      <ChoicePages label="products" choices={choices} />
       {ls.map((l, i) => (
         <div className="doc-line-form" key={i}>
           <div className="form-grid">
@@ -331,13 +335,14 @@ export function DocForm({ ws, onSubmit, busy }) {
     </form>
   );
 }
-export function Poster({ ws }) {
-  const ps = ws.products;
+export function Poster({ ws, token }) {
+  const choices = useChoices('/staff/product-options?purpose=poster', token, ws.products);
+  const ps = choices.rows;
   const [id, I] = useState(ps[0]?.id),
     [layout, L] = useState('Market card'),
     [format, F] = useState('Square'),
     [color, C] = useState(ws.settings.accent),
-    [line, S] = useState('Fresh from the fruit stand'),
+    [line, S] = useState('Discover this market pick'),
     [ready, R] = useState(false),
     [error, E] = useState('');
   const p = ps.find((p) => p.id === id),
@@ -381,7 +386,7 @@ export function Poster({ ws }) {
         g.font = `${bold ? '700' : '500'} ${n}px ${serif ? 'Fraunces' : '"DM Sans"'},Taka,sans-serif`;
         g.fillText(v, x, y, 1080 - 2 * m);
       };
-      text(ws.settings.name + '  /  GROWER EDIT', m, 66, 26, '#223e2c', true);
+      text(ws.settings.name + '  /  SHOP EDIT', m, 66, 26, '#223e2c', true);
       g.fillStyle = color;
       g.fillRect(0, cut, 1080, 12);
       const ink = layout === 'Night market' ? '#fff9e9' : '#20382b',
@@ -404,7 +409,7 @@ export function Poster({ ws }) {
       g.lineTo(1012, h - 154);
       g.stroke();
       g.textAlign = 'right';
-      text('SHOP THE HARVEST  ↗', 1012, h - 76, 24, ink, true);
+      text('SHOP THE MARKET  ↗', 1012, h - 76, 24, ink, true);
       g.textAlign = 'left';
       R(true);
     })().catch((e) => active && E(e.message));
@@ -412,7 +417,13 @@ export function Poster({ ws }) {
       active = false;
     };
   }, [p, format, layout, color, line, ws.settings.name]);
-  if (!p) return <p>Add a product before designing a poster.</p>;
+  if (!p)
+    return (
+      <>
+        <ChoicePages label="products" choices={choices} />
+        {!choices.loading && !choices.error && <p>No products available for this poster.</p>}
+      </>
+    );
   return (
     <div className="poster-grid work-panel padded">
       <div className="stack-form">
@@ -426,6 +437,7 @@ export function Poster({ ws }) {
             ))}
           </select>
         </Field>
+        <ChoicePages label="products" choices={choices} />
         <Field label="Art direction">
           <select value={layout} onChange={(e) => L(e.target.value)}>
             <option>Market card</option>

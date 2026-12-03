@@ -31,6 +31,8 @@ services:
       DB_USER: fruitpop
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET:-}
       BACKUP_DIR: /app/backups
       BACKUP_KEY: ${BACKUP_KEY:-}

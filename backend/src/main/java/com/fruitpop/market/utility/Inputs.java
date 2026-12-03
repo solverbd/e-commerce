@@ -48,7 +48,6 @@ public final class Inputs {
         return p;
     }
 
-    public static final List<String> CATEGORIES = List.of("Tropical", "Berries", "Citrus", "Orchard", "Exotic");
     public static final List<String> AREAS = List.of(
         "Dhanmondi",
         "Banani",

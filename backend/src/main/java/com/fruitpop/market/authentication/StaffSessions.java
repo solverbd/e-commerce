@@ -1,7 +1,8 @@
 package com.fruitpop.market.authentication;
 
+import com.fruitpop.market.access.repository.AccessUserRepository;
+import com.fruitpop.market.access.repository.StaffAccountRepository;
 import com.fruitpop.market.model.SessionGrant;
-import com.fruitpop.market.repository.StaffAccountRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,10 +22,12 @@ public class StaffSessions {
     // Keyed by a random jti, not by the JWT. A valid signature alone never creates a session.
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
     private final StaffAccountRepository accounts;
+    private final AccessUserRepository users;
     private final JwtSessionTokens tokens;
     private final Clock clock;
 
-    StaffSessions(StaffAccountRepository accounts, JwtSessionTokens tokens, Clock clock) {
+    StaffSessions(AccessUserRepository users, StaffAccountRepository accounts, JwtSessionTokens tokens, Clock clock) {
+        this.users = users;
         this.accounts = accounts;
         this.tokens = tokens;
         this.clock = clock;
@@ -33,7 +36,9 @@ public class StaffSessions {
     public SessionGrant open(StaffRole role, String subject, String name, String credentialVersion) {
         String sid = UUID.randomUUID().toString();
         Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS), expires = now.plus(LIFETIME);
-        var principal = new StaffPrincipal(role, subject, accounts.auditId(role, subject), sid);
+        var user = users.findByRoleAndSubject(role, subject).filter(u -> u.getIsActive()).orElseThrow(JwtSessionTokens::unauthorized);
+        var principal = new StaffPrincipal(role, subject, accounts.auditId(role, subject), sid, user.getId(), user.revision(), user.permissions());
+        if (role == StaffRole.REPRESENTATIVE) principal.require("desk");
         String jwt = tokens.issue(principal, now, expires);
         sessions.put(sid, new Session(principal, expires, credentialVersion));
         return new SessionGrant(jwt, "Bearer", expires, role.label(), principal.vendor(), name);
@@ -46,7 +51,11 @@ public class StaffSessions {
         var p = session.principal;
         if (!p.subject().equals(jwt.getSubject()) || !p.role().name().equals(jwt.getClaim("role").asString()) ||
             !session.expires.equals(jwt.getExpiresAtAsInstant())) throw JwtSessionTokens.unauthorized();
-        if (p.role() != StaffRole.MANAGER) {
+        if (!users.existsByIdAndIsActiveTrueAndRevision(p.userId(), p.revision())) {
+            sessions.remove(p.sessionId(), session);
+            throw JwtSessionTokens.unauthorized();
+        }
+        if (p.role() == StaffRole.VENDOR || p.role() == StaffRole.REPRESENTATIVE) {
             var active = p.role() == StaffRole.VENDOR ? accounts.vendor(p.subject()) : accounts.representative(p.subject());
             if (active.isEmpty() || !Credentials.same(active.get().passwordHash(), session.credentialVersion)) {
                 sessions.remove(p.sessionId(), session);

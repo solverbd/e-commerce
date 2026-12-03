@@ -13,7 +13,7 @@ public final class IntentModel {
         "payment",
         "pay payment online gateway checkout cash cod cards methods collect prepaid টাকা পেমেন্ট নগদ পরিশোধ ক্যাশ অনলাইন",
         "picks",
-        "picks fruit fruits recommendation suggest recommend shopping stock buy best fresh available seasonal basket ফল পছন্দ তাজা মৌসুমি স্টক"
+        "picks product products item category পণ্য fruit fruits recommendation suggest recommend shopping stock buy best fresh available seasonal basket ফল পছন্দ তাজা মৌসুমি স্টক"
     );
     final Map<String, Map<String, Integer>> counts = new TreeMap<>();
     final Map<String, Integer> sizes = new HashMap<>();

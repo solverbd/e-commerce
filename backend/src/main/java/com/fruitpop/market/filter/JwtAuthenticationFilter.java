@@ -5,7 +5,7 @@ import com.fruitpop.market.authentication.StaffSessions;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
-import java.util.List;
+import java.util.ArrayList;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,7 +28,9 @@ public final class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (req.getHeader("Authorization") != null) {
             try {
                 var principal = sessions.authenticate(BearerTokens.read(req));
-                var roles = List.of(new SimpleGrantedAuthority("ROLE_" + principal.role().name()));
+                var roles = new ArrayList<SimpleGrantedAuthority>();
+                roles.add(new SimpleGrantedAuthority("ROLE_" + principal.role().name()));
+                principal.permissions().forEach(f -> roles.add(new SimpleGrantedAuthority("feature:" + f)));
                 var context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, roles));
                 SecurityContextHolder.setContext(context);

@@ -28,7 +28,7 @@ export function Details({ p, cart, toggle, saved, add, onClose, shop }) {
   const [q, setQ] = useState(1);
   const max = Math.min(99, p.stock) - (cart[p.id] || 0);
   return (
-    <Modal title="Fruit details" onClose={onClose} wide>
+    <Modal title="Product details" onClose={onClose} wide>
       <div className="detail-grid">
         <div className="detail-photo" style={{ background: p.color }}>
           <img src={photo(p.photo)} alt={p.name} />
@@ -66,7 +66,7 @@ export function Details({ p, cart, toggle, saved, add, onClose, shop }) {
             <button
               className={'icon-btn outlined ' + (saved ? 'pink-text' : '')}
               onClick={() => toggle(p.id)}
-              aria-label={saved ? 'Remove from saved' : 'Save fruit'}
+              aria-label={saved ? 'Remove from saved' : 'Save product'}
               aria-pressed={saved}
             >
               <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
@@ -99,7 +99,7 @@ export function SearchPanel({ products, onClose, results, details }) {
         <Search size={20} />
         <input
           autoFocus
-          placeholder="Search fruits, categories or growers…"
+          placeholder="Search products, categories or shops…"
           aria-label="Search the market"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -108,7 +108,7 @@ export function SearchPanel({ products, onClose, results, details }) {
           <ArrowRight size={18} />
         </button>
       </form>
-      <p className="small-label">{q ? `${matches.length} MATCHING FRUITS` : 'FRESH PICKS'}</p>
+      <p className="small-label">{q ? `${matches.length} MATCHING PRODUCTS` : 'MARKET PICKS'}</p>
       <div className="search-results">
         {matches.slice(0, 5).map((p) => (
           <button key={p.id} className="search-hit" onClick={() => details(p)}>
@@ -126,11 +126,11 @@ export function SearchPanel({ products, onClose, results, details }) {
       </div>
       {!matches.length ? (
         <Blank icon={Search} title="No matches yet">
-          Try “mango”, “berries” or a grower’s name.
+          Try a product, category or shop name.
         </Blank>
       ) : (
         <button className="button light block" onClick={() => results(q)}>
-          View {matches.length} {matches.length === 1 ? 'fruit' : 'fruits'}
+          View {matches.length} {matches.length === 1 ? 'product' : 'products'}
           <ArrowRight size={15} />
         </button>
       )}
@@ -237,8 +237,8 @@ export function Basket({
           </button>
         </>
       ) : (
-        <Blank title="A little empty in here" label="Explore fresh fruits" action={browse}>
-          Your next favorite fruit is waiting. Add a few fresh picks to your cart.
+        <Blank title="A little empty in here" label="Explore products" action={browse}>
+          Browse the catalog and add a product to your cart.
         </Blank>
       )}
     </Modal>
@@ -395,7 +395,7 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
           </h3>
           <div className="payment-options">
             {[
-              ['COD', 'Cash on delivery', 'Pay when your fruits arrive.', Wallet],
+              ['COD', 'Cash on delivery', 'Pay when your order arrives.', Wallet],
               ...(data.onlinePayment
                 ? [
                     [
