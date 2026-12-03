@@ -44,6 +44,15 @@ public class StaffAccountRepository {
         return db.rows("SELECT s.id FROM shops s WHERE NOT EXISTS (SELECT 1 FROM access_users u WHERE u.role_name='VENDOR' AND u.subject_id=s.id)")
             .stream().map(row -> (String)row.get("id")).toList();
     }
+    public java.util.List<String> formerRepsWithContactEmail() {
+        return db.rows("""
+            SELECT e.id FROM employees e JOIN access_users u ON u.subject_id=e.id AND u.role_name='REPRESENTATIVE'
+            WHERE e.support_agent=false AND u.email NOT LIKE '%@accounts.invalid'
+            """).stream().map(row -> (String) row.get("id")).toList();
+    }
+    public void clearDormantDeskCredentials() {
+        db.write("UPDATE employees SET password_hash=NULL WHERE support_agent=false AND password_hash IS NOT NULL");
+    }
     public java.util.List<java.util.Map<String,Object>> unmappedReps() {
         return db.rows("SELECT e.id,e.email FROM employees e WHERE e.support_agent=true AND NOT EXISTS (SELECT 1 FROM access_users u WHERE u.role_name='REPRESENTATIVE' AND u.subject_id=e.id)");
     }

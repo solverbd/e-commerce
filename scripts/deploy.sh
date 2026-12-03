@@ -4,7 +4,7 @@ set -euo pipefail
 : "${MARKET_IMAGE:?CI must pass an immutable image digest}" "${COMPOSE_ENV_FILE:?Set production env file path}"
 : "${MARKET_COMPOSE_PROJECT:?Set the existing Compose project name}"
 [[ $MARKET_IMAGE =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ && -r $COMPOSE_ENV_FILE ]]
-compose=(docker compose -p "$MARKET_COMPOSE_PROJECT" --env-file "$COMPOSE_ENV_FILE" -f compose.yaml)
+compose=(docker compose -p "$MARKET_COMPOSE_PROJECT" --env-file "$COMPOSE_ENV_FILE")
 current=$("${compose[@]}" ps -q market)
 old=''
 if [[ -n $current ]]; then old=$(docker inspect --format '{{.Image}}' "$current"); fi

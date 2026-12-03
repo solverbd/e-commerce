@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { enterWorkspace } from './fixture-login.js';
 import fs from 'node:fs/promises';
 import { unzipSync, strFromU8 } from 'fflate';
 const btn = (page, name) => page.getByRole('button', { name, exact: true });
 const choose = (page, tab) => btn(page, tab).click();
 async function manager(page) {
   await page.goto('/#manage');
-  await choose(page, 'Enter demo workspace');
+  await enterWorkspace(page);
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
 }
 async function studio(page, tab) {
@@ -151,7 +152,7 @@ test('employee attendance, payroll and customer to representative chat on separa
   ])
     await dialog.getByLabel(field, { exact: true }).fill(v);
   await dialog.getByLabel('Allow representative desk sign-in').check();
-  await dialog.getByLabel('New desk password (leave blank to keep)').fill(pw);
+  await dialog.getByLabel('New desk password (required to enable)').fill(pw);
   await choose(dialog, 'Save employee');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await choose(page, 'Record attendance');

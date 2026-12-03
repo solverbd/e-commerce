@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.fasterxml.jackson.databind.*;
 import com.fruitpop.market.MarketApplication;
-import com.fruitpop.market.backup.service.impl.SnapshotWriter;
+import com.fruitpop.market.testing.MysqlFixture;
 import com.fruitpop.market.bootstrap.MarketSeed;
 import com.fruitpop.market.repository.MarketRepository;
 import com.fruitpop.market.testing.FixtureTime;
@@ -17,10 +17,13 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
 
 /** The suite must never reset an operator's live or recovery database. */
+@Tag("mysql-fixture")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 abstract class MarketHttpFixture {
     ServletWebServerApplicationContext context;
     MarketRepository db;
+    MysqlFixture mysql;
+    final String shopPassword = UUID.randomUUID().toString();
     String base, admin;
     final String managerPassword = UUID.randomUUID().toString();
     final String rootPassword = UUID.randomUUID().toString();
@@ -34,13 +37,7 @@ abstract class MarketHttpFixture {
 
     @BeforeAll
     void start() throws Exception {
-        String url = System.getenv().getOrDefault(
-            "MYSQL_TEST_URL",
-            "jdbc:h2:mem:" + getClass().getSimpleName() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=UNIT"
-        );
-        if (
-            !url.startsWith("jdbc:h2:mem:") && !url.matches("jdbc:mysql://[^/]+/fruitpop_test(?:\\?.*)?")
-        ) throw new IllegalArgumentException("Use an isolated fruitpop_test database.");
+        mysql = MysqlFixture.verified();
         // A Java-only checkout can exercise encryption without Node. When packaged, the real project resource takes precedence.
         var sample = backupDir.resolve("source.zip");
         try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(sample))) {
@@ -53,16 +50,16 @@ abstract class MarketHttpFixture {
         context = (ServletWebServerApplicationContext) new SpringApplicationBuilder(
             MarketApplication.class, FixtureTime.class
         ).run(
-            "--spring.profiles.active=" + (demoFixture() ? "demo" : "qa"),
+            "--app.demo=" + demoFixture(),
             "--app.admin-password=" + managerPassword,
             "--SUPER_ADMIN_EMAIL=" + (directoryFixture() ? "root@example.test" : ""),
             "--SUPER_ADMIN_PASSWORD=" + (directoryFixture() ? rootPassword : ""),
             "--app.live=false", "--ENABLE_LIVE_MAIL=false",
             "--server.port=0",
             "--server.address=127.0.0.1",
-            "--spring.datasource.url=" + url,
-            "--spring.datasource.username=" + System.getenv().getOrDefault("MYSQL_TEST_USER", "sa"),
-            "--spring.datasource.password=" + System.getenv().getOrDefault("MYSQL_TEST_PASSWORD", ""),
+            "--spring.datasource.url=" + mysql.url(),
+            "--spring.datasource.username=" + MysqlFixture.USER,
+            "--spring.datasource.password=" + mysql.password(),
             "--app.backup-source=" + sample,
             "--BACKUP_DIR=" + backupDir,
             "--BACKUP_KEY=" + (demoFixture() ? "" : Base64.getEncoder().encodeToString(new java.security.SecureRandom().generateSeed(32))),
@@ -76,15 +73,9 @@ abstract class MarketHttpFixture {
 
     @BeforeEach
     void reset() throws Exception {
-        // Never run against a production database. Test fixtures live only in the isolated database above.
-        if ("MySQL".equals(db.engine())) assertEquals(
-            "fruitpop_test",
-            db.one("SELECT DATABASE() AS db").get("db")
-        );
-        var tables = new ArrayList<>(SnapshotWriter.TABLES);
-        Collections.reverse(tables);
-        for (String t : tables) db.write("DELETE FROM " + t);
+        mysql.reset();
         context.getBean(MarketSeed.class).run(null);
+        if (demoFixture()) db.write("UPDATE shops SET password_hash=?", com.fruitpop.market.authentication.Credentials.hash(shopPassword));
         context.getBean(FixtureTime.class).advance(Duration.ofHours(9));
         admin = ok("/staff/login", Map.of("password", managerPassword), null).path("token").asText();
     }

@@ -23,20 +23,18 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final StaffAccountRepository accounts;
     private final StaffSessions sessions;
     private final RequestLimiter limiter;
-    private final boolean demo;
     private final String managerPassword;
 
     public AuthenticationServiceImpl(AccessUserRepository users, BootstrapAdmin bootstrap, StaffAccountRepository accounts, StaffSessions sessions, RequestLimiter limiter,
-            @Value("${app.demo}") boolean demo, @Value("${app.admin-password}") String managerPassword) {
+            @Value("${app.admin-password}") String managerPassword) {
         this.users = users;
         this.bootstrap = bootstrap;
         this.accounts = accounts;
         this.sessions = sessions;
         this.limiter = limiter;
-        this.demo = demo;
         this.managerPassword = managerPassword;
-        if (!demo && (managerPassword.isBlank() || managerPassword.length() < 12 || managerPassword.length() > Credentials.MAX_PASSWORD_CHARS)) {
-            throw new IllegalStateException("Set ADMIN_PASSWORD to a strong password of 12–180 characters for a non-demo deployment.");
+        if (managerPassword.isBlank() || managerPassword.length() < 12 || managerPassword.length() > Credentials.MAX_PASSWORD_CHARS) {
+            throw new IllegalStateException("Set ADMIN_PASSWORD to a strong password of 12–180 characters for the store.");
         }
     }
 
@@ -55,13 +53,13 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             }
             case SUPER_MANAGEMENT, MANAGER -> {
                 boolean valid = user.role()==StaffRole.MANAGER && user.subject().equals("manager")
-                    ? demo || Credentials.same(managerPassword,password) : Credentials.verify(password,user.credential());
+                    ? Credentials.same(managerPassword,password) : Credentials.verify(password,user.credential());
                 if (!valid) throw invalidCredentials();
                 yield sessions.open(user.role(),user.subject(),user.username(),"");
             }
             case VENDOR -> {
                 var account = accounts.vendor(user.subject()).orElseThrow(AuthenticationServiceImpl::invalidCredentials);
-                if (!demo && !Credentials.verify(password,account.passwordHash())) throw invalidCredentials();
+                if (!Credentials.verify(password,account.passwordHash())) throw invalidCredentials();
                 yield sessions.open(user.role(),account.id(),account.name(),account.passwordHash());
             }
             case REPRESENTATIVE -> throw invalidCredentials(); // separate support desk login

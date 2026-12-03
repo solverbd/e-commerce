@@ -23,9 +23,9 @@ public final class UserDtos {
         }
     }
 
-    public record Detail(User user, Set<String> permissions, Set<String> assignable) {
+    public record Detail(User user, int revision, Set<String> permissions, Set<String> assignable) {
         public static Detail from(AccessUser u) {
-            return new Detail(User.from(u), u.permissions(), Features.ceiling(u.role()));
+            return new Detail(User.from(u), u.revision(), u.permissions(), Features.ceiling(u.role()));
         }
     }
 
@@ -43,6 +43,7 @@ public final class UserDtos {
     }
 
     public record Policy(
+        @NotNull @PositiveOrZero Integer expectedRevision,
         @NotNull Boolean active,
         @NotNull @Size(max = 32) Set<@NotBlank @Size(max = 32) String> permissions
     ) {}

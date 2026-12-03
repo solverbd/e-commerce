@@ -67,6 +67,14 @@ class DirectoryServiceImpl implements DirectoryService {
     @Override
     public void backfill() {
         provision(StaffRole.MANAGER, "manager", "manager", null);
+        // Repair rows left by earlier versions before provisioning another account at a released address.
+        legacy.clearDormantDeskCredentials();
+        for (String id : legacy.formerRepsWithContactEmail()) {
+            var u = users.lockIdentity(StaffRole.REPRESENTATIVE, id).orElseThrow();
+            releaseEmail(u);
+            u.setUpdateBy(legacy.provisioningActor());
+        }
+        users.flush();
         if (!bootstrap.email().isEmpty()) {
             var root = provision(StaffRole.SUPER_ADMIN, "superadmin", "superadmin", bootstrap.email());
             if (!root.email().equals(bootstrap.email())) {
@@ -75,7 +83,7 @@ class DirectoryServiceImpl implements DirectoryService {
             }
         }
         for (String id : legacy.unmappedShops()) shop(id);
-        for (var rep : legacy.unmappedReps()) representative((String) rep.get("id"), (String) rep.get("email"));
+        for (var rep : legacy.unmappedReps()) syncRepresentative((String) rep.get("id"), (String) rep.get("email"), true);
     }
 
     /** Changing a subordinate's credentials must not confer access the administrator cannot delegate. */
@@ -83,7 +91,7 @@ class DirectoryServiceImpl implements DirectoryService {
     public void requireCredentialControl(StaffPrincipal actor, StaffRole role, String subject) {
         actor.requireManages(role);
         users
-            .findByRoleAndSubject(role, subject)
+            .lockIdentity(role, subject)
             .map(AccessUser::permissions)
             .orElse(Features.ceiling(role))
             .forEach(actor::require);
@@ -94,10 +102,20 @@ class DirectoryServiceImpl implements DirectoryService {
         provision(StaffRole.VENDOR, shopId, shopId, null);
     }
 
+    private static void releaseEmail(AccessUser u) {
+        if (!u.email().endsWith("@accounts.invalid")) u.changeEmail(UUID.randomUUID() + "@accounts.invalid");
+    }
+
     @Override
-    public void representative(String employeeId, String email) {
-        var u = provision(StaffRole.REPRESENTATIVE, employeeId, "desk." + employeeId, email);
-        if (!u.email().equals(canonical(email))) u.changeEmail(canonical(email));
+    public void syncRepresentative(String employeeId, String email, boolean eligible) {
+        var existing = users.lockIdentity(StaffRole.REPRESENTATIVE, employeeId);
+        if (!eligible) {
+            // Keep the UUID, policy and audit trail. HR owns the real address until desk access returns.
+            existing.ifPresent(DirectoryServiceImpl::releaseEmail);
+        } else {
+            var u = existing.orElseGet(() -> provision(StaffRole.REPRESENTATIVE, employeeId, "desk." + employeeId, email));
+            if (!u.email().equals(canonical(email))) u.changeEmail(canonical(email));
+        }
     }
 
     @Override
@@ -163,14 +181,21 @@ class DirectoryServiceImpl implements DirectoryService {
     private Detail manageable(StaffPrincipal actor, AccessUser u) {
         var assignable = new HashSet<>(Features.ceiling(u.role()));
         assignable.retainAll(actor.permissions());
-        return new Detail(User.from(u), u.permissions(), Set.copyOf(assignable));
+        return new Detail(User.from(u), u.revision(), u.permissions(), Set.copyOf(assignable));
     }
 
     @Override
     public Detail policy(StaffPrincipal actor, String id, Policy b) {
         var u = editable(actor, id);
+        if (u.revision() != b.expectedRevision()) throw new ResponseStatusException(
+            HttpStatus.CONFLICT, "Permissions changed since you opened this account. Review the current policy."
+        );
         allowed(u.role(), b.permissions());
-        b.permissions().forEach(actor::require);
+        var current = u.permissions();
+        boolean reactivating = !u.getIsActive() && b.active();
+        // Retaining or explicitly revoking is not granting. Reactivation grants effective access anew.
+        for (String key : b.permissions()) if (reactivating || !current.contains(key)) actor.require(key);
+        if (current.equals(b.permissions()) && u.getIsActive().equals(b.active())) return manageable(actor, u);
         u.setPolicy(b.permissions(), b.active());
         users.flush();
         events.publishEvent(new AccountAccessChanged(u.role(), u.subject()));

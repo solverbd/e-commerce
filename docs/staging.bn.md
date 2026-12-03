@@ -1,14 +1,14 @@
 # ৯ · নিজের অ্যাকাউন্ট দিয়ে বাইরের সেবার আলাদা পরীক্ষা
 
-**আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।** লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। সেই মাসের `fruitpop_month`, গ্রাহকের তালিকা, password বা backup এই পরীক্ষায় নেবেন না।
+**আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।** লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। কোনো দ্বিতীয় DB, গ্রাহক তালিকার কপি বা production dump লাগবে না।
 
-**স্টেজিং** মানে জনসাধারণের দোকান খোলার আগে নিয়ন্ত্রিত আলাদা দোকান। **Sandbox** এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। **Acceptance** মানে একই ঘটনার প্রমাণ *দুই জায়গায়* মেলা: FruitPop-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।
+**স্টেজিং** মানে জনসাধারণের দোকান খোলার আগে একই দোকানের নিয়ন্ত্রিত pre-launch সময়। **Sandbox** এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। **Acceptance** মানে একই ঘটনার প্রমাণ *দুই জায়গায়* মেলা: FruitPop-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।
 
 **শেষ নথিভুক্ত অবস্থা (১৮ নভেম্বর ২০২৬, UTC): বাহ্যিক যাচাই হয়নি (`BLOCKED`)।** অনুমোদিত public HTTPS staging origin, operator-এর merchant sandbox credentials, test inbox/sender বা model account নিয়ে পরীক্ষা হয়নি। কোনো টাকা কাটা, পার্সেল বুক, বাইরের mail বা AI call-কে সফল বলা হচ্ছে না। নিচের ধাপগুলি **আপনি/আপনার অনুমোদিত অপারেটর নিজের credentials দিয়ে নিজের পরিবেশে** করবেন। চাবি, password, OTP, test card বা private link চ্যাট/Git-এ দেবেন না।
 
-## ১. শুরু করার অনুমতি ও আলাদা জায়গা
+## ১. শুরু করার অনুমতি ও সীমা
 
-1. [VPS নির্দেশিকা](setup-vps.bn.md) দিয়ে স্বাভাবিক প্রোফাইলে **স্বতন্ত্র staging** তৈরি করুন: নিজস্ব ডোমেইন, DB, volume, Compose project name, manager password, `.fpop` চাবি ও সুরক্ষিত env-file (যেমন `/etc/fruitpop/staging.env`, অনুমতি ৬০০)। Production dump/প্রাপকের তালিকা import নয়। একই host-এ দুই দোকান রাখলে app port-ও আলাদা হতে হবে ও Nginx সঠিক port-এ যাবে; নতুনদের জন্য আলাদা VPS সহজ।
+1. [VPS নির্দেশিকা](setup-vps.bn.md) অনুযায়ী **একমাত্র `fruitpop` ও একটিমাত্র backend** রাখুন। কেবল public launch-এর **আগে**, বাস্তব গ্রাহক/লেনদেন/queue না থাকলে, HTTPS access নিয়ন্ত্রিত রেখে আর নিজের পরীক্ষার পরিচয় দিয়ে নিচের কাজ করা যায়। Sandbox অর্ডারও একই DB-তে রেকর্ড হবে। **চলমান live দোকানে এই পরীক্ষাগুলি করবেন না**; সে ক্ষেত্রে `BLOCKED` লিখুন। Live ও staging app একসঙ্গে একই DB-তে নয়।
 2. দায়িত্বপ্রাপ্ত ব্যক্তি, পরীক্ষার সময়, কোন account/inbox ব্যবহার করবেন ও অনুমোদিত খরচ লিখুন। Auto-dispatch, CRM ও analytics বন্ধ। পুরোনো campaign/queued job/booking নেই নিশ্চিত করুন। একবারে এক সেবা পরীক্ষা করুন। সেবাদাতার সঙ্গে **পরীক্ষায় সত্যিই pickup/টাকা নেওয়া হবে না** নিশ্চিত না হলে সেখানে থামুন।
 3. আপনার **নিজের** merchant/provider console থেকে **sandbox-এর** চাবি/ID সংগ্রহ করুন। অফিসিয়াল নথি/সহায়তা থেকে বর্তমান API, endpoint, এলাকার পরিচয় ও test instrument মেলান। কেবল production access পাওয়া গেলে সেটিকে পরীক্ষার চাবি হিসেবে ব্যবহার নয়। ইমেইলে শুধু নিজের নিয়ন্ত্রিত প্রাপক, AI-এ সীমিত quota। Credentials সার্ভারে বসান, React বা UI-র textbox-এ নয়।
 
@@ -23,7 +23,7 @@
 
 `COURIER_AREAS`-এর রূপ: `{"Dhanmondi":{"redx":<সংখ্যা>,"city":<সংখ্যা>,"zone":<সংখ্যা>}}`। `<সংখ্যা>` কোনো বৈধ ID নয়; নিজের ঐ পরিবেশের integer বসিয়েই বৈধ JSON হয়। Sandbox থেকে production-এ নীরব fallback নেই।
 
-4. Env change-এর পরে **staging** app container নতুন করে তৈরি করুন; যেমন আলাদা VPS-এ সেই ফাইল ও প্রকল্প দিয়ে স্টেজিং স্থাপনের পর `sudo docker compose -p fruitpop-staging --env-file /etc/fruitpop/staging.env up -d --no-deps --force-recreate market` (প্রকল্পের মূলে, নিজের স্থাপিত project name ব্যবহার করুন)। Site settings-এ **Automatic delivery booking** বন্ধ আছে দেখুন। Manager → Integrations → Configure → দরকারি সেবায় Enable this connection → **External (sandbox)** → **Save connection**। `Check saved config` সবুজ হলেও তা merchant লেনদেন নয়। Mail/AI-র মান server-এই থাকে।
+4. উপরের শর্ত মিটলে env change-এর পরে বিদ্যমান project ও env-file ব্যবহার করে **শুধু app** পুনরায় চালান (`market up -d --no-deps --force-recreate market`, VPS-এর `market` function দিয়ে)। Site settings-এ **Automatic delivery booking** বন্ধ আছে দেখুন। Manager → Integrations → Configure → দরকারি সেবায় Enable this connection → **External (sandbox)** → **Save connection**। `Check saved config` সবুজ হলেও তা merchant লেনদেন নয়। Mail/AI-র মান server-এই থাকে।
 5. আগেই Bash terminal-এ `RUN_START=$(date -u +%FT%TZ)` দিন ও সময়টি ব্যক্তিগত খাতায় লিখুন। পরে এই একই terminal রাখুন। সব সিস্টেমে ঘড়ি সঠিক থাকা চাই। পরীক্ষার **পরে** সময় নিলে script আগের রেকর্ড গ্রহণ করবে না।
 
 **ঐচ্ছিক প্রাথমিক তালিকা:** secret manager থেকে private process-এ মানগুলি আগে থেকেই দেওয়া থাকলে প্রকল্পের মূলে `python3 scripts/staging-check.py`। এই রূপে network ব্যবহার/কাউকে login করে না এবং `.env` নিজে পড়ে না। `CONFIG_ONLY` = মান উপস্থিত, authentication হয়নি। `BLOCKED` = প্রয়োজন মেটেনি; কোনো blocker থাকলে exit 2, Steadfast-এর ক্ষেত্রে এ সংস্করণে প্রত্যাশিত। `env`, `set -x` বা পুরো Compose config print করে গোপন মান প্রকাশ করবেন না।

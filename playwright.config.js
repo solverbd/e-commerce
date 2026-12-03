@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
-// Isolated, in-memory fixture only. Never point these tests at a shared store.
+import { randomUUID } from 'node:crypto';
+// Mutating tests: the test-only Java launcher verifies the ephemeral MySQL owner before any writes.
+process.env.FRUITPOP_BROWSER_PASSWORD ??= randomUUID();
 const baseURL = 'http://127.0.0.1:18081';
 export default defineConfig({
   testDir: './tests',
@@ -17,13 +19,12 @@ export default defineConfig({
         }
       : {},
   },
-  webServer:
-    process.env.FRUITPOP_USE_TEST_FIXTURE === '1'
-      ? undefined
-      : {
-          command: `mvn -q -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=demo '-Dspring-boot.run.arguments=--server.port=18081 --server.address=127.0.0.1 --spring.datasource.url=jdbc:h2:mem:ui;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=UNIT --spring.web.resources.static-locations=file:${resolve('frontend/dist')}/'`,
-          url: baseURL + '/api/v1/store',
-          timeout: 120000,
-          reuseExistingServer: false,
-        },
+  webServer: {
+    command:
+      'mvn -q -f backend/pom.xml test-compile spring-boot:test-run -Dspring-boot.run.main-class=com.fruitpop.market.testing.BrowserFixture',
+    env: { FRUITPOP_UI_DIST: resolve('frontend/dist') },
+    url: baseURL + '/fixture-ready.txt',
+    timeout: 120000,
+    reuseExistingServer: false,
+  },
 });

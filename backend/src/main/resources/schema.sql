@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS backup_runs (id VARCHAR(42) PRIMARY KEY, trigger_kind
 CREATE TABLE IF NOT EXISTS stationery_templates (id VARCHAR(42) PRIMARY KEY, title VARCHAR(60) NOT NULL UNIQUE, layout_name VARCHAR(16) NOT NULL, heading VARCHAR(90) NOT NULL, footer_note VARCHAR(300) NOT NULL, accent VARCHAR(7) NOT NULL, show_address BOOLEAN NOT NULL, show_weights BOOLEAN NOT NULL, price_first BOOLEAN NOT NULL, is_default BOOLEAN NOT NULL);
 CREATE TABLE IF NOT EXISTS doc_appearance (doc_id VARCHAR(40) PRIMARY KEY, template_label VARCHAR(60) NOT NULL, show_address BOOLEAN NOT NULL, show_weights BOOLEAN NOT NULL, price_first BOOLEAN NOT NULL, FOREIGN KEY(doc_id) REFERENCES trade_docs(id));
 
--- Customer vouchers; additive on existing MySQL/H2 databases. No edits to historical prices.
+-- Customer vouchers; additive on existing MySQL databases. No edits to historical prices.
 CREATE TABLE IF NOT EXISTS customer_coupons (
  id VARCHAR(42) PRIMARY KEY, phone VARCHAR(18) NOT NULL, redeem_code VARCHAR(40) NOT NULL UNIQUE,
  kind VARCHAR(10) NOT NULL, face_value INT NOT NULL, min_subtotal INT NOT NULL, max_discount INT NOT NULL,

@@ -9,7 +9,7 @@ COPY scripts ./scripts
 COPY tests ./tests
 COPY docs ./docs
 COPY .github/workflows ./.github/workflows
-COPY .env.example .dockerignore .gitignore Dockerfile compose.yaml README.md playwright.config.js ./
+COPY .env.example .dockerignore .gitignore Dockerfile compose.yaml compose.app.yaml README.md playwright.config.js ./
 RUN npm run build
 
 FROM maven:3.9-eclipse-temurin-21 AS build

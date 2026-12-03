@@ -180,6 +180,9 @@ function Journal({ data, save, busy }) {
   );
 }
 function EmployeeForm({ person: p = {}, credentials, busy, save }) {
+  const [agent, setAgent] = useState(!!p.supportAgent);
+  const [active, setActive] = useState(p.active ?? true);
+  const enabling = agent && (!p.supportAgent || (active && !p.active));
   return (
     <form
       className="stack-form"
@@ -188,7 +191,7 @@ function EmployeeForm({ person: p = {}, credentials, busy, save }) {
         save({
           ...f,
           id: p.id || '',
-          active: !!f.active,
+          active,
           supportAgent: credentials ? !!f.supportAgent : !!p.supportAgent,
         });
       }}
@@ -210,27 +213,52 @@ function EmployeeForm({ person: p = {}, credentials, busy, save }) {
             defaultValue={p[k] ?? (k === 'joinedOn' ? todayBD() : '')}
             min={t === 'number' ? 0 : undefined}
             step={t === 'number' ? '.01' : undefined}
+            readOnly={k === 'email' && p.supportAgent && !credentials}
             required
           />
         ))}
       </div>
       <label className="check-inline">
-        <input name="active" type="checkbox" defaultChecked={p.active ?? true} /> Active employee
+        <input
+          name="active"
+          type="checkbox"
+          checked={active}
+          onChange={(e) => setActive(e.target.checked)}
+          disabled={!credentials && !!p.supportAgent}
+        />{' '}
+        Active employee
       </label>
+      {!credentials && p.supportAgent && (
+        <small>
+          Desk sign-in, active status and login email require desk and access permissions.
+        </small>
+      )}
       {credentials && (
         <>
           <label className="check-inline">
-            <input name="supportAgent" type="checkbox" defaultChecked={p.supportAgent} /> Allow
-            representative desk sign-in
+            <input
+              name="supportAgent"
+              type="checkbox"
+              checked={agent}
+              onChange={(e) => setAgent(e.target.checked)}
+            />{' '}
+            Allow representative desk sign-in
           </label>
-          <Input
-            label="New desk password (leave blank to keep)"
-            name="password"
-            type="password"
-            minLength={12}
-            maxLength={180}
-            autoComplete="new-password"
-          />
+          {agent && (
+            <Input
+              label={
+                enabling
+                  ? 'New desk password (required to enable)'
+                  : 'New desk password (leave blank to keep)'
+              }
+              required={enabling}
+              name="password"
+              type="password"
+              minLength={12}
+              maxLength={180}
+              autoComplete="new-password"
+            />
+          )}
         </>
       )}
       <button className="button dark" disabled={busy}>

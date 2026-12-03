@@ -13,11 +13,10 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_DATABASE: fruitpop_test
-          MYSQL_USER: fruitpop
-          MYSQL_PASSWORD: ephemeral-ci-db
+          MYSQL_DATABASE: fruitpop
           MYSQL_ROOT_PASSWORD: ephemeral-ci-root
-        ports: ["3306:3306"]
+          MYSQL_ROOT_HOST: localhost
+        ports: ["127.0.0.1::3306"]
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
           --health-interval=5s --health-timeout=5s --health-retries=30
@@ -32,19 +31,40 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Check managed and existing-MySQL Compose modes
+        env:
+          DB_PASSWORD: fixture-config-only
+          MYSQL_ROOT_PASSWORD: fixture-config-only
+          ADMIN_PASSWORD: fixture-config-only
+        run: |
+          docker compose -f compose.yaml config --quiet
+          test "$(COMPOSE_FILE=compose.app.yaml DB_URL=jdbc:mysql://example.invalid/fruitpop docker compose config --services)" = market
       - name: Check deployment safety logic
         run: bash tests/deploy-smoke.sh
-      - name: Check staging evidence rules offline
-        run: python3 -m unittest discover -s tests -p test_staging_check.py
+      - name: Check staging and recovery safety offline
+        run: python3 -m unittest discover -s tests -p 'test_*.py'
       - run: npm ci && npm run test:client && npm run build
-      - name: Test H2 compatibility
-        run: mvn -B -ntp -f backend/pom.xml test
-      - name: Test real MySQL transactions
-        run: mvn -B -ntp -f backend/pom.xml test
+      - name: Mark this job's disposable MySQL (never the operator's database)
         env:
-          MYSQL_TEST_URL: jdbc:mysql://127.0.0.1:3306/fruitpop_test?allowPublicKeyRetrieval=true
-          MYSQL_TEST_USER: fruitpop
-          MYSQL_TEST_PASSWORD: ephemeral-ci-db
+          CONTAINER: ${{ job.services.mysql.id }}
+          FIXTURE_PORT: ${{ job.services.mysql.ports[3306] }}
+        run: |
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          docker exec -i -e MYSQL_PWD=ephemeral-ci-root "$CONTAINER" mysql -uroot fruitpop <<SQL
+          CREATE USER 'fruitpop_ci'@'%' IDENTIFIED BY '$key';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON fruitpop.* TO 'fruitpop_ci'@'%';
+          CREATE TABLE ci_fixture_guard (digest CHAR(64) PRIMARY KEY);
+          INSERT INTO ci_fixture_guard VALUES (SHA2('$key',256));
+          SQL
+          echo "FRUITPOP_FIXTURE_KEY=$key" >> "$GITHUB_ENV"
+          echo "FRUITPOP_FIXTURE_PORT=$FIXTURE_PORT" >> "$GITHUB_ENV"
+      - name: Unit and full MySQL transaction tests
+        run: mvn -B -ntp -f backend/pom.xml -Pmysql-fixture test
+      - name: Run the read-only store check on the initialized fixture
+        env:
+          CONTAINER: ${{ job.services.mysql.id }}
+        run: docker exec -i -e MYSQL_PWD="$FRUITPOP_FIXTURE_KEY" "$CONTAINER" mysql -ufruitpop_ci fruitpop < scripts/check-store.sql
       - name: Chromium storefront and studio journeys
         # Use the Chrome installed on the pinned hosted runner rather than downloading a second browser.
         run: |

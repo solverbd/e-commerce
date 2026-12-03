@@ -13,7 +13,7 @@ public interface DirectoryService {
         com.fruitpop.market.authentication.StaffRole role,
         String subject
     );
-    void representative(String employeeId, String email);
+    void syncRepresentative(String employeeId, String email, boolean eligible);
     Detail me(StaffPrincipal actor);
     PageResult<User> list(StaffPrincipal actor, Map<String, String> query);
     Detail detail(StaffPrincipal actor, String id);

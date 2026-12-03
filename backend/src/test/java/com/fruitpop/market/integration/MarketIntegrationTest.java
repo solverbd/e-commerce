@@ -28,7 +28,7 @@ import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Real HTTP tests; run on an isolated H2 database or MYSQL_TEST_URL ending in /fruitpop_test. */
+/** Real HTTP tests; use only the runner-owned, verified MySQL fixture. */
 class MarketIntegrationTest extends MarketHttpFixture {
 
     Map<String, Object> basket(String method, List<Map<String, Object>> items) {
@@ -136,7 +136,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
     @Test
     void vendorSeesOnlyTheirOwnItems() throws Exception {
         order("COD");
-        String token = ok("/staff/login", Map.of("vendorId", "padma"), null).path("token").asText();
+        String token = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).path("token").asText();
         var ws = ok("/staff/workspace", null, token);
         assertEquals(1, ws.path("vendors").size());
         assertFalse(ws.has("customers"));
@@ -755,7 +755,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
     @Test
     void allReportsUseSafeProjectionsAndVendorScope() throws Exception {
         order("COD");
-        String vendor = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        String vendor = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).get("token").asText();
         var list = ok("/staff/reports", null, admin);
         assertEquals(25, list.size());
         for (var s : list) {
@@ -901,7 +901,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
     void privateCouponsRequireManagerMobileAndSecret() throws Exception {
         customerFixture();
         var t = terms("Percent", 7, 180, 0, 1);
-        String vendor = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        String vendor = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).get("token").asText();
         assertEquals(401, call(VOUCHERS, null, null).statusCode());
         assertEquals(403, call(VOUCHERS, null, vendor).statusCode());
         assertEquals(403, call(VOUCHERS, t, vendor).statusCode());
@@ -1147,7 +1147,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
 
     @Test
     void signedBearerNeedsALiveSessionAndExpiresOnTheClock() throws Exception {
-        var grant = ok("/staff/login", Map.of("vendorId", "padma", "role", "Manager"), null);
+        var grant = ok("/staff/login", Map.of("vendorId", "padma", "role", "Manager", "password", shopPassword), null);
         String token = grant.get("token").asText();
         var claims = JWT.decode(token); // Inspect the wire contract; only the server's verifier grants access.
         assertEquals("Bearer", grant.path("tokenType").asText());
@@ -1163,7 +1163,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
         var thread = ok("/support", Map.of(), null);
         assertEquals(401, call("/desk", null, thread.get("token").asText()).statusCode());
         assertEquals(404, call("/support/" + thread.get("id").asText(), null, token).statusCode());
-        String second = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        String second = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).get("token").asText();
         ok("/staff/logout", Map.of(), token);
         assertEquals(401, call("/staff/products", null, token).statusCode()); // signed, not expired, but revoked
         assertEquals(200, call("/staff/products", null, second).statusCode());
@@ -1178,8 +1178,8 @@ class MarketIntegrationTest extends MarketHttpFixture {
         var sessions = context.getBean(StaffSessions.class);
         var limiter = context.getBean(RequestLimiter.class);
         String pass = UUID.randomUUID().toString(), shopPass = UUID.randomUUID().toString();
-        var service = new AuthenticationServiceImpl(context.getBean(com.fruitpop.market.access.repository.AccessUserRepository.class), context.getBean(com.fruitpop.market.config.BootstrapAdmin.class), accounts, sessions, limiter, false, pass);
-        assertThrows(IllegalStateException.class, () -> new AuthenticationServiceImpl(context.getBean(com.fruitpop.market.access.repository.AccessUserRepository.class), context.getBean(com.fruitpop.market.config.BootstrapAdmin.class), accounts, sessions, limiter, false, ""));
+        var service = new AuthenticationServiceImpl(context.getBean(com.fruitpop.market.access.repository.AccessUserRepository.class), context.getBean(com.fruitpop.market.config.BootstrapAdmin.class), accounts, sessions, limiter, pass);
+        assertThrows(IllegalStateException.class, () -> new AuthenticationServiceImpl(context.getBean(com.fruitpop.market.access.repository.AccessUserRepository.class), context.getBean(com.fruitpop.market.config.BootstrapAdmin.class), accounts, sessions, limiter, ""));
         assertEquals(401, assertThrows(ResponseStatusException.class,
             () -> service.login(Map.of("password", "wrong"), "fixture")).getStatusCode().value());
         var manager = service.login(Map.of("password", pass), "fixture");
@@ -1195,7 +1195,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
 
     @Test
     void credentialChangesAndPausingAShopRevokeEveryVendorSession() throws Exception {
-        Map<String, Object> login = Map.of("vendorId", "padma");
+        Map<String, Object> login = new HashMap<>(Map.of("vendorId", "padma", "password", shopPassword));
         String first = ok("/staff/login", login, null).get("token").asText();
         String second = ok("/staff/login", login, null).get("token").asText();
         var vendor = db.one("SELECT id,name,bio,location,active FROM shops WHERE id='padma'");
@@ -1203,6 +1203,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
         ok("/staff/vendors", vendor, admin);
         assertEquals(401, call("/staff/orders", null, first).statusCode());
         assertEquals(401, call("/staff/orders", null, second).statusCode());
+        login.put("password", vendor.get("password"));
         String third = ok("/staff/login", login, null).get("token").asText();
         vendor.remove("password");
         vendor.put("active", false);
@@ -1247,7 +1248,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
 
     @Test
     void privateCollectionCountsQueriesAndLinesUseTheSameStaffScope() throws Exception {
-        String vendor = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        String vendor = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).get("token").asText();
         var both = order("COD");
         var other = basket("COD", List.of(item("strawberry", 1)));
         other.put("phone", "01800000000");
@@ -1288,7 +1289,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
         assertEquals(creator, first.path("updateBy").asInt());
         assertEquals(1, first.path("revision").asInt());
         assertTrue(first.path("isActive").asBoolean());
-        String vendor = ok("/staff/login", Map.of("vendorId", "padma"), null).get("token").asText();
+        String vendor = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).get("token").asText();
         product.put("listed", false);
         ok("/staff/products", product, vendor);
         int editor = db.count("SELECT actor_id FROM audit_actors WHERE role_name='VENDOR' AND subject_id='padma'");

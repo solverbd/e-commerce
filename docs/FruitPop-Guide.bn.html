@@ -31,13 +31,13 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <li><a href="#chapter-3">৩ · এক মাস নিজের কম্পিউটারে দোকানের পরীক্ষা</a></li>
 <li><a href="#chapter-4">৪ · ব্যাকআপ নিয়ে সত্যিই ফেরানো যায় কি না দেখুন</a></li>
 <li><a href="#chapter-5">৫ · ব্যবসা স্টুডিও: বিক্রির পাশাপাশি হিসাব রাখা</a></li>
-<li><a href="#chapter-6">৬ · নিজের MySQL-এ সফটওয়্যারের পরীক্ষা ও আগের ফল</a></li>
+<li><a href="#chapter-6">৬ · দোকানের একটি MySQL নিরাপদে যাচাই</a></li>
 <li><a href="#chapter-7">৭ · পরে নিজের VPS-এ দোকান চালানো</a></li>
 <li><a href="#chapter-8">৮ · বাইরের সংযোগ ও অ্যাপের ঠিকানার অভিধান</a></li>
 <li><a href="#chapter-9">৯ · নিজের অ্যাকাউন্ট দিয়ে বাইরের সেবার আলাদা পরীক্ষা</a></li>
 <li><a href="#chapter-10">১০ · REST API v1, কর্মীর সেশন ও অডিট</a></li></ul></nav><article id="chapter-0"><h2>FruitPop Market — বাংলা নির্দেশিকা</h2>
 <p><strong>আপনার লক্ষ্য:</strong> নিজের কম্পিউটারে পণ্যের দোকান চালাবেন, অর্ডার সত্যিই MySQL-এ জমা হবে, পরদিন কম্পিউটার চালু করেও গতকালের অর্ডার পাবেন। এভাবে <strong>এক মাস</strong> দোকানটি পরীক্ষা করবেন। এর জন্য ডোমেইন কিনতে, VPS ভাড়া নিতে, কার্ড দিতে বা কোনো কুরিয়ারের অ্যাকাউন্ট খুলতে হবে না।</p>
-<p><strong>প্রথম কাজ → <a href="#chapter-1">ধাপে ধাপে লোকাল সেটআপ খুলুন</a></strong> (<code>docs/setup-local.bn.md</code>)। শুরুতে শুধু এই পাতাটি অনুসরণ করুন। তারপর <a href="#chapter-2">প্রথম অর্ডার দিন</a> এবং <a href="#chapter-3">এক মাসের খাতা</a> খুলুন। এখানে প্রদর্শনী নয়; স্বাভাবিক পাসওয়ার্ড-সুরক্ষিত অ্যাপ ও ডিস্কে রাখা MySQL ব্যবহার করবেন।</p>
+<p><strong>প্রথম কাজ → <a href="#chapter-1">ধাপে ধাপে লোকাল সেটআপ খুলুন</a></strong> (<code>docs/setup-local.bn.md</code>)। শুরুতে শুধু এই পাতাটি অনুসরণ করুন। সম্পূর্ণ নতুন দোকানে তারপর <a href="#chapter-2">প্রথম অর্ডার দিন</a> এবং <a href="#chapter-3">এক মাসের খাতা</a> খুলুন। এখানে প্রদর্শনী নয়; স্বাভাবিক পাসওয়ার্ড-সুরক্ষিত অ্যাপ ও ডিস্কে রাখা MySQL ব্যবহার করবেন।</p>
 <p><strong>এক ফাইলে পড়তে চাইলে:</strong> <a href="#contents">সম্পূর্ণ অফলাইন বাংলা সহায়িকা</a> (<code>docs/FruitPop-Guide.bn.html</code>) সংরক্ষণ করে ডাবল-ক্লিক করুন। সেটি ব্রাউজারে খুলবে; সূচি, বাংলা ফন্ট ও সব অধ্যায় ফাইলটির মধ্যেই আছে। পড়তে সাইন ইন বা কোনো অ্যাপ চালানোর প্রয়োজন নেই। Print → Save as PDF দিয়ে নিজের PDF-ও রাখতে পারেন।</p>
 <h3>আগে চারটি জিনিস বুঝুন</h3>
 <p>একটি অর্ডারের পথ: <strong>ব্রাউজারে পণ্য বাছাই → Spring Boot দাম ও মজুত যাচাই → MySQL-এ অর্ডার লেখা → ব্রাউজারে রসিদ</strong>। মাঝখানে Java বন্ধ থাকলে শুধু সুন্দর পাতা খুললেও অর্ডার যাবে না।</p>
@@ -63,7 +63,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <tr>
 <td>MySQL (ডেটাবেস)</td>
 <td>ডিস্কে রাখা খাতা। টেবিলে একেকটি সারি একেকটি রেকর্ড</td>
-<td>মাসের ম্যানুয়াল পরীক্ষায় <code>fruitpop_month</code></td>
+<td>লোকাল, ম্যানুয়াল টেস্ট ও প্রোডাকশনে একই স্থায়ী MySQL schema (নতুন হলে <code>fruitpop</code>)</td>
 </tr>
 <tr>
 <td>API</td>
@@ -100,8 +100,8 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 </tr>
 <tr>
 <td>প্রথম দিন থেকেই</td>
-<td><a href="#chapter-4">৪. ব্যাকআপ নেওয়া ও আলাদা ডেটাবেসে ফিরিয়ে দেখা</a></td>
-<td>কেবল ফাইল নয়, সেটি থেকে সত্যিই তথ্য ফেরে</td>
+<td><a href="#chapter-4">৪. ব্যাকআপ যাচাই ও জরুরি পুনরুদ্ধার</a></td>
+<td>চাবি, অখণ্ডতা ও সারি-গণনা মেলে</td>
 </tr>
 <tr>
 <td>হিসাব শেখার সময়</td>
@@ -111,7 +111,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <tr>
 <td>সফটওয়্যারের নিজস্ব পরীক্ষা চাইলে</td>
 <td><a href="#chapter-6">৬. নিরাপদ MySQL পরীক্ষা ও আগের যাচাইয়ের ফল</a></td>
-<td>শুধু ফেলে দেওয়ার <code>fruitpop_test</code>-এ স্বয়ংক্রিয় পরীক্ষা</td>
+<td>নিজের দোকানে read-only যাচাই; তথ্য বদলানোর স্যুট CI-তে</td>
 </tr>
 <tr>
 <td><strong>পরে</strong>, অনলাইনে তোলার সিদ্ধান্ত হলে</td>
@@ -125,13 +125,14 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 </tr>
 </tbody>
 </table></div>
-<p>যদি প্রথম দিন থেকেই IDE না খুলে দীর্ঘসময় দোকান চালু রাখতে চান, ৩ নম্বর পাতার <strong>বিকল্প Compose ব্যবস্থা</strong> আগে পড়ুন। সেটি নিজের আলাদা MySQL ভান্ডার বানায়; মাসের মাঝখানে IDE-পথ ছেড়ে সেখানে গেলে আগের অর্ডার নিজে থেকে আসবে না।</p>
 <p><strong>লিংক না খুললে:</strong> এগুলি এই প্রকল্পের ফাইল, <code>arena.ai/agent/docs/...</code> ওয়েব ঠিকানা নয়। Arena-র ফাইল ভিউয়ার বা VS Code-এ <code>e-commerce</code> ফোল্ডারের <code>docs</code> খুলে ফাইলটি বেছে নিন। VS Code-এ Markdown (<code>.md</code>) খোলা অবস্থায় Windows/Linux-এ <code>Ctrl+Shift+V</code>, Mac-এ <code>⌘+Shift+V</code> দিলে সাজানো লেখা দেখবেন। ইন্টারনেট ছাড়াও নিজের কপি পড়া যায়। GitHub-এ দেখতে ব্যক্তিগত রিপোজিটরিটির অনুমতিযুক্ত অ্যাকাউন্টে সাইন ইন করতে হবে।</p>
-<h3>খাতা তিনটি গুলিয়ে ফেলবেন না</h3>
+<h3>একটিই ডাটাবেজ: MySQL</h3>
+<p>লোকাল, টেস্ট বা প্রোডাকশন অ্যাপ—সব জায়গায় <strong>একই সার্ভার ও schema</strong>-র <code>DB_URL</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code> দিন। নতুন দোকানের ডিফল্ট নাম <code>fruitpop</code>। আগে অন্য নামে তথ্য থাকলে <strong>সেই নাম ও সংযোগই রাখুন</strong>; এই আপডেটের জন্য নতুন schema, নাম বদল বা ডেটা স্থানান্তর লাগবে না। একই সময়ে একটিই backend চালান।</p>
 <ul>
-<li><strong><code>fruitpop_month</code></strong> — আপনি পর্দায় বসে যে পরীক্ষা করবেন তার ধারাবাহিক ইতিহাস। কখনো খালি করবেন না, টেস্ট স্যুট চালাবেন না। নিচের সব মূল নির্দেশনা এই লোকাল MySQL-এর জন্য।</li>
-<li><strong><code>fruitpop_test</code></strong> — ইচ্ছা করলে একই কম্পিউটারে আলাদা MySQL ডেটাবেস ও আলাদা ব্যবহারকারী দিয়ে স্বয়ংক্রিয় পরীক্ষা। স্যুট প্রতি পরীক্ষার আগে এখানকার টেবিল খালি করে। এটি দোকান চালানোর ডেটাবেস নয়।</li>
-<li><strong><code>fruitpop_restore_w1</code></strong> (পরে ভিন্ন নাম) — ব্যাকআপ খুলে পরীক্ষা করার শুরুতে <strong>খালি</strong> খাতা। পুরোনো খাতা মুছে নতুন পরীক্ষা নয়।</li>
+<li><strong>আগেই MySQL আছে:</strong> IDE সরাসরি সেটিতে যুক্ত হয়। Docker-এ শুধু অ্যাপ চালাতে <code>.env</code>-এ <code>COMPOSE_FILE=compose.app.yaml</code> ও কনটেইনার থেকে পৌঁছানো যায় এমন একই MySQL-এর <code>DB_URL</code> দিন। এতে <code>db</code> কনটেইনার তৈরি হয় না। MySQL public করবেন না।</li>
+<li><strong>একেবারে নতুন ইনস্টল:</strong> নিজে MySQL বসান <strong>অথবা</strong> ডিফল্ট <code>compose.yaml</code> দিয়ে একটিই MySQL ও স্থায়ী volume চালান—দুটো একসঙ্গে নয়। আগের Compose installation হলে একই project name, volume এবং backup key রাখুন।</li>
+<li><strong>পরীক্ষা:</strong> চলমান ডাটাবেজে নিরাপদ যাচাই <code>scripts/check-store.sql</code> (শুধু পড়া)। হাতে অর্ডার দিলে তা <strong>আসল রেকর্ড</strong>। সাধারণ <code>mvn test</code> দোকানের DB খোলে না। ডেটা বদলায় এমন পূর্ণ পরীক্ষা CI তার নিজের ক্ষণস্থায়ী MySQL-এ চালায়; আপনার জন্য কোনো test database নেই।</li>
+<li><strong>ব্যাকআপ:</strong> <code>.fpop</code> যাচাইয়ে DB লাগে না। সত্যিকারের বিপর্যয়ে অ্যাপ বন্ধ রেখে শুধু সম্পূর্ণ খালি প্রতিস্থাপন schema-তে ফেরানো যায়। চলমান খাতা খালি করে মহড়া নয়।</li>
 </ul>
 <p>শুরুতে নমুনা হিসেবে ৪টি দোকান ও ১০টি ফল অ্যাপ নিজে বসায়। ফল ছাড়াও অন্য ক্যাটাগরির পণ্য যোগ করা যায়; Settings থেকে Single/Multi-vendor বদলানো যায়। সম্পন্ন কাজ, গ্রহণের শর্ত ও বর্তমান আর্কিটেকচার একসঙ্গে পড়ুন: <code>docs/reference/FruitPop-Requirements-and-Architecture.bn.md</code>। এগুলি সম্পাদনা করা যায়; প্রথমবার টেবিল বানানো আর প্রতিদিন ডেটা রিসেট এক জিনিস নয়। প্রকল্প একবারে একটি ব্যাকএন্ড চালানোর জন্য তৈরি। কার্ট ও পছন্দের তালিকা ব্রাউজারে থাকে; চূড়ান্ত দাম, মজুত, অর্ডার ও হিসাবের কর্তৃত্ব MySQL-সহ ব্যাকএন্ডের।</p>
 <p><strong>এই মাসের সীমা:</strong> সম্মত পরীক্ষার তথ্য ব্যবহার করুন। ক্যাশ অন ডেলিভারি বেছে রসিদ বানানো মানে টাকা আদায় নয়। পেমেন্ট, কুরিয়ার, ইমেইল, বাহ্যিক AI ও স্বয়ংক্রিয় পাঠানো বন্ধ রাখুন। পাসওয়ার্ড, ব্যাকআপের চাবি, রসিদের গোপন টোকেন বা ব্যক্তিগত কুপন Git-এ, রিপোর্টের স্ক্রিনশটে বা চ্যাটে রাখবেন না।</p>
@@ -140,7 +141,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <p><strong>API ও ফ্রন্টএন্ড ডেভেলপারের জন্য:</strong> <a href="#chapter-10">১০. <code>/api/v1</code> login ও product API, response/validation, পেজিনেশন, JWT + সেশন, অডিট এবং React ক্লায়েন্ট</a>।</p>
 <p>রক্ষণাবেক্ষণকারীর জন্য: লেখা বদলালে প্রথমে সংশ্লিষ্ট <code>.md</code> ফাইল সম্পাদনা করুন। <code>npm ci</code> দিয়ে প্রকল্পের বাংলা ফন্ট বসিয়ে, আলাদা Python পরিবেশে <code>python -m pip install markdown-it-py==4.0.0</code> ও প্রকল্পের মূলে <code>python scripts/export-guide.py</code> চালালে এক ফাইলের সহায়িকা নতুন লেখায় তৈরি হবে। এগুলি <strong>পাঠকের করার কাজ নয়</strong>।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-1">পরের অধ্যায় →</a></div></article><article id="chapter-1"><h2>১ · নিজের কম্পিউটারে প্রথমবার FruitPop চালানো</h2>
-<p><strong>শেষে যা পাবেন:</strong> ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং <code>fruitpop_month</code> নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। এক মাস এই একই ডেটাবেস ব্যবহার করবেন। <strong>এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।</strong></p>
+<p><strong>শেষে যা পাবেন:</strong> ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং <code>fruitpop</code> নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। লোকাল, হাতে পরীক্ষা ও পরে প্রোডাকশনেও এটিই রাখবেন। আগে থেকে আপনার ডেটা অন্য MySQL schema-তে থাকলে তার নাম/সংযোগ অপরিবর্তিত রাখুন; ধাপ ২–৩-এ নতুন কিছু বানাবেন না। <strong>এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।</strong></p>
 <p>পড়া ও কাজ করার ক্রম: সফটওয়্যার বসান → কোড খুলুন → খালি ডেটাবেস ও তার ব্যবহারকারী বানান → পর্দার ফাইল তৈরি করুন → Java চালান → React চালান → প্রথম অর্ডার মিলিয়ে দেখুন। প্রতিটি ধাপের শেষে কী দেখার কথা তা দেওয়া আছে। কোথাও ভুল হলে সেখানেই থামুন; সব মুছে আবার শুরু করবেন না।</p>
 <h3>ধাপ ০ — কোথায় কী লিখবেন?</h3>
 <ol>
@@ -212,23 +213,23 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <p><strong>যাচাই:</strong> টার্মিনালে <code>mysql -h 127.0.0.1 -P 3306 -u root -p</code> (অথবা Ubuntu-র <code>sudo mysql</code>)। <code>-h</code> সার্ভারের ঠিকানা, বড় <code>-P</code> পোর্ট, <code>-u</code> ব্যবহারকারীর নাম; ছোট <code>-p</code> পাসওয়ার্ড চাইবে। <code>-p</code>-এর পরে পাসওয়ার্ড লিখবেন না; Enter-এর পর গোপন প্রম্পটে দিন। টাইপ করার সময় অক্ষর না দেখানো স্বাভাবিক। <code>mysql&gt;</code> এলে <code>SELECT VERSION();</code> দিন। 8.x না এলে কোন সার্ভারে ঢুকেছেন দেখুন। রাউটারে port forwarding বা firewall-এ <code>3306</code> খোলার কোনো ধাপ নেই। স্বাভাবিক প্রোফাইলে MySQL অপ্রাপ্য হলে অ্যাপ ত্রুটি দেবে; নীরবে অন্য কোনো অস্থায়ী DB-তে যাবে না।</p>
 <h3>ধাপ ৩ — মাসের খাতা ও শুধু তার জন্য একজন DB ব্যবহারকারী</h3>
 <p><strong>শুধু প্রথমবার</strong>, আগের ধাপের প্রশাসকের <code>mysql&gt;</code> পর্দায় প্রথমে দেখুন:</p>
-<pre><code class="language-sql">SHOW DATABASES LIKE 'fruitpop_month';
+<pre><code class="language-sql">SHOW DATABASES LIKE 'fruitpop';
 </code></pre>
-<p>নতুন ইনস্টলে খালি ফল। নামটি আগে থেকেই থাকলে <strong>থামুন</strong>: সেটি আপনার আগের মাসের কাজ কি না জানুন। পুরোনো DB মুছবেন না। নিচের <code>GRANT</code>-এ পেছনের বাঁকা দাগ (<code>\_</code>) MySQL-এর সাধারণ সেটিংসে আন্ডারস্কোরকে নামের অংশ করে, যাতে অন্য কোনো কাছাকাছি নামের খাতায় অধিকার না যায়। <code>SELECT @@global.partial_revokes;</code> সাধারণত <code>0</code>; যদি <code>1</code> হয়, শুধু <code>GRANT</code> লাইনে <code>\_</code>-এর বদলে <code>_</code> লিখবেন। একেবারে নতুন হলে নিচের তিনটি বাক্য <strong>একটি করে</strong> চালান:</p>
-<pre><code class="language-sql">CREATE DATABASE fruitpop_month CHARACTER SET utf8mb4;
-CREATE USER 'fruitpop_app'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `fruitpop\_month`.* TO 'fruitpop_app'@'127.0.0.1';
+<p>নতুন ইনস্টলে খালি ফল। <strong>আগেই নিজের দোকানের DB থাকলে <code>CREATE</code> চালাবেন না</strong>—তার স্বাভাবিক সংযোগে ঢুকে <code>SELECT DATABASE(), @@server_uuid;</code> দিয়ে সঠিক DB শনাক্ত করে সেই সংযোগ নিন। অন্যের একই নামের schema ব্যবহার করবেন না। সম্পূর্ণ নতুন দোকান হলেই নিচের তিনটি বাক্য <strong>একটি করে</strong> চালান:</p>
+<pre><code class="language-sql">CREATE DATABASE fruitpop CHARACTER SET utf8mb4;
+CREATE USER 'fruitpop'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `fruitpop`.* TO 'fruitpop'@'127.0.0.1';
 </code></pre>
 <ul>
 <li><code>utf8mb4</code> বাংলা লেখা রাখতে পারে। <code>CREATE USER</code> নতুন এলোমেলো পাসওয়ার্ড একবার <strong>ফলাফলে</strong> দেখায়। সেটি ব্যক্তিগতভাবে সংরক্ষণ করুন: এটাই পরে <code>DB_PASSWORD</code>। শেষ বাক্য শুধু এই খাতায় অ্যাপকে টেবিল তৈরি, সম্পর্ক রাখা ও ডেটা ব্যবহারের অধিকার দেয়। অ্যাপকে <code>root</code> বা সব ডেটাবেসের অনুমতি দেবেন না।</li>
 <li><code>exit</code> দিয়ে বেরিয়ে <strong>নতুন ব্যবহারকারী হিসেবে</strong> সংযোগ করুন:</li>
 </ul>
-<pre><code class="language-sh">mysql -h 127.0.0.1 -P 3306 -u fruitpop_app -p fruitpop_month
+<pre><code class="language-sh">mysql -h 127.0.0.1 -P 3306 -u fruitpop -p fruitpop
 </code></pre>
 <pre><code class="language-sql">SELECT DATABASE(), CURRENT_USER();
 SHOW TABLES;
 </code></pre>
-<p>ফলে <code>fruitpop_month</code>, <code>fruitpop_app@127.0.0.1</code> এবং প্রথম চালুর আগে খালি টেবিল তালিকা পাবেন। <strong>ঠিক আছে</strong>: Spring Boot নিজেই <code>schema.sql</code> চালাবে। টেবিল বা অর্ডার হাতে বসাতে হবে না। <code>exit</code> দিন।</p>
+<p>ফলে <code>fruitpop</code>, <code>fruitpop@127.0.0.1</code> এবং প্রথম চালুর আগে খালি টেবিল তালিকা পাবেন। <strong>ঠিক আছে</strong>: Spring Boot নিজেই <code>schema.sql</code> চালাবে। টেবিল বা অর্ডার হাতে বসাতে হবে না। <code>exit</code> দিন।</p>
 <h3>ধাপ ৪ — কোডের একটি কপি ও ব্যক্তিগত ফোল্ডার</h3>
 <p>অনুমতিযুক্ত GitHub অ্যাকাউন্টে প্রবেশ করে <code>solverbd/e-commerce</code> দেখা যাচ্ছে কি না নিশ্চিত করুন। Windows PowerShell-এর উদাহরণ:</p>
 <pre><code class="language-powershell">New-Item -ItemType Directory -Force &quot;$HOME\Projects&quot; | Out-Null
@@ -272,11 +273,11 @@ npm run build
 <tbody>
 <tr>
 <td><code>DB_URL</code></td>
-<td><code>jdbc:mysql://127.0.0.1:3306/fruitpop_month?connectionTimeZone=UTC&amp;characterEncoding=UTF-8</code></td>
+<td><code>jdbc:mysql://127.0.0.1:3306/fruitpop?connectionTimeZone=UTC&amp;characterEncoding=UTF-8</code></td>
 </tr>
 <tr>
 <td><code>DB_USER</code></td>
-<td><code>fruitpop_app</code></td>
+<td><code>fruitpop</code></td>
 </tr>
 <tr>
 <td><code>DB_PASSWORD</code></td>
@@ -320,11 +321,12 @@ npm run build
 </tr>
 </tbody>
 </table></div>
-<p><strong>ফাঁকা থাকবে:</strong> Active profiles / <code>SPRING_PROFILES_ACTIVE</code>। স্বাভাবিক প্রোফাইলই MySQL চায়। বাইরের সেবার <code>PUBLIC_URL</code>, পেমেন্ট/কুরিয়ার চাবি, নিউজলেটার চাবি, <code>AI_CHAT_URL</code>, <code>AI_CHAT_KEY</code>, <code>AI_CHAT_MODEL</code> দেবেন না। আগে মেশিনে অন্য প্রকল্পের এ-জাতীয় variable বসানো থাকলে যাতে এই Run-এ না আসে তা যাচাই করুন। <code>MYSQL_TEST_*</code> এই configuration-এ নয়। পাসওয়ার্ড/চাবিসহ পর্দার ছবি শেয়ার করবেন না।</p>
+<p><strong>ফাঁকা থাকবে:</strong> Active profiles / <code>SPRING_PROFILES_ACTIVE</code>। স্বাভাবিক প্রোফাইলই MySQL চায়। বাইরের সেবার <code>PUBLIC_URL</code>, পেমেন্ট/কুরিয়ার চাবি, নিউজলেটার চাবি, <code>AI_CHAT_URL</code>, <code>AI_CHAT_KEY</code>, <code>AI_CHAT_MODEL</code> দেবেন না। আগে মেশিনে অন্য প্রকল্পের এ-জাতীয় variable বসানো থাকলে যাতে এই Run-এ না আসে তা যাচাই করুন। অ্যাপের আলাদা test datasource নেই। পাসওয়ার্ড/চাবিসহ পর্দার ছবি শেয়ার করবেন না।</p>
 <ol start="5">
 <li>Apply → OK → ঐ নাম বেছে সবুজ <strong>Run</strong>। Run console-এ Tomcat-এর <code>8080</code>, অ্যাপ শুরু হওয়ার বার্তা এবং চলমান process দেখবেন। লাল Stop চাপবেন না।</li>
 <li><strong>ব্রাউজারে</strong> <code>http://127.0.0.1:8080/api/store</code> খুলুন। লেখা ও বন্ধনীর মধ্যে <code>products</code>, <code>areas</code>, <strong><code>&quot;demo&quot;:false</code></strong> এবং নতুন দোকানে <strong><code>&quot;onlinePayment&quot;:false</code></strong> খুঁজুন (<code>Ctrl+F</code>)। এটি তথ্যের ফরম্যাট <em>JSON</em>, ভাঙা ওয়েবপেজ নয়। শুধু <code>8080/</code>-এ দোকানের ছবি না আসা এই দুই-IDE পদ্ধতিতে স্বাভাবিক। ভুল প্রোফাইল হলে এখানেই থেমে configuration ঠিক করুন।</li>
 </ol>
+<p><strong>আগে থেকেই live দোকান থাকলে:</strong> চালু backend-এর পাশে দ্বিতীয়টি চালাবেন না। নিচের পরীক্ষার অর্ডারও বাস্তব খাতায় লেখা হবে। সেই ক্ষেত্রে অর্ডার না দিয়ে <a href="#chapter-6">read-only যাচাই</a> করুন।</p>
 <h3>ধাপ ৭ — VS Code-এ React চালিয়ে কেনাকাটা</h3>
 <p>আগের VS Code terminal-এ, <strong>প্রকল্পের মূলে</strong> দিন:</p>
 <pre><code class="language-sh">npm run dev -- --host 127.0.0.1 --strictPort
@@ -334,7 +336,7 @@ npm run build
 <ol>
 <li>উপরে <strong>Store manager → Sign in</strong>। <code>ADMIN_PASSWORD</code> লাগে কি দেখুন। <strong>Store health</strong>-এ database engine <code>MySQL</code>; <strong>Integrations</strong>-এ সব সংযোগ বন্ধ; <strong>Site settings</strong>-এ <code>Automatic delivery booking</code> বন্ধ।</li>
 <li><a href="#chapter-2">ব্যবহারবিধির প্রথম অর্ডার</a> অনুসরণ করে একটি COD অর্ডার দিন। <code>FP-…</code> রসিদ নম্বর ও মোট লিখে রাখুন। Orders-এ একই নম্বর খুঁজুন।</li>
-<li>ধাপ ৩-এর মতো <code>fruitpop_app</code> দিয়ে <code>fruitpop_month</code>-এ ঢুকে <strong>শুধু পড়ার</strong> এই পরীক্ষা করুন:</li>
+<li>ধাপ ৩-এর মতো <code>fruitpop</code> দিয়ে <code>fruitpop</code>-এ ঢুকে <strong>শুধু পড়ার</strong> এই পরীক্ষা করুন:</li>
 </ol>
 <pre><code class="language-sql">SELECT DATABASE();
 SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created_at DESC LIMIT 3;
@@ -543,29 +545,26 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </ol>
 <h3>ঙ. সহায়তা চাওয়া ও উত্তর দেওয়া</h3>
 <p>ক্রেতা <strong>Market help</strong>-এ পেমেন্ট বা ডেলিভারির সাধারণ প্রশ্ন করুন। বাইরে কোনো AI চাবি ছাড়াই স্থানীয়ভাবে প্রশ্নের ধরন বুঝে নির্দিষ্ট উত্তর দেওয়ার ব্যবস্থা আছে; এটি ব্যক্তিগত অর্ডারের অবস্থা বানিয়ে বলে না। মানুষের জন্য <strong>Request a representative</strong> চাপুন। ম্যানেজার <strong>Business studio → Employees → Add employee</strong>-এ সক্রিয় কর্মী, নিজস্ব email, representative desk sign-in ও পৃথক অন্তত ১২ অক্ষরের পাসওয়ার্ড সংরক্ষণ করবেন। এবার প্রতিনিধি <strong>Representative desk</strong> দিয়ে ঢুকে অপেক্ষমাণ কথোপকথনে উত্তর দিন; ক্রেতার পর্দায় উত্তর মিলিয়ে শেষে close করুন। প্রথম উত্তরে দায়িত্ব নির্দিষ্ট হয়, অন্য প্রতিনিধি assigned thread দেখতে পাবেন না। ম্যানেজার <strong>Support inbox</strong> থেকে দেখেন। কোনো বার্তায় অর্ডারের গোপন token, ফোন, কার্ড বা চাবি লিখবেন না।</p>
+<p><strong>কর্মীর অধিকার বদলালে:</strong> <code>User permissions</code>-এ কারও আগে থেকেই থাকা feature রেখে অন্য grant সম্পাদনা করতে পারেন; নিজের নেই এমন নতুন grant দেওয়া যায় না। স্থগিত account চালু করতে সব বহাল grant দেওয়ার অধিকার চাই। অন্য কেউ আগে save করলে সর্বশেষ অবস্থা আবার দেখানো হবে—নিজের পরিবর্তন মিলিয়ে তবেই আবার save করুন। শুধু HR (<code>team</code>) অধিকার দিয়ে desk login/ইমেইল/পাসওয়ার্ড বদলায় না। Desk বন্ধ করলে পুরোনো password রাখা হয় না; আবার চালু করতে নতুন password দিন।</p>
 <p><strong>এরপর:</strong> <a href="#chapter-3">এক মাসের অনুশীলন ও খাতা</a> · <a href="#chapter-5">স্টুডিওতে কোটেশন, হিসাব, কর্মী ও রিপোর্ট</a> · <a href="#chapter-4">ব্যাকআপ ফেরানোর নিয়ম</a>।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-3">পরের অধ্যায় →</a></div></article><article id="chapter-3"><h2>৩ · এক মাস নিজের কম্পিউটারে দোকানের পরীক্ষা</h2>
 <p>এটি <strong>আপনার চালানোর পরিকল্পনা</strong>, ইতিমধ্যে ৩০ দিন পরীক্ষা হয়েছে এমন দাবি নয়। পরীক্ষার খাতা বা <em>রান লগ</em> হল তারিখ, আপনি কী করলেন, কী হওয়ার কথা ছিল এবং কী পেলেন তার ছোট নথি। একই সমস্যা যেন পরে আবার দেখানো যায়, সে জন্য এটি রাখবেন।</p>
 <h3>দিন শূন্য — কোন দোকানটি পুরো মাস ব্যবহার করবেন?</h3>
-<p><strong>প্রস্তাবিত:</strong> <a href="#chapter-1">লোকাল সেটআপ</a> শেষ করে একই <code>fruitpop_month</code>, <code>fruitpop_app</code>, <code>FruitPop Local Month</code> configuration, <code>127.0.0.1:5173</code> ও ব্যাকআপ চাবি রাখুন। এটি আপনার <strong>ব্যবহারকারীর গ্রহণযোগ্যতা পরীক্ষা</strong> (UAT): ক্রেতা ও কর্মীর মতো পর্দা ব্যবহার করে প্রকৃত MySQL রেকর্ড পরীক্ষা। ডেটা ফেলে দিয়ে পরীক্ষার শুরু হয় না।</p>
+<p><strong>প্রস্তাবিত:</strong> <a href="#chapter-1">লোকাল সেটআপ</a> শেষ করে একই MySQL সার্ভার ও schema (<code>fruitpop</code> নতুন দোকানের উদাহরণ), DB ব্যবহারকারী, <code>FruitPop Local Month</code> configuration, <code>127.0.0.1:5173</code> ও ব্যাকআপ চাবি রাখুন। এটি আপনার <strong>ব্যবহারকারীর গ্রহণযোগ্যতা পরীক্ষা</strong> (UAT): ক্রেতা ও কর্মীর মতো পর্দা ব্যবহার করে প্রকৃত MySQL রেকর্ড পরীক্ষা। ডেটা ফেলে দিয়ে পরীক্ষার শুরু হয় না।</p>
 <p>PC প্রতিদিন বন্ধ করে পরদিন চালানো যায়। <strong>স্থায়ী ডেটা আর ২৪ ঘণ্টা সেবা এক নয়:</strong> ঘুমন্ত বা বন্ধ PC অর্ডার নেবে না; ব্যাকএন্ড বন্ধ থাকলে নির্ধারিত ব্যাকআপও চলবে না। চালু থাকার সময়, বন্ধ থাকার সময় ও কারণ লিখুন। নিরবচ্ছিন্ন সেবা চাইলে বিদ্যুৎ/ইউপিএস, নিরাপদ ডিস্ক, নির্ধারিত আপডেট, প্রয়োজনমতো sleep সেটিং, স্বয়ংক্রিয় service চালু হওয়া এবং পুনরায় চালুর পরীক্ষা দরকার। এই মাসে ইন্টারনেট থেকে আপনার দোকানে ঢোকার দরজা খোলার প্রয়োজন নেই।</p>
-<h4>বিকল্প: প্রথম দিন থেকেই IDE ছাড়াই দীর্ঘক্ষণ চালু রাখতে চাইলে</h4>
-<p><strong>উপরের পথ কাজ করলে এই অংশ বাদ দিন।</strong> এটি একই PC-তে আরেকটি সম্পূর্ণ স্থানীয় ব্যবস্থা, IDE-র MySQL-এ নতুন জানালা নয়। Ubuntu/Linux-এ Docker Engine + Compose v2, Windows/macOS-এ সমর্থিত Docker Desktop চালু থাকতে হবে। <code>docker version</code>-এ Client ও Server, <code>docker compose version</code>-এ v2 চাই। Windows-এ Docker Desktop-এর নির্দেশ অনুযায়ী WSL 2/virtualization প্রস্তুত করে প্রয়োজনে restart করুন।</p>
-<ol>
-<li><code>package.json</code> থাকা মূল ফোল্ডারে থাকুন। নতুন installation-এ Windows-এ <code>Copy-Item .env.example .env</code> অথবা Mac/Linux-এ <code>cp .env.example .env</code> দিন। <code>.env</code> আগে থাকলে <strong>ওভাররাইট নয়</strong>। ব্যক্তিগত মেশিনে ফাইলটি খুলুন।</li>
-<li><code>MYSQL_ROOT_PASSWORD</code>, <code>DB_PASSWORD</code>, <code>ADMIN_PASSWORD</code>-এ তিনটি <strong>আলাদা</strong> দীর্ঘ random মান দিন। <code>$</code>/quote সামলাতে অসুবিধা হলে password manager দিয়ে দীর্ঘ random hex মান বানান। <code>BACKUP_KEY</code>-এর জন্য <a href="#chapter-4">চাবি তৈরির নিয়ম</a>। <code>STORE_BIND=127.0.0.1</code>, <code>STORE_PORT=8080</code>, <code>ENABLE_LIVE_INTEGRATIONS=false</code>, <code>ENABLE_LIVE_MAIL=false</code>, <code>COURIER_ENV=disabled</code>। অন্য provider ও AI variables খালি। <code>.env</code> commit/শেয়ার নয়।</li>
-<li>অন্য ব্যাকএন্ডের <code>8080</code> আগে থামান। <strong>প্রতিবার একই project name</strong> দিয়ে মূল ফোল্ডার থেকে:</li>
-</ol>
-<pre><code class="language-sh">docker compose -p fruitpop-month config --quiet
-docker compose -p fruitpop-month up -d --build
-docker compose -p fruitpop-month ps
+<h4>IDE-র বদলে Docker ব্যবহার করলে</h4>
+<p><strong>একই MySQL রাখুন।</strong> আগে থেকেই DB থাকলে <code>.env</code>-এ <code>COMPOSE_FILE=compose.app.yaml</code>, <code>DB_URL</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code> ও আগের <code>BACKUP_KEY</code> দিন; <code>DB_URL</code>-এ কনটেইনার থেকে অনুমোদিত private network দিয়ে পৌঁছানো যায় এমন আসল সার্ভারটি লাগবে (<code>localhost</code> মানে কনটেইনার নিজে)। সেটি নিরাপদে পৌঁছানো না গেলে IDE-তেই থাকুন, নতুন DB তৈরি বা MySQL-এর port public নয়।</p>
+<p>একেবারে নতুন installation-এ যদি Docker-কেই <strong>একমাত্র</strong> MySQL-এর দায়িত্ব দেন, শুধু তখন default <code>compose.yaml</code> ব্যবহার করুন। আগে থেকে Compose দিয়ে দোকান চললে সেই <strong>বিদ্যমান project name</strong>, volume, env ও key রাখুন। <code>.env.example</code> নতুন private <code>.env</code>-এ কপি করুন; পুরোনো <code>.env</code> ওভাররাইট নয়। <code>STORE_BIND=127.0.0.1</code>, <code>ENABLE_LIVE_INTEGRATIONS=false</code>, <code>ENABLE_LIVE_MAIL=false</code>, <code>COURIER_ENV=disabled</code> রাখুন। অন্য backend থামিয়ে প্রকল্পের মূলে (নতুন project-এর উদাহরণ):</p>
+<pre><code class="language-sh">docker compose -p fruitpop config --quiet
+docker compose -p fruitpop config --services
 </code></pre>
-<ol start="4">
-<li><code>db</code> healthy ও <code>market</code> চলমান হলে <code>http://127.0.0.1:8080/api/store</code>-এ <code>&quot;demo&quot;:false</code>, তারপর <code>http://127.0.0.1:8080</code>-এ <strong>UI এবং API দুটোই</strong>। <code>5173</code> বা Vite লাগবে না। Compose ফাইল নির্ধারণ করে এখানে DB-র নাম <strong><code>fruitpop</code></strong>, ব্যবহারকারী <code>fruitpop</code>, ঠিকানা শুধু container-এর ভিতরে <code>db:3306</code>। <code>fruitpop-month</code> প্রকল্পের <code>market-data</code> ও <code>market-backups</code> নামের <strong>volume</strong>-এ (container থেকে আলাদা স্থায়ী ভান্ডারে) তথ্য থাকে। MySQL-এর কোনো host port নেই। অতএব <code>127.0.0.1:3306</code>-এর native <code>fruitpop_month</code> আর এই DB <strong>এক নয়</strong>। মাঝমাসে পাল্টালে স্বয়ংক্রিয়ভাবে কোনো তথ্য যাবে না। এক পথ স্থির করুন।</li>
-<li>ভেতরের DB যাচাই করতে <code>docker compose -p fruitpop-month exec db mysql -u fruitpop -p fruitpop</code> দিন; prompt-এ <code>DB_PASSWORD</code>। <code>SELECT DATABASE();</code> ও <code>SELECT COUNT(*) FROM market_orders;</code> দিয়ে দেখুন, তারপর <code>exit</code>। পাসওয়ার্ড কমান্ডে বসাবেন না।</li>
-<li><code>docker compose -p fruitpop-month stop</code> / <code>docker compose -p fruitpop-month start</code> যথেষ্ট। <code>logs --tail=50 market</code> দেখতে শুরুতে একই <code>docker compose -p fruitpop-month</code> দিন। Docker চালু ও container আগে নিজে stop করা না থাকলে restart policy কাজে আসে; PC/Docker বন্ধ থাকলে নয়। Reboot করে রসিদ মিলিয়ে দেখুন। <strong><code>down -v</code> বা volume prune নয়</strong>: পুরো মাসের খাতা হারাতে পারেন। পুরোনো volume-এ <code>.env</code> বদলালেই MySQL password বদলায় না। এখানে তৈরি <code>.fpop</code>-ও একইভাবে download করে অন্য ডিস্কে নিন। <a href="#chapter-6">স্বয়ংক্রিয় পরীক্ষা</a> এই volume-এ চালাবেন না।</li>
-</ol>
+<p>বিদ্যমান MySQL নিলে শুধু <code>market</code> দেখাবে। <code>db</code>-ও দেখালে <strong>চালাবেন না</strong>—আগে <code>COMPOSE_FILE</code> ঠিক করুন। নতুন managed installation বেছে নিলেই <code>db</code> প্রত্যাশিত। তারপর:</p>
+<pre><code class="language-sh">docker compose -p fruitpop up -d --build
+docker compose -p fruitpop ps
+</code></pre>
+<p><code>http://127.0.0.1:8080/api/store</code>-এ <code>&quot;demo&quot;:false</code> ও আগের দোকানের data দেখুন। <code>http://127.0.0.1:8080</code>-এ UI ও API দুটোই; Vite লাগবে না। শুধু অ্যাপ নিলে <code>ps</code>-তে <code>market</code>; managed MySQL নিলেই <code>db</code>-ও থাকবে। পরের দিন একই project-এ <code>stop</code> / <code>start</code> যথেষ্ট। <strong><code>down -v</code> বা volume prune নয়।</strong></p>
 <p><strong>সারাদিন চালু রাখার সিদ্ধান্ত নিলে:</strong> ব্যবস্থাটি কোন সময় বন্ধ থাকতে পারবে আগে লিখুন। IDE পদ্ধতিতে চালুর ক্রম নিজেকেই করতে হবে; IDE বা terminal বন্ধ করলে সেবাও বন্ধ। Compose-এ Linux-এ Docker service reboot-এ চালু হচ্ছে কি না দেখুন; Desktop-এ লগইন ও Docker Desktop চালু না হওয়া পর্যন্ত সাধারণত container পাওয়া যায় না। একটি পরিকল্পিত reboot-এ ঘড়ি দেখে কতক্ষণ পরে <code>/api/store</code> ও আগের রসিদ ফেরে খাতায় লিখুন। শুধু “running” লেখা দেখে ৩০ দিনের uptime দাবি করবেন না।</p>
+<p><strong>দোকান ইতিমধ্যে live হলে:</strong> নিচের অর্ডার, stock, coupon, payroll বা setting বদলের অনুশীলন করবেন না; এগুলি আপনার প্রকৃত খাতায় লেখা হয়। <a href="#chapter-6">শুধু-পড়ার পরীক্ষা</a> ও archive যাচাই নিন। লেখার অনুশীলন কেবল জনসাধারণের জন্য খোলার আগে অনুমোদিত তথ্য দিয়ে।</p>
 <h3>শুরু করার আগে তালিকা</h3>
 <ul>
 <li>[ ] একটিই backend চলছে। ঠিকানা, DB নাম, পরীক্ষার শুরু/শেষ তারিখ, সংস্করণ (<code>git rev-parse --short HEAD</code> বা ZIP-এর পরিচয়) ব্যক্তিগত খাতায় আছে। মাসে হঠাৎ <code>git pull</code>, DB upgrade বা dependency update নয়। জরুরি বদল হলে ব্যাকআপ, নতুন সংস্করণ ও পুনঃপরীক্ষার তারিখ লিখুন।</li>
@@ -576,7 +575,7 @@ docker compose -p fruitpop-month ps
 </ul>
 <h3>প্রত্যেক পরীক্ষার দিনে ১০ মিনিটের রুটিন</h3>
 <ol>
-<li><strong>চালু:</strong> প্রস্তাবিত পথে MySQL service → IDEA-তে Run → VS Code-এ <code>npm run dev -- --host 127.0.0.1 --strictPort</code>। বিকল্প Compose নিলে শুধু <code>docker compose -p fruitpop-month start</code>।</li>
+<li><strong>চালু:</strong> প্রস্তাবিত পথে MySQL service → IDEA-তে Run → VS Code-এ <code>npm run dev -- --host 127.0.0.1 --strictPort</code>। বিকল্প Compose নিলে শুধু <code>docker compose -p fruitpop start</code>।</li>
 <li><strong>আগের দিন আছে কি?</strong> Track order-এ নিজের আগের পরীক্ষার নম্বর/মোবাইল দিয়ে খুঁজুন। Manager → Store health-এ MySQL এবং Orders-এ মোট/অবস্থা মিলান। রসিদ না পেলে <strong>নতুন খাতা খুলবেন না</strong>; সংযোগ, DB নাম, ব্রাউজারের ঠিকানা ও তারিখের ফিল্টার দেখুন।</li>
 <li><strong>আজকের একটি কাজ:</strong> নিচের তালিকা থেকে একটি কাজ করুন। অর্ডার না করলেও চলবে; যেখানে পরিমাণ বদলাবেন সেখানে আগের মান লিখুন। নতুন তথ্য কোথায় দেখতে পেলেন লিখুন।</li>
 <li><strong>নিরাপত্তা ও ধারণক্ষমতা:</strong> অচেনা booking/mail job নেই, ডিস্কে যথেষ্ট ফাঁকা আছে, ব্যাকএন্ড বারবার বন্ধ হয়নি। কোনো error হলে সময় ও ব্যক্তিগত তথ্যবিহীন বার্তাটি লিখুন। পাসওয়ার্ড, কোড, token, পুরো request/response নয়।</li>
@@ -595,8 +594,8 @@ docker compose -p fruitpop-month ps
 <tbody>
 <tr>
 <td>১</td>
-<td>প্রথম COD রসিদ, ম্যানেজারের তালিকা, SQL-এ একই নম্বর; প্রথম backup ও restore</td>
-<td>এক কেজি আমের প্রাথমিক মোট ৳২৪০; recovery DB-তেও একই অর্ডার</td>
+<td>প্রথম COD রসিদ, ম্যানেজারের তালিকা, SQL-এ একই নম্বর; প্রথম backup ফাইল যাচাই</td>
+<td>এক কেজি আমের প্রাথমিক মোট ৳২৪০; read-only SQL-এ একই অর্ডার</td>
 </tr>
 <tr>
 <td>২</td>
@@ -625,8 +624,8 @@ docker compose -p fruitpop-month ps
 </tr>
 <tr>
 <td>৭</td>
-<td>সপ্তাহের কপি PC-র বাইরে নিন, নতুন recovery DB-তে খুলুন</td>
-<td>প্রথম অর্ডার ও বাতিল অর্ডারের আলাদা অবস্থা, দুই দিকের অঙ্ক মেলে</td>
+<td>সপ্তাহের কপি PC-র বাইরে নিন, DB ছাড়াই কপিটি যাচাই করুন</td>
+<td>চাবি, schema ও manifest-এর সারি-গণনা মেলে</td>
 </tr>
 <tr>
 <td>৮</td>
@@ -660,7 +659,7 @@ docker compose -p fruitpop-month ps
 </tr>
 <tr>
 <td>১৪</td>
-<td>কুপনসহ backup নিন, নতুন খালি DB-তে ফেরান</td>
+<td>কুপনসহ backup নিন, ফাইলের অখণ্ডতা যাচাই করুন</td>
 <td>একই net মোট, কুপনের ব্যবহার ও stock মেলে</td>
 </tr>
 <tr>
@@ -695,8 +694,8 @@ docker compose -p fruitpop-month ps
 </tr>
 <tr>
 <td>২১</td>
-<td>সপ্তাহের backup ও restore; invoice এবং হিসাব মেলান</td>
-<td>মোট/বাংলা নাম/দুই পাশের হিসাব ফিরে এসেছে</td>
+<td>সপ্তাহের backup যাচাই; দোকানের invoice ও হিসাব পড়ুন</td>
+<td>মোট/বাংলা নাম/দুই পাশের হিসাব মিলেছে</td>
 </tr>
 <tr>
 <td>২২</td>
@@ -725,13 +724,13 @@ docker compose -p fruitpop-month ps
 </tr>
 <tr>
 <td>২৭</td>
-<td>reboot অনুশীলন। চাইলে <strong>আলাদা</strong> <code>fruitpop_test</code>-এ <a href="#chapter-6">স্বয়ংক্রিয় স্যুট</a> চালান</td>
+<td>reboot অনুশীলন। <a href="#chapter-6">একই MySQL-এ read-only check</a> চালান</td>
 <td>মাসের রসিদ/stock অক্ষত; স্যুটের ফল থাকলে আলাদা নথিতে</td>
 </tr>
 <tr>
 <td>২৮</td>
-<td>off-device archive থেকে আরেকটি নতুন recovery DB-তে অনুশীলন</td>
-<td>recovery-তে maintenance চালু, বাইরের সংযোগ বন্ধ; কত সময় লাগল লিখুন</td>
+<td>off-device archive দিয়ে DB-বিহীন যাচাই</td>
+<td>archive ও source যাচাইকৃত, কোনো store data বদলায়নি; সময় লিখুন</td>
 </tr>
 <tr>
 <td>২৯</td>
@@ -740,13 +739,13 @@ docker compose -p fruitpop-month ps
 </tr>
 <tr>
 <td>৩০</td>
-<td>শেষ রিপোর্ট, সর্বশেষ কপি, restore ও সিদ্ধান্ত। পরীক্ষা শেষ হওয়ার সময় লিখুন</td>
+<td>শেষ রিপোর্ট, সর্বশেষ কপির যাচাই ও সিদ্ধান্ত। পরীক্ষা শেষ হওয়ার সময় লিখুন</td>
 <td>পাস/ব্যর্থ/চালানো হয়নি আলাদা; মূল খাতা মুছে ফেলা হয়নি</td>
 </tr>
 </tbody>
 </table></div>
-<p>প্রতিবার আলাদা খালি নাম নিন (যেমন <code>fruitpop_restore_day01</code>, পরে <code>fruitpop_restore_w1</code>, <code>fruitpop_restore_w2</code>)। প্রতি সপ্তাহে অন্তত একবার <a href="#chapter-4">পুরো উদ্ধার অনুশীলন</a> করুন। সপ্তাহের শেষের backup-এর সময়ের হিসাবের সঙ্গে মিলাবেন, পরের দিনের বদলে যাওয়া DB-র সঙ্গে নয়। ২৮/৩১ দিনের ক্যালেন্ডার মাস হলে শেষ সারিটি আপনার প্রকৃত শেষ তারিখে করুন।</p>
-<p><strong>যা স্থানীয় ফল নয়:</strong> সংযোগ বন্ধ রেখে <code>Placed → Confirmed → Packed</code> করা যায়; কুরিয়ার booking ছাড়া <code>Dispatched/Delivered</code> বা delivered-order invoice পরীক্ষা সম্পূর্ণ নয়। এগুলিতে <strong>“চালানো হয়নি — কুরিয়ার বন্ধ”</strong> লিখুন। UI-তে নকল shipment চালু করা, SQL দিয়ে status বদলানো বা কেবল pass দেখাতে collection রেকর্ড করা নয়। হিসাব অনুশীলনে <em>স্বতন্ত্র</em> invoice ব্যবহার করুন; মাসের খাতা পরীক্ষার, প্রকৃত বিক্রির নয়।</p>
+<p>প্রতি সপ্তাহে <a href="#chapter-4">ব্যাকআপের ধাপ ১–৩</a> করুন। স্বাভাবিক পরীক্ষায় কোনো DB restore করবেন না। ফাইল যাচাই আর হারিয়ে যাওয়া দোকান পুনরুদ্ধারের সময়/সাফল্য এক প্রমাণ নয়। ২৮/৩১ দিনের ক্যালেন্ডার মাস হলে শেষ সারিটি আপনার প্রকৃত শেষ তারিখে করুন।</p>
+<p><strong>যা স্থানীয় ফল নয়:</strong> সংযোগ বন্ধ রেখে <code>Placed → Confirmed → Packed</code> করা যায়; কুরিয়ার booking ছাড়া <code>Dispatched/Delivered</code> বা delivered-order invoice পরীক্ষা সম্পূর্ণ নয়। এগুলিতে <strong>“চালানো হয়নি — কুরিয়ার বন্ধ”</strong> লিখুন। UI-তে নকল shipment চালু করা, SQL দিয়ে status বদলানো বা কেবল pass দেখাতে collection রেকর্ড করা নয়। হিসাব অনুশীলনে <em>স্বতন্ত্র</em> invoice ব্যবহার করুন; এই অনুশীলনের রেকর্ডও স্থায়ী দোকানের অংশ; পরীক্ষার নম্বরগুলি লিখে রাখুন।</p>
 <h3>খাতার নমুনা — নিজের ব্যক্তিগত ফাইলে কপি করুন</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -779,7 +778,7 @@ docker compose -p fruitpop-month ps
 <tr>
 <td>…</td>
 <td>BK-01 · archive-এর দিন/আকার/হ্যাশ</td>
-<td>নতুন খালি খাতায় ফেরে</td>
+<td>চাবি ও manifest যাচাই হয়</td>
 <td>…</td>
 <td>…</td>
 <td>…</td>
@@ -790,19 +789,19 @@ docker compose -p fruitpop-month ps
 <td>অনুমোদিত test account লাগবে</td>
 <td>বন্ধ রেখেছি</td>
 <td>চালানো হয়নি</td>
-<td>আলাদা স্টেজিংয়ে হবে</td>
+<td>নিরাপদ pre-launch সময়ে হবে</td>
 </tr>
 </tbody>
 </table></div>
 <p>ত্রুটি লিখুন: <strong>কোন ভূমিকায় → কোন বোতাম → কী হওয়ার কথা → আসলে কী → কোন তারিখ/সংস্করণ → পুনরায় হয়েছে কি</strong>। উদাহরণ: “ম্যানেজার, রিপোর্টের শেষ তারিখ, আজকের invoice দেখতে চেয়েছিলাম, গতকালের তারিখ দেওয়া ছিল; ঠিক করে আবার মিলেছে।” অন্যকে পাঠালে ফোন, রসিদের token, চাবি, পুরো ঠিকানা আড়াল করুন।</p>
 <h3>মাস শেষের সিদ্ধান্ত</h3>
 <ul>
-<li><strong>গ্রহণযোগ্য:</strong> স্থায়িত্বের পরীক্ষা, কুপন/দাম/stock, ভূমিকার সীমা, debit=credit, এবং সাম্প্রতিক off-device কপি থেকে বাস্তব restore সব মিলেছে। অসম্পূর্ণ provider যাচাই আলাদা তালিকায় রয়েছে।</li>
+<li><strong>গ্রহণযোগ্য:</strong> স্থায়িত্বের পরীক্ষা, কুপন/দাম/stock, ভূমিকার সীমা, debit=credit, এবং সাম্প্রতিক off-device কপির অখণ্ডতা সব মিলেছে। অসম্পূর্ণ provider যাচাই আলাদা তালিকায় রয়েছে।</li>
 <li><strong>গ্রহণযোগ্য নয়:</strong> অর্ডার হারিয়েছে, ভুল টাকা, অন্য দোকানের তথ্য দেখা যায়, backup খুলছে না ইত্যাদি হলে নতুন তথ্য লেখা থামান; বর্তমান কপি সংরক্ষণ করুন। মূল DB-তে restore বা গায়েব হওয়া অর্ডার বানিয়ে নয়, বিচ্ছিন্ন কপিতে কারণ যাচাই করুন।</li>
 <li>রিপোর্ট, version, শুরু/শেষের হিসাব ও চূড়ান্ত archive নিরাপদে রাখুন। ব্যক্তিগত তথ্য কত দিন রাখবেন সিদ্ধান্ত নিন। মাস শেষ মানে DB মুছে ফেলা, production চালু করা বা স্বয়ংক্রিয়ভাবে VPS-এ পাঠানো নয়।</li>
 </ul>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-4">পরের অধ্যায় →</a></div></article><article id="chapter-4"><h2>৪ · ব্যাকআপ নিয়ে সত্যিই ফেরানো যায় কি না দেখুন</h2>
-<p><strong>ব্যাকআপ</strong> মানে কোনো এক সময়ের দোকানের একটি আলাদা কপি। <strong>রিস্টোর</strong> মানে সেই কপি থেকে তথ্য উদ্ধার। ফাইল ডাউনলোড হয়েছে আর আপনার অর্ডার ফেরানো যাচ্ছে—দুটি আলাদা পরীক্ষা। প্রথম দিনই একবার পুরো পথটি করুন; মাসজুড়ে প্রতি সপ্তাহে নতুন কপি দিয়ে আবার দেখুন।</p>
+<p><strong>ব্যাকআপ</strong> মানে কোনো এক সময়ের দোকানের একটি আলাদা কপি। <strong>রিস্টোর</strong> মানে সেই কপি থেকে তথ্য উদ্ধার। ফাইল ডাউনলোড হয়েছে আর আপনার অর্ডার ফেরানো যাচ্ছে—দুটি আলাদা পরীক্ষা। প্রথম দিন ও প্রতি সপ্তাহে ধাপ ১–৩ করুন: এতে কোনো DB-তে restore হয় না। কপি নেওয়ার সময় অ্যাপে backup history লেখা হয়; আগে নেওয়া কপি শুধু ধাপ ৩-এ যাচাই করতে DB সংযোগই লাগে না। ধাপ ৪–৫ শুধু সত্যিকারের পুনরুদ্ধারের জন্য।</p>
 <h3>১. ব্যাকআপ নেওয়ার আগে</h3>
 <ul>
 <li>IDEA-তে চালালে <a href="#chapter-1">লোকাল সেটআপের</a> মতো প্রকল্পের মূলে <code>npm ci</code>, <code>npm run build</code> শেষ করুন। <code>backend/target/backup-resources/backup/project.zip</code> থাকতে হবে। কোড বদলালে আবার build করে ব্যাকএন্ড পুনরায় চালান। Docker দিয়ে build করলে সোর্স প্যাকেটটি অ্যাপের JAR-এ থাকে।</li>
@@ -817,7 +816,7 @@ docker compose -p fruitpop-month ps
 <li>একটি কপি PC-র <strong>বাইরে</strong>, যেমন নিজের এনক্রিপ্টেড বাহ্যিক ডিস্কে রাখুন। একই ডিস্কের দুই ফোল্ডার ডিস্ক নষ্ট হওয়া থেকে বাঁচায় না। চাবি ও ফাইল একই USB/ইমেইলে নয়। একজন অনুমোদিত ব্যক্তি চাবি ফিরে পাবেন কি না পরীক্ষা করুন।</li>
 <li>ইচ্ছা করলে Backup mode → <strong>Automatic</strong>, Interval (hours) <code>24</code>, Successful archives to keep <code>7</code>, <strong>Save backup plan</strong>। অনুমোদিত ব্যবধান ১–৭২০ ঘণ্টা, রাখা কপি ১–৬০। চালু ব্যাকএন্ড প্রায় প্রতি মিনিটে সময় হয়েছে কি না দেখে; নির্দিষ্ট রাত ১২টায় চলার নিশ্চয়তা নয়। নতুন সফল কপি এলে retention অনুযায়ী পুরোনো সফল স্থানীয় কপি <code>Expired</code> হয়। PC বন্ধ থাকলে scheduler চলে না। সকালেই শেষ <code>Ready</code> সময় দেখুন।</li>
 </ol>
-<p><strong>কী থাকে?</strong> <code>.fpop</code>-এ AES-256-GCM দিয়ে সুরক্ষিত সোর্স প্যাকেট, টেবিলের কাঠামো (<code>schema.sql</code>), একই সময়ের সারিগুলি, এবং <em>manifest</em> অর্থাৎ কোন টেবিলে কত সারি ছিল তার তালিকা। কোডের এই সংস্করণে ৩৪টি টেবিল: আগের ৩২টির সঙ্গে <code>audit_actors</code> ও <code>inventory_edits</code>। কর্মীর JWT, signing key ও সচল সেশন থাকে না। ছবি, অনুমোদিত কোড ও লকের ফাইল থাকে; <code>.git</code>, <code>.env</code>, সার্ভারের গোপন environment, MySQL-এর পুরো volume, পুরোনো archive বা TLS certificate থাকে না। ভেতরে কিন্তু গ্রাহকের তথ্য, ব্যক্তিগত কুপন ও পাসওয়ার্ডের hash থাকে—এটি প্রকাশ্য ফাইল নয়। অনলাইনের “unzip” সাইটে দেবেন না।</p>
+<p><strong>কী থাকে?</strong> <code>.fpop</code>-এ AES-256-GCM দিয়ে সুরক্ষিত সোর্স প্যাকেট, টেবিলের কাঠামো (<code>schema.sql</code>), একই সময়ের সারিগুলি, এবং <em>manifest</em> অর্থাৎ কোন টেবিলে কত সারি ছিল তার তালিকা। কোডের এই সংস্করণে ৩৬টি টেবিল; <code>audit_actors</code>, <code>inventory_edits</code>, <code>access_users</code> ও <code>access_grants</code>-ও থাকে। কর্মীর JWT, signing key ও সচল সেশন থাকে না। ছবি, অনুমোদিত কোড ও লকের ফাইল থাকে; <code>.git</code>, <code>.env</code>, সার্ভারের গোপন environment, MySQL-এর পুরো volume, পুরোনো archive বা TLS certificate থাকে না। ভেতরে কিন্তু গ্রাহকের তথ্য, ব্যক্তিগত কুপন ও পাসওয়ার্ডের hash থাকে—এটি প্রকাশ্য ফাইল নয়। অনলাইনের “unzip” সাইটে দেবেন না।</p>
 <p><strong>কপির অখণ্ডতা:</strong> উৎস ও বাহ্যিক ডিস্কের ফাইলের SHA-256 (ফাইলের আঙুলের ছাপ) মেলান। Windows: <code>Get-FileHash &quot;$HOME\FruitPopPrivate\week1.fpop&quot; -Algorithm SHA256</code>; Linux: <code>sha256sum &quot;$HOME/FruitPopPrivate/week1.fpop&quot;</code>; Mac: <code>shasum -a 256 &quot;$HOME/FruitPopPrivate/week1.fpop&quot;</code>। প্রয়োজনে মাসের DB-তে শুধু পড়ুন: <code>SELECT id, sha256 FROM backup_runs WHERE state_name='Ready' ORDER BY created_at DESC;</code>। ডাউনলোডের UUID-র সঙ্গে <code>id</code> মিলিয়ে নেবেন। হ্যাশ মিললেও চাবি ঠিক কি না নিচের ধাপে পরীক্ষা করতে হবে।</p>
 <h3>৩. ফাইল খুলে যাচাই — এখনো কোনো DB-তে লিখবে না</h3>
 <p>বিশ্বস্ত কম্পিউটারে Python 3.10 বা নতুন বসান (<a href="https://www.python.org/downloads/">Python ডাউনলোড</a>)। Windows-এ Python launcher/<code>py</code>, Linux/macOS-এ <code>python3</code> দিয়ে সংস্করণ দেখুন। প্রকল্পের মূল ফোল্ডারে terminal খুলুন। নিচে ধরে নিয়েছি <strong>কপি</strong>টির নাম <code>week1.fpop</code> ও জায়গা <code>FruitPopPrivate</code>। ফাইল বড় হলে পুরো decrypted payload রাখার মতো RAM-ও লাগবে। আলাদা Python পরিবেশের লাইব্রেরি আপনার সিস্টেমের অন্য প্রকল্প বদলাবে না।</p>
@@ -836,24 +835,15 @@ py=&quot;$HOME/FruitPopPrivate/restore-tools/bin/python&quot;
 &quot;$py&quot; scripts/restore.py &quot;$HOME/FruitPopPrivate/week1.fpop&quot; --project-zip &quot;$HOME/FruitPopPrivate/sources-w1.zip&quot;
 </code></pre>
 <p>Ubuntu-তে <code>venv</code> অনুপস্থিত হলে <code>sudo apt install python3-venv</code> দিয়ে আবার করুন। পরের সপ্তাহে tools আবার বসাবেন না; নতুন terminal হলে শুধু <code>$py = ...</code> বা <code>py=...</code>-এর লাইনটি দিন।</p>
-<p><code>Backup key:</code> প্রম্পটে archive নেওয়ার সময়কার চাবি দিন (লেখা দেখাবে না)। আগে থেকে <code>BACKUP_KEY</code> set থাকলে প্রোগ্রাম সেটি নেয়; ভুল চাবি set করে রাখবেন না। নতুন কপিতে <code>Verified 34 tables and project sources, snapshot …</code> চাই। পুরোনো archive তার নিজের manifest ও schema ব্যবহার করে, তাই সেখানে আগের সংখ্যা (যেমন ৩২) স্বাভাবিক। এতে GCM যাচাই, ZIP পরীক্ষা, সোর্সের schema ও manifest-এর সারি গোনা হয়। <code>--project-zip</code> শুধু <strong>নতুন</strong> ফাইল বানায়; আবার চালালে নতুন নাম দিন বা এই অপশন বাদ দিন। এতে এনক্রিপশনবিহীন প্রকল্পের সোর্স থাকে; ব্যক্তিগত রিপোজিটরির মতোই সুরক্ষিত রাখুন।</p>
-<h3>৪. এবার একেবারে খালি অনুশীলনের DB বানান</h3>
-<p><strong>কখনো <code>fruitpop_month</code>, <code>fruitpop</code>, <code>fruitpop_test</code> বা চালু দোকানের connection দেবেন না।</strong> এখানে উদাহরণ প্রথম সপ্তাহ <code>fruitpop_restore_w1</code>; দ্বিতীয় সপ্তাহ <code>fruitpop_restore_w2</code> <strong>এবং আলাদা user</strong>। সম্ভব হলে অন্য মেশিনে করুন। একই স্থানীয় MySQL server-এ করলেও সম্পূর্ণ পৃথক schema ও অধিকার বাধ্যতামূলক। Compose মাসের দোকান বেছে নিলে তার ভেতরের DB বাইরে প্রকাশ করবেন না; <a href="#chapter-1">লোকাল সেটআপ ধাপ ২</a> অনুযায়ী একটি আলাদা recovery MySQL বসিয়ে তার loopback ঠিকানা ব্যবহার করুন।</p>
-<p>MySQL প্রশাসক হিসেবে বিশ্বস্ত recovery server-এ প্রবেশ করুন (<code>mysql -h 127.0.0.1 -P 3306 -u root -p</code> অথবা স্থানীয় socket-এ <code>sudo mysql</code>)। <code>SHOW DATABASES LIKE 'fruitpop_restore_w1';</code>-এ আগে থেকেই কিছু থাকলে থামুন, <strong>অন্য নতুন নাম</strong> নিন; পুরোনো schema মুছবেন না। নতুন হলে (নিচের <code>GRANT</code> দেওয়ার আগে <code>SELECT @@global.partial_revokes;</code> দেখুন; <code>1</code> হলে শুধু <code>GRANT</code> লাইনে <code>\_</code>-এর বদলে <code>_</code> নিন):</p>
-<pre><code class="language-sql">CREATE DATABASE fruitpop_restore_w1 CHARACTER SET utf8mb4;
-CREATE USER 'recover_w1'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
-GRANT SELECT, INSERT, UPDATE, CREATE, REFERENCES ON `fruitpop\_restore\_w1`.* TO 'recover_w1'@'127.0.0.1';
+<p><code>Backup key:</code> প্রম্পটে archive নেওয়ার সময়কার চাবি দিন (লেখা দেখাবে না)। আগে থেকে <code>BACKUP_KEY</code> set থাকলে প্রোগ্রাম সেটি নেয়; ভুল চাবি set করে রাখবেন না। নতুন কপিতে <code>Verified 36 tables and project sources, snapshot …</code> চাই। পুরোনো archive তার নিজের manifest ও schema ব্যবহার করে, তাই সেখানে আগের সংখ্যা (যেমন ৩২) স্বাভাবিক। এতে GCM যাচাই, ZIP পরীক্ষা, সোর্সের schema ও manifest-এর সারি গোনা হয়। <code>--project-zip</code> শুধু <strong>নতুন</strong> ফাইল বানায়; আবার চালালে নতুন নাম দিন বা এই অপশন বাদ দিন। এতে এনক্রিপশনবিহীন প্রকল্পের সোর্স থাকে; ব্যক্তিগত রিপোজিটরির মতোই সুরক্ষিত রাখুন।</p>
+<h3>৪. কেবল বিপর্যয়ে: একই নামের খালি MySQL-এ পুনরুদ্ধার</h3>
+<p>যাচাই শেষ হলে সাধারণত এখানেই থামবেন। <strong>আপনার একমাত্র চালু DB-তে restore অনুশীলন করবেন না। কোনো table, schema বা volume মুছবেন না।</strong> নতুন DB চালু রাখাও লাগে না। ডেটা সত্যিই হারালে বা একমাত্র সার্ভার প্রতিস্থাপন করলে: app, scheduler ও অন্য writer বন্ধ রাখুন; প্রথমে অ্যাপ চালালে schema/seed তৈরি হয়ে যাবে। আগের archive, চাবি ও configuration নিরাপদ রাখুন।</p>
+<p>ব্যবহারকারী যেন ঐ schema-র সব টেবিল দেখতে পারেন; <code>SELECT DATABASE(), @@server_uuid, CURRENT_USER(); SHOW FULL TABLES;</code> দিয়ে নাম, সঠিক নতুন গন্তব্য ও <strong>একেবারে খালি</strong> ফল মেলান। সীমিত recovery user-কে SELECT, INSERT, UPDATE, CREATE, REFERENCES শুধু ঐ schema-তেই দিন। অ্যাপ চালুর সময় তার স্বাভাবিক app user/অনুমতি ব্যবহার করুন। সোর্স যাচাইয়ের পর লেখার অনুমতি দিতে গন্তব্যের নাম দুবার দিতে হয়। উদাহরণ (আগের ধাপের Python পরিবেশে):</p>
+<pre><code class="language-sh">&quot;$py&quot; scripts/restore.py &quot;$HOME/FruitPopPrivate/week1.fpop&quot; --host 127.0.0.1 --port 3306 --user fruitpop --database fruitpop --confirm-empty fruitpop
 </code></pre>
-<p>দ্বিতীয় লাইনে পাওয়া password আলাদা রাখুন। <code>exit</code> দিয়ে বের হন। <code>mysql -h 127.0.0.1 -P 3306 -u recover_w1 -p fruitpop_restore_w1</code> দিয়ে ঢুকে <code>SELECT DATABASE(), CURRENT_USER();</code> ও <code>SHOW TABLES;</code> দেখুন: সঠিক নাম ও <strong>Empty set</strong> চাই। <code>exit</code>। দোকানের চলমান IDEA configuration বদলানোর প্রয়োজন নেই।</p>
-<p><strong>Windows</strong> (ধাপ ৩-এর একই PowerShell-এ):</p>
-<pre><code class="language-powershell">&amp; $py scripts/restore.py &quot;$HOME\FruitPopPrivate\week1.fpop&quot; --database fruitpop_restore_w1 --host 127.0.0.1 --port 3306 --user recover_w1
-</code></pre>
-<p><strong>Mac/Linux</strong> (আগের একই terminal-এ):</p>
-<pre><code class="language-sh">&quot;$py&quot; scripts/restore.py &quot;$HOME/FruitPopPrivate/week1.fpop&quot; --database fruitpop_restore_w1 --host 127.0.0.1 --port 3306 --user recover_w1
-</code></pre>
-<p>চাবি, তারপর <strong><code>Staging DB password:</code>-এ <code>recover_w1</code>-এর password</strong> দিন। <code>RESTORE_DB_PASSWORD</code> আগে set থাকলে prompt-এর পরিবর্তে সেটি ব্যবহৃত হয়। সফল হলে <code>Restored to staging in maintenance mode</code> বার্তা পাবেন। নাম অবশ্যই <code>fruitpop_restore_</code>-এর পর ছোট ইংরেজি অক্ষর/অঙ্ক/আন্ডারস্কোর; একটি টেবিল থাকলেও script লেখে না। মাঝপথে ব্যর্থ হলে MySQL-এর DDL (টেবিল তৈরি) আগেই স্থায়ী হয়ে থাকতে পারে; সেটিতে জোর করে আবার চালাবেন না। কারণ ঠিক করে নতুন খালি খাতা নিন।</p>
-<h3>৫. কোন তথ্য ফিরে পেলেন?</h3>
-<p>আবার <strong><code>recover_w1</code> দিয়ে উদ্ধারকৃত DB-তেই</strong> ঢুকে শুধু নিচের পড়ার নির্দেশ দিন:</p>
+<p>PowerShell-এ <code>&amp; $py</code> দিয়ে শুরু করুন। অন্য নামে পুরোনো store হলে প্রকৃত schema দিন। এই অপশন কোনো কিছু খালি করে না। একটিও table/view থাকলে <strong>কোনো DDL/DML না করে থামে</strong>; নাম না মিললেও থামে। মাঝপথে যান্ত্রিক ব্যর্থতায় MySQL-এর তৈরি table আগেই commit হতে পারে—জোর করে retry নয়। সফল হলে maintenance on, auto-dispatch ও outbound job বন্ধ থাকে।</p>
+<h3>৫. উদ্ধারের পর অঙ্ক মেলান</h3>
+<p>প্রতিস্থাপন হওয়া একই MySQL-এ নিচের পড়ার পরীক্ষা করুন:</p>
 <pre><code class="language-sql">SELECT DATABASE();
 SELECT COUNT(*) AS order_count FROM market_orders;
 SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created_at DESC LIMIT 5;
@@ -866,7 +856,7 @@ SELECT COUNT(*) AS enabled_connections FROM integrations WHERE enabled=true;
 SELECT backup_auto FROM market_policy;
 </code></pre>
 <p>একই রসিদ, অঙ্ক, কুপন এবং stock ধাপ ১-এর সঙ্গে মিলবে। হিসাবের দুই দিক সমান (এখনও কোনো posting না হলে দুটোই শূন্য)। শেষ তিনটির প্রত্যাশা যথাক্রমে <code>1, 0</code>; <code>0</code>; <code>0</code>। উদ্ধারকৃত কপিতে নতুন checkout, স্বয়ংক্রিয় shipment ও backup বন্ধ থাকে, বাইরের সংযোগ নিষ্ক্রিয়, পাঠানোর অপেক্ষায় থাকা কাজ থামানো ও পুরোনো archive অপ্রাপ্য দেখানো হয়। এগুলি ইচ্ছাকৃত সুরক্ষা, অর্ডার হারানোর লক্ষণ নয়। ম্যানুয়াল SQL দিয়ে এগুলি চালু করবেন না।</p>
-<p>ব্যক্তিগত খাতায় ফাইলের তারিখ/আঙুলের ছাপ, ফেরাতে কত সময় লেগেছে, নির্বাচিত অঙ্ক এবং ফল লিখুন। <strong>মাসের আসল দোকান আগের DB-তেই চলবে।</strong> কপি থেকে পড়া সম্ভব হলেই মূল DB সরানো বা কপি দিয়ে বিক্রি শুরু নয়। দুর্ঘটনায় সত্যিই মূল PC হারালে সর্বশেষ যাচাই করা কপি নতুন সার্ভারে তুলুন, গোপন configuration আলাদা করে উদ্ধার করুন, কপির তারিখের পরের লেনদেন একজন দায়িত্বপ্রাপ্ত ব্যক্তির সঙ্গে মেলান, তারপরই দোকান বদলের সিদ্ধান্ত নিন।</p>
+<p>ব্যক্তিগত খাতায় ফাইলের তারিখ/আঙুলের ছাপ, ফেরাতে কত সময় লেগেছে, নির্বাচিত অঙ্ক এবং ফল লিখুন। এটি বিক্রি চালুর অনুমতি নয়। কপির সময়ের পরের লেনদেন মেলান, private environment ও backup key ফিরিয়ে দিন। দায়িত্বপ্রাপ্ত ব্যক্তি যাচাই করার পরেই একটিমাত্র backend চালান ও প্রয়োজনীয় সংযোগ খুলুন।</p>
 <p><a href="#chapter-3">এক মাসের খাতায় ফিরুন</a> · <a href="#chapter-6">সফটওয়্যারের আলাদা পরীক্ষার নিয়ম</a></p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-5">পরের অধ্যায় →</a></div></article><article id="chapter-5"><h2>৫ · ব্যবসা স্টুডিও: বিক্রির পাশাপাশি হিসাব রাখা</h2>
 <p><a href="#chapter-2">প্রথম অর্ডার</a> দিতে পেরেছেন? এবার ম্যানেজার হয়ে <strong>Business studio</strong> খুলুন। নিচের অনুশীলনগুলি এক মাসের স্থানীয় পরীক্ষার খাতায় করুন, কোনো চালু ব্যবসার প্রকৃত হিসাব অনুকরণ করে টাকা পাঠাবেন না। এই পাতায় ‘পোস্ট’ মানে খাতায় লেনদেন লেখা, সামাজিক মাধ্যমে পোস্ট নয়।</p>
@@ -946,91 +936,32 @@ SELECT backup_auto FROM market_policy;
 <li><strong>Poster designer:</strong> নিজের পণ্য, নকশা, লেখা ও রং বেছে preview → <strong>Download PNG</strong>। Square ১০৮০×১০৮০ বা Story ১০৮০×১৯২০। পোস্টার নিজে থেকে কোথাও প্রকাশ হয় না। <strong>Review moderation:</strong> কেনা পণ্যের নতুন review দেখে Publish/Hide। পরীক্ষায় delivered অর্ডার না থাকলে নতুন review না আসাই ঠিক।</li>
 <li><strong>Newsletter:</strong> স্থানীয় মাসে <strong>New campaign → Draft → Save campaign</strong> পর্যন্ত অনুশীলন করুন, schedule নয়। Mail বন্ধ থাকলে নতুন subscription সম্পূর্ণ হবে না। পরে অনুমোদিত mail থাকলে প্রথমে সম্মতি, তারপর inbox-এ link দিয়ে নিশ্চিতকরণ, তারপর Active। কেবল সক্রিয় subscriber-কে পাঠানো হয়, পাঠানোর আগেও সম্মতি যাচাই হয়। নিজস্ব unsubscribe link থাকে। <code>Accepted</code> মানে provider বার্তা নিয়েছে, inbox-এ পড়েছে এমন নয়। অস্পষ্ট <code>Failed</code>-এ Retry-এর আগে provider মেলান। <a href="#chapter-9">নিজের inbox দিয়ে আলাদা যাচাই</a>।</li>
 </ul>
-<p><strong>পরের কাজ:</strong> ব্যাকআপকে শুধু studio-র একটি বোতাম ভাববেন না—<a href="#chapter-4">কপি থেকে ডেটা ফেরানোর অনুশীলন</a> করুন। <a href="#chapter-3">দিনপঞ্জিতে</a> অঙ্ক ও report মেলার ফল লিখুন। সার্ভারে প্রকাশ বা স্বয়ংক্রিয় রিলিজের বিষয় <a href="#chapter-7">VPS নির্দেশিকায়</a>।</p>
-<div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-6">পরের অধ্যায় →</a></div></article><article id="chapter-6"><h2>৬ · নিজের MySQL-এ সফটওয়্যারের পরীক্ষা ও আগের ফল</h2>
-<p><strong>আপনি মাসজুড়ে দোকান ব্যবহার করতে চাইলে <a href="#chapter-3">দিনপঞ্জি</a> অনুসরণ করলেই হবে।</strong> এই পাতার <em>স্বয়ংক্রিয় পরীক্ষা</em> হল প্রোগ্রাম নিজে দ্রুত অনেক অর্ডার বানিয়ে ভুল ধরবে। সে প্রতি পরীক্ষার আগে নিজের খাতার সারি <strong>মুছে ফেলে</strong>। তাই এটিকে আপনার মাসের অর্ডার দেওয়া বা মাসখানেক দোকান চালানোর বিকল্প ভাববেন না।</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>পরীক্ষা</th>
-<th>কোথায় চলে</th>
-<th>কোন প্রশ্নের উত্তর দেয়</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>ম্যানুয়াল লোকাল মাস</td>
-<td>স্বাভাবিক প্রোফাইল; নিজের স্থায়ী <code>fruitpop_month</code> (Compose বিকল্পে <code>fruitpop</code>)</td>
-<td>আমি ও আমার কর্মীরা কাজটি করতে পারছি? কালও আমার রসিদ আছে?</td>
-</tr>
-<tr>
-<td>Java-র API/লেনদেন স্যুট</td>
-<td><strong>শুধু ফেলে দেওয়ার <code>fruitpop_test</code></strong>, নিচের পৃথক MySQL user</td>
-<td>একই সময়ে দুই অর্ডার এলে শেষ পণ্য/শেষ ছাড় একবারই কাটে? ভুল ভূমিকা আটকে যায়?</td>
-</tr>
-<tr>
-<td>ব্রাউজারের Playwright স্যুট</td>
-<td><code>127.0.0.1:18081</code>-এ নিজের অস্থায়ী <strong>in-memory</strong> সার্ভার; মাসের DB বা উপরোক্ত MySQL নয়</td>
-<td>ক্রেতার ক্লিক থেকে receipt, manager-এর report/file—পর্দা দিয়ে কাজ করে?</td>
-</tr>
-<tr>
-<td>বাইরের provider acceptance</td>
-<td><a href="#chapter-9">নিজের আলাদা স্টেজিং</a></td>
-<td>পেমেন্ট প্রতিষ্ঠানের, কুরিয়ারের বা inbox-এর প্রকৃত প্রমাণ মিলেছে?</td>
-</tr>
-</tbody>
-</table></div>
-<h3>১. কোন পরিবেশে চালাবেন</h3>
-<p>শুরু করার ছোট পথ: <strong>Java স্যুট + সত্যিকারের MySQL</strong>। JDK ১৭/২১ (প্রস্তাব ২১), Maven 3.9.x এবং MySQL 8.x লাগবে। প্রকল্পের মূল ফোল্ডারে <code>java -version</code>, <code>mvn -v</code>, <code>mysql --version</code> মিলান। <a href="#chapter-1">সেটআপে</a> React-র build তৈরি থাকলে বাস্তব source bundle-ও পরীক্ষা হয়; শুধু Java চালালে পরীক্ষাটি নিজের অস্থায়ী ছোট source bundle তৈরি করতে পারে। অ্যাপের মাসিক IntelliJ configuration, <code>.env</code> ও <code>BACKUP_KEY</code> স্পর্শ করবেন না। নতুন private terminal নিন; কোনো live credential সেখানে আনবেন না।</p>
-<p><strong>Windows ব্যবহারকারী:</strong> দৈনন্দিন MySQL/IDE দোকান Windows-এই রাখুন। পূর্ণ টেস্ট স্যুটের ক্ষণস্থায়ী backup-key ফাইল POSIX permission ব্যবহার করে এবং ব্রাউজার fixture-এর command Linux/macOS shell-এর মতো লেখা। তাই স্বয়ংক্রিয় স্যুটের সহজ সমর্থিত পথ Linux (Windows-এ WSL 2 Ubuntu বা আলাদা Linux VM), native PowerShell-এ চালিয়ে অর্ধেক pass গোনা নয়।</p>
-<ul>
-<li>WSL না থাকলে Windows-এর প্রশাসক PowerShell-এ <code>wsl --install -d Ubuntu-24.04</code>; প্রযোজ্য হলে PC restart, Ubuntu খুলে স্থানীয় Linux user/password স্থাপন করুন। <code>wsl -l -v</code>-তে সংস্করণ <code>2</code> মিলান। প্রতিষ্ঠানের PC হলে আগে অনুমতি নিন। এই পরের কমান্ডগুলি <strong>Ubuntu terminal</strong>-এ, Windows PowerShell-এ নয়।</li>
-<li>পরিষ্কার Ubuntu-তে <code>sudo apt update</code>, তারপর <code>sudo apt install git openjdk-21-jdk mysql-server mysql-client</code>। <strong>Windows-এর মাসের সার্ভারে পরীক্ষা নয়</strong>: WSL/VM-র নিজস্ব MySQL-এ নিজের <code>[mysqld]</code>-এ <strong><code>port=3307</code></strong>, <code>bind-address=127.0.0.1</code> রাখুন (WSL-র <code>/etc/mysql/mysql.conf.d/mysqld.cnf</code> সম্পাদনা করুন, Windows-এর <code>my.ini</code> নয়)। <code>sudo systemctl restart mysql</code> বা systemd না থাকলে <code>sudo service mysql restart</code>। <code>sudo mysql -e 'SELECT @@port, @@version;'</code>-এ <code>3307</code> চাই।</li>
-<li>Ubuntu-র package-এ Maven পুরোনো হলে Apache Maven-এর অফিসিয়াল <strong>3.9.x binary tar.gz</strong> নামিয়ে নিজের <code>~/tools</code>-এ Extract করুন। <code>export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64</code> (ARM হলে আসল JDK path দিন), <code>export PATH=&quot;$HOME/tools/apache-maven-3.9.X/bin:$PATH&quot;</code>-এ <code>X</code>-সহ ফোল্ডারের নাম <strong>আসল নাম দিয়ে</strong> বদলে <code>mvn -v</code> দেখুন। WSL-র <strong>Linux home</strong>-এ repo-র পরীক্ষিত সংস্করণের একটি কপি রাখুন (যেমন <code>~/Projects/e-commerce</code>, <code>/mnt/c</code> নয়)। ব্রাউজার স্যুটও চাইলে Linux-এর ভিতরেই Node 22.12+ বসান।</li>
-<li>ইতিমধ্যে Linux/macOS-এ স্থানীয় MySQL থাকলে WSL/দ্বিতীয় সার্ভার বসাতে হবে না। <strong>একই server-এর আলাদা DB ও আলাদা user</strong> যথেষ্ট। নিচে সাধারণ local port <code>3306</code>; WSL উদাহরণে যেখানে <code>3306</code> আছে সেখানে <strong><code>3307</code></strong> দিন। কোনটি ব্যবহার করছেন আগে লিখে নিন।</li>
-</ul>
-<h3>২. একবার কেবল স্বয়ংক্রিয় পরীক্ষার ডেটাবেস বানান</h3>
-<p>প্রশাসক হয়ে নির্বাচিত <strong>লোকাল</strong> MySQL-এ ঢুকুন (<code>sudo mysql</code> অথবা <code>mysql -h 127.0.0.1 -P 3306 -u root -p</code>)। আগে যাচাই:</p>
-<pre><code class="language-sql">SELECT @@port, @@version;
-SHOW DATABASES LIKE 'fruitpop_test';
+<p><strong>পরের কাজ:</strong> ব্যাকআপকে শুধু studio-র একটি বোতাম ভাববেন না—<a href="#chapter-4">DB না ছুঁয়ে কপি যাচাই</a> করুন। <a href="#chapter-3">দিনপঞ্জিতে</a> অঙ্ক ও report মেলার ফল লিখুন। সার্ভারে প্রকাশ বা স্বয়ংক্রিয় রিলিজের বিষয় <a href="#chapter-7">VPS নির্দেশিকায়</a>।</p>
+<div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-6">পরের অধ্যায় →</a></div></article><article id="chapter-6"><h2>৬ · দোকানের একটি MySQL নিরাপদে যাচাই</h2>
+<h3>চলমান দোকান: শুধু পড়ুন</h3>
+<p>লোকাল, হাতে টেস্ট ও প্রোডাকশন—তিনটিই একই MySQL। বিদ্যমান সার্ভার, schema ও ব্যবহারকারীর নাম বসিয়ে <code>mysql</code> client-এ ঢুকুন (পাসওয়ার্ড প্রম্পটে, কমান্ডে নয়)। প্রকল্পের মূল ফোল্ডার থেকে উদাহরণ:</p>
+<pre><code class="language-sh">mysql -h 127.0.0.1 -P 3306 -u fruitpop -p fruitpop
 </code></pre>
-<p>আগে থেকেই <code>fruitpop_test</code> থাকলে <strong>খালি ধরে নেবেন না</strong>। সেটি যে পুরোপুরি ফেলে দেওয়ার নিজের test fixture নিশ্চিত না হলে এই server-এ চালাবেন না; নতুন বিচ্ছিন্ন server নিন। <code>SELECT @@global.partial_revokes;</code> দেখুন: সাধারণত <code>0</code> এবং নিচের <code>GRANT</code> হুবহু চলবে; <code>1</code> হলে শুধু <code>GRANT</code>-এ <code>\_</code>-এর বদলে <code>_</code> নিন। এইভাবে <code>_</code> অন্য নাম মেলানোর চিহ্ন হয় না। নতুন হলে:</p>
-<pre><code class="language-sql">CREATE DATABASE fruitpop_test CHARACTER SET utf8mb4;
-CREATE USER 'fruitpop_qa'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `fruitpop\_test`.* TO 'fruitpop_qa'@'127.0.0.1';
-SHOW GRANTS FOR 'fruitpop_qa'@'127.0.0.1';
+<pre><code class="language-sql">SOURCE scripts/check-store.sql;
 </code></pre>
-<p>দ্বিতীয় লাইন দেওয়া পাসওয়ার্ডটি <strong>শুধু QA-র</strong>। ফলাফলে <code>fruitpop_test</code> ছাড়া অন্য দোকানের privilege বা <code>ALL ... ON *.*</code> যেন না থাকে (শুধু <code>USAGE ON *.*</code> কোনো টেবিল পড়া বা লেখার অধিকার দেয় না)। root নয়, মাসের <code>fruitpop_app</code> নয়। <code>exit</code>।</p>
-<pre><code class="language-sh">mysql -h 127.0.0.1 -P 3306 -u fruitpop_qa -p fruitpop_test
-</code></pre>
-<pre><code class="language-sql">SELECT DATABASE(), CURRENT_USER(), @@port;
-SHOW TABLES;
-</code></pre>
-<p><code>fruitpop_test</code>, <code>fruitpop_qa@127.0.0.1</code>, সঠিক port ও প্রথমবার খালি টেবিল দেখলে <code>exit</code>। মাসের <code>fruitpop_month</code>/<code>fruitpop</code> বা পুনরুদ্ধারের <code>fruitpop_restore_…</code> দেখলে পরীক্ষা <strong>না চালিয়ে</strong> সংযোগ ঠিক করুন।</p>
-<h3>৩. ঐ user দিয়ে স্যুট চালান</h3>
-<p>প্রকল্পের মূলে (যেখানে <code>backend/pom.xml</code> আছে) <strong>Bash</strong> খুলুন; macOS-র default shell আলাদা হলেও <code>bash</code> লিখে Enter দেওয়া যায়। নিচের নির্দেশ একই session-এ একটি করে দিন। <code>export</code> মানে এই shell থেকে চালানো প্রোগ্রামকে একটি মান জানানো, চিরস্থায়ী সেটিং নয়। <code>read -s</code>-এ টাইপ দেখা যাবে না। <code>set -x</code> বা environment dump করবেন না।</p>
-<pre><code class="language-bash"># সাধারণ স্থানীয় server-এর জন্য 3306; WSL উদাহরণে নিচের URL-এ port-টি 3307 করুন।
-export MYSQL_TEST_URL='jdbc:mysql://127.0.0.1:3306/fruitpop_test?connectionTimeZone=UTC&amp;characterEncoding=UTF-8'
-export MYSQL_TEST_USER=fruitpop_qa
-read -rsp 'MySQL QA password: ' MYSQL_TEST_PASSWORD; printf '\n'
-export MYSQL_TEST_PASSWORD
-mvn -B -ntp -f backend/pom.xml test
-</code></pre>
-<p>এখানে <code>MYSQL_TEST_URL</code>, <code>MYSQL_TEST_USER</code>, <code>MYSQL_TEST_PASSWORD</code> তিনটিই প্রয়োজন। <code>DB_URL</code> দিলে স্যুটের ইঞ্জিন বাছা হয় না। <strong><code>MYSQL_TEST_URL</code> না দিলে H2 in-memory-তে চলে</strong>—সেটিতে সবুজ ফলকে MySQL ফল লিখবেন না। মূল অ্যাপের প্রোফাইল পাল্টাবেন না: JUnit স্যুট নিজে সাময়িক সার্ভার/প্রোফাইল বেছে নেয়, MySQL URL-টি পায় ওপরের মান থেকে। <code>MarketIntegrationTest</code>-এ URL-র নামটি পরীক্ষা হয় এবং <strong>প্রতিটি</strong> test-এর আগে MySQL-এ <code>SELECT DATABASE()</code> ঠিক <code>fruitpop_test</code> মিলিয়ে তারপর fixture tableগুলি <code>DELETE</code> ও seed করে। এই guard থাকলেও অসীম ক্ষমতাসম্পন্ন DB user দেওয়া যাবে না।</p>
-<p><strong>শেষে দেখবেন:</strong> Maven-এর <code>Tests run</code>, <code>Failures</code>, <code>Errors</code>, <code>Skipped</code>, <code>BUILD SUCCESS</code> বা <code>BUILD FAILURE</code>। পাসের জন্য failure/error শূন্য ও প্রত্যাশিত test গুলি বাদ না পড়া চাই। <code>backend/target/surefire-reports/</code>-এ ফল থাকে। প্রমাণ হিসেবে লিখুন: তারিখ, version, <code>mysql</code>-এ যাচাই করা DB/port/engine, test সংখ্যা ও ফল—পাসওয়ার্ড নয়। QA user-এ পুনরায় ঢুকে <code>SHOW TABLES;</code>-এ পরীক্ষার টেবিল থাকার কথা। মাসের রসিদটি আগের মতো আলাদা দোকানে আছে কি না মিলান।</p>
-<pre><code class="language-bash">unset MYSQL_TEST_URL MYSQL_TEST_USER MYSQL_TEST_PASSWORD
-</code></pre>
-<p>কাজ শেষে terminal বন্ধ করুন। Maven dependency নামাতে প্রথমবার internet লাগে। <code>Access denied</code>-এ user/password/port মেলান; অন্য user-এ বেশি permission দিয়ে বা trial schema-র নাম বদলে ঠিক করবেন না। DB-নাম guard বা assertion ব্যর্থ হলে <strong>থামুন</strong>। <code>Public Key Retrieval</code>-এর সমস্যা হলে লোকাল সেটআপের troubleshooting অনুসরণ করুন। H2-র সঙ্গে তুলনা <em>ইচ্ছা করলেই</em> উপরের variables unset অবস্থায় আবার Maven চালাতে পারেন; এই দ্বিতীয় ফল আলাদা কলামে রাখুন।</p>
-<h3>৪. ঐচ্ছিক: ক্লিক ও ফাইল নামানোর স্বয়ংক্রিয় অনুশীলন</h3>
-<p>Linux/macOS shell-এ পরীক্ষার কপির প্রকল্পের মূল ফোল্ডারে, Node 22.12+, JDK ও Maven আছে নিশ্চিত করে:</p>
+<p><code>store_schema</code> <strong>ও</strong> <code>mysql_instance</code> আপনার নথিভুক্ত জোড়ার সঙ্গে মিলবে। দোকানের নাম, maintenance, vendor mode এবং <code>directory_initialized=1</code> দেখুন। এটি read-only transaction; কোনো test row, অর্ডার বা table লেখে না। API থেকে শুধু পড়তে <code>GET /api/v1/store</code>। হাতে checkout/payroll/setting save-কে dry run ভাববেন না: সেটি এই একই খাতায় লেখা হবে।</p>
+<h3>নিজের মেশিন: DB না ছুঁয়ে কোড পরীক্ষা</h3>
 <pre><code class="language-sh">npm ci
-npx playwright install chromium
 npm run test:client
-npm run test:e2e
+npm run build
+mvn -f backend/pom.xml test
+python3 -m unittest discover -s tests -p 'test_*.py'
+bash tests/deploy-smoke.sh
 </code></pre>
-<p>Ubuntu-তে ব্রাউজারের system library না থাকলে নিজের অনুমোদিত test machine-এ <code>npx playwright install --with-deps chromium</code> ব্যবহার করুন। উপযুক্ত Chrome আগেই থাকলে executable-র প্রকৃত path <code>CHROME_BIN</code>-এ দেওয়া যায়। <code>npm run test:client npm run test:e2e</code> frontend/source build করে; Playwright আলাদা অস্থায়ী Spring সার্ভার তৈরি করে। <strong>পোর্ট <code>18081</code> ফাঁকা চাই</strong>; <code>FRUITPOP_USE_TEST_FIXTURE</code> সেট করবেন না, ঠিকানাটি <code>5173</code>, <code>8080</code>, VPS বা মাসের DB-র দিকে ঘুরিয়ে দেবেন না। এ স্যুট নিজেই রেকর্ড তৈরি ও বদলায়। ব্যর্থ হলে terminal-এ কোন test/step, browser dependency, port, Maven আছে কি না দেখুন। শুধু browser pass হলেই MySQL বা কুরিয়ারের প্রমাণ নয়।</p>
-<p>অতিরিক্ত offline পরীক্ষা: <code>python3 -m unittest discover -s tests -p test_staging_check.py</code> স্টেজিং প্রমাণ পড়ার নিয়ম যাচাই করে; <code>bash tests/deploy-smoke.sh</code> নকল deployment সরঞ্জামে readiness ও rollback-এর সিদ্ধান্ত যাচাই করে। কোনোটিই VPS-এ deploy বা provider-এ অনুরোধ করে না।</p>
-<h3>৫. আগে কী যাচাই হয়েছে, আর কী হয়নি?</h3>
+<p>সাধারণ Maven <code>test</code>/<code>package</code> unit ও MVC পরীক্ষা চালায়, DB-লেখা স্যুট নয়। H2 driver, <code>demo</code> database বা passwordless staff login নেই। ব্যাকআপ ফাইলও <a href="#chapter-4">DB না খুলেই যাচাই</a> করা যায়।</p>
+<h3>CI: ডেটা বদলানোর পূর্ণ স্যুট</h3>
+<p><code>.github/workflows/verify.yml</code> প্রতি job-এ নিজস্ব MySQL 8.4 service-এর <strong>একটি</strong> <code>fruitpop</code> schema পায়। Java API, JPA ও Chromium একই fixture ধারাবাহিকভাবে ব্যবহার করে; job শেষে service চলে যায়। এই MySQL আপনার দোকানেরটি নয়; <strong>আপনাকে দ্বিতীয় ডাটাবেজ রাখতে বা পরিষ্কার করতে হবে না</strong>।</p>
+<p>রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও <code>fruitpop_ci</code> নেয়; অ্যাপের <code>DB_URL</code>/<code>DB_PASSWORD</code> নেয় না। Schema init/seed-এর <strong>আগে</strong> এবং reset করার <strong>একই connection-এ</strong> marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। <code>-Pmysql-fixture test</code> ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।</p>
+<h3>এই আপডেটের পরীক্ষা</h3>
+<p>সীমিত permission বহাল রাখা, পুনঃসক্রিয় করার সীমা, পুরোনো form-এ <code>409</code>, desk চালুতে নতুন password ও ইমেইল পুনর্ব্যবহার Java suite-এ আছে। Chromium-এ পুরোনো dialog পুনরায় লোড এবং ২৪ category-তে desktop/mobile layout পরীক্ষা হয়।</p>
+<p><strong>এই শাখায় পাওয়া ফল:</strong> কোনো DB ছাড়াই Java <strong>১০/১০</strong>; MySQL 8.0.29-সহ পূর্ণ Java suite <strong>৬৭/৬৭</strong> (ঐ ১০টিও অন্তর্ভুক্ত), Chromium <strong>১৬/১৬</strong>, Node client <strong>৪/৪</strong>, production UI build, Python staging/restore নিয়ম <strong>৯/৯</strong> ও deployment safety stub সফল। Fixture পরিচয় অনুপস্থিত বা ভুল হলে পূর্ণ Java suite Spring চালুর আগেই থেমেছে।</p>
+<p><strong>এক-DB recovery মহড়া:</strong> runner-এর তথ্যভরা <code>fruitpop</code>-এ read-only SQL ও archive-only verify সফল। একই DB-তে restore চেষ্টা প্রত্যাখ্যাত; ৩৬ টেবিলের সারি ও guard অপরিবর্তিত। সেই MySQL বন্ধ করে একই port-এ একেবারে নতুন খালি প্রতিস্থাপন <code>fruitpop</code> চালিয়ে নিশ্চিতকরণসহ ফেরানো হয়েছে। <strong>৩৬/৩৬</strong> row count, user ID/revision, grant, অর্ডারের মোট/লাইন, maintenance on ও outbound off মিলেছে। এই ফল আপনার চলমান দোকান বা hosted deploy-এর নয়।</p>
+<h3>আগের সংস্করণের নথিভুক্ত ফল (বর্তমান setup-এর নির্দেশ নয়)</h3>
 <p><strong>REST v1 ও React ক্লায়েন্ট:</strong> Java ২১-এ Maven/JUnit ৫ (স্থানীয় compile: ECJ, Java ১৭ target)। H2-তে পুরো স্যুট <strong>৫৮/৫৮</strong>, বিচ্ছিন্ন MySQL 8.0.29 বেছে পুরো স্যুট <strong>৫৮/৫৮</strong>। প্রতিটি রানে ৪৭টি real-HTTP test নির্বাচিত DB ব্যবহার করে; বাকি unit/Mockito, <code>@WebMvcTest</code> ও H2 <code>@DataJpaTest</code>। স্বাভাবিক (non-demo) login, exact password/rotation, logout/expiry, role ও shop/desk ownership, v1 বনাম legacy JSON, 400/401/403/404/405, খালি পাতা, archive-এর পর পুরোনো রসিদ, audit, 204/303/binary পরীক্ষা অন্তর্ভুক্ত। নতুন test-এর অবস্থান <code>backend/src/test/java/com/fruitpop/market/{controller,repository,service/impl,utility}</code>।</p>
 <p>Node client contract <strong>৪/৪</strong>; Chromium 141-এ <strong>১৩/১৩</strong> ব্যবহারপথ। নতুন inventory ও session case <code>tests/api-workspace.spec.js</code>-এ: ২৬টি লুকানো পণ্য দুই পাতায় দেখা, filter বদলানো, আর ভেন্ডরের সেশন বাতিল হলেও ম্যানেজারের workspace সচল। আগের checkout retry, PDF/Excel, backup ও chat-ও বাস্তব UI থেকে চলে। <code>npm run build</code>, ৫/৫ offline staging নিয়ম ও deployment rollback smoke আলাদা পরীক্ষা। এগুলি payment/courier provider বা production deploy-এর প্রমাণ নয়।</p>
 <p><strong><a href="#chapter-10">স্তরভিত্তিক ব্যাকএন্ড</a>:</strong> বিচ্ছিন্ন পরিবেশে Java ২১-এ Java ১৭-target (ECJ ও Lombok) দিয়ে Maven package হয়েছে। H2-তে <strong>৪২/৪২</strong>, MySQL 8.0.29-এ <strong>৪২/৪২</strong>, Chromium 141-এ বিদ্যমান ব্যবহারপথ <strong>১১/১১</strong> পাস। নতুন কেসে JWT-র স্বাক্ষর/মেয়াদ, logout ও credential বদলে সেশন বাতিল, ভেন্ডর/প্রতিনিধির অনুমতি, পেজের সীমানা/মোট, দুই কর্মীর সম্পাদনায় অডিট ও সমসাময়িক revision যাচাই হয়েছে। আগের ৩২-টেবিলের schema-তে একটি বাংলা গ্রাহক-সারি রেখে স্বাভাবিক প্রোফাইলে আপগ্রেড করা হয়েছে; আলাদা খালি MySQL-এ <code>.fpop</code> ফিরিয়ে <strong>৩৪/৩৪</strong> টেবিলের সারি-গণনা, ঐ গ্রাহক, নতুন অর্ডার, প্রথম/শেষ সম্পাদক এবং maintenance/বাইরের সংযোগ বন্ধ থাকা মিলেছে। এটি লোকাল পরীক্ষা, hosted CI বা বাস্তব payment/courier-এর প্রমাণ নয়।</p>
@@ -1057,7 +988,7 @@ npm run test:e2e
 </tr>
 <tr>
 <td>গ্রাহক-কুপন সংস্করণ</td>
-<td>H2 <strong>৩৩/৩৩</strong>, প্রকৃত MySQL 8.0.29 <code>fruitpop_test</code> <strong>৩৩/৩৩</strong>। মোবাইল/code বাঁধন, তারিখ, minimum, cap/rounding, পুরোনো quote প্রত্যাখ্যান, একসঙ্গে শেষ stock/ব্যবহার চাওয়া, retry, বাতিল/reuse, free COD, vendor dues, invoice ও payment/courier পরিবেশের বাধা। কুপনসহ এখন ১৫ GL হিসাব</td>
+<td>H2 <strong>৩৩/৩৩</strong>, প্রকৃত MySQL 8.0.29 <strong>৩৩/৩৩</strong>। মোবাইল/code বাঁধন, তারিখ, minimum, cap/rounding, পুরোনো quote প্রত্যাখ্যান, একসঙ্গে শেষ stock/ব্যবহার চাওয়া, retry, বাতিল/reuse, free COD, vendor dues, invoice ও payment/courier পরিবেশের বাধা। কুপনসহ এখন ১৫ GL হিসাব</td>
 </tr>
 <tr>
 <td>একই সংস্করণের ব্রাউজার</td>
@@ -1076,13 +1007,13 @@ npm run test:e2e
 <p>আগের sandbox-এর compiled-app পরীক্ষা নিজে Docker image বানানো বা TLS-সহ VPS rollout ছিল না। কুপন পরিবর্তনের PR #৩-র hosted <code>verify</code> checks আলাদাভাবে merge-এর আগে সফল হয়েছিল; তা আপনার কম্পিউটারে uptime, GHCR rollout বা provider acceptance প্রমাণ করে না। বড় load, বাইরের monitoring, হিসাব/কর পর্যালোচনা ও production disaster recovery আলাদা কাজ।</p>
 <p><strong>এখনও বাহ্যিক সেবা যাচাইকৃত নয়।</strong> Operator-এর নিজস্ব অনুমোদিত staging origin, merchant account, inbox ও model log ছাড়া SSLCommerz, RedX/Pathao, Steadfast, Resend বা external AI-কে পাস বলা যাবে না। <code>CONFIG_ONLY</code>-ও পাস নয়। মাসের নথিতে এগুলি <strong>চালানো হয়নি</strong> রাখুন; পরে <a href="#chapter-9">স্টেজিং পদ্ধতি</a> অনুসরণ করুন।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-7">পরের অধ্যায় →</a></div></article><article id="chapter-7"><h2>৭ · পরে নিজের VPS-এ দোকান চালানো</h2>
-<p><strong>এখন শুধু নিজের কম্পিউটারে পরীক্ষা করবেন? এই পাতা লাগবে না।</strong> <a href="#chapter-1">লোকাল সেটআপ</a> ও <a href="#chapter-3">এক মাসের পরিকল্পনা</a> অনুসরণ করুন। নিচের কাজগুলি <strong>পরে</strong>, দোকান ইন্টারনেটে তোলার সিদ্ধান্ত হলে। মাসের ব্যক্তিগত পরীক্ষার DB সরাসরি public server-এ তুলে দেবেন না।</p>
+<p><strong>এখন শুধু নিজের কম্পিউটারে পরীক্ষা করবেন? এই পাতা লাগবে না।</strong> <a href="#chapter-1">লোকাল সেটআপ</a> ও <a href="#chapter-3">এক মাসের পরিকল্পনা</a> অনুসরণ করুন। নিচের কাজগুলি <strong>পরে</strong>, দোকান ইন্টারনেটে তোলার সিদ্ধান্ত হলে। দোকানের MySQL public করবেন না। পরিবেশ পাল্টালেও একই DB, একই তথ্য ও একটিমাত্র চালু backend থাকবে।</p>
 <h3>১. আগে বুঝে নিন কোথায় কী থাকবে</h3>
 <p><strong>VPS</strong> মানে ভাড়া নেওয়া এমন একটি কম্পিউটার যেটি আপনার ল্যাপটপ বন্ধ থাকলেও চালু থাকে। <strong>ডোমেইন</strong> তার মনে রাখার মতো নাম। <strong>DNS</strong> সেই নাম থেকে ঠিকানা খুঁজে দেয়। <strong>SSH</strong> দিয়ে আপনি দূরের কম্পিউটারের terminal ব্যবহার করবেন। <strong>Docker image</strong> হল চালানোর জন্য প্যাকেট; <strong>container</strong> তার চলমান রূপ; <strong>volume</strong> হল container বদলালেও অক্ষত থাকার পৃথক ডিস্কের জায়গা। <strong>HTTPS</strong> মানে ব্রাউজার ও সার্ভারের মধ্যের তথ্য এনক্রিপ্টেড।</p>
-<p>নিচের পথ <strong>একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance</strong> ধরে। ব্রাউজার → <code>https://shop.example.com</code> → সামনের দরজা Nginx → <code>127.0.0.1:8080</code>-এ Spring/React → container-এর ব্যক্তিগত <code>db:3306</code>-এ MySQL। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। <strong><code>shop.example.com</code> আপনার কেনা নাম নয়</strong>; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।</p>
+<p>নিচের পথ <strong>একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance</strong> ধরে। ব্রাউজার → <code>https://shop.example.com</code> → সামনের দরজা Nginx → <code>127.0.0.1:8080</code>-এ Spring/React → আপনার private MySQL (শুধু নতুন managed installation-এ <code>db:3306</code>)। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। <strong><code>shop.example.com</code> আপনার কেনা নাম নয়</strong>; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।</p>
 <h3>২. সার্ভার ভাড়া, প্রবেশ ও নাম বসানো</h3>
 <ol>
-<li>VPS প্রদানকারীর control panel-এ Ubuntu 24.04 LTS নিন। disk-এ MySQL, build ও backup-এর জায়গা রাখুন। কোন region, খরচ, snapshot ও recovery console পাচ্ছেন নোট করুন। Live ও staging হলে সম্ভব হলে পৃথক VPS নিন।</li>
+<li>VPS প্রদানকারীর control panel-এ Ubuntu 24.04 LTS নিন। disk-এ MySQL, build ও backup-এর জায়গা রাখুন। কোন region, খরচ, snapshot ও recovery console পাচ্ছেন নোট করুন। অন্য backend বা database পাশাপাশি চালাবেন না।</li>
 <li>নিজের PC-তে আগে SSH key না থাকলে <code>ssh-keygen -t ed25519</code> দিয়ে বানান। <strong>পুরোনো key overwrite নয়</strong>, passphrase রাখুন। provider-কে কেবল <code>.pub</code>-তে শেষ হওয়া <em>public</em> অংশ দিন; private ফাইল নয়। provider-এর নির্দেশ অনুযায়ী SSH key-সহ sudo ব্যবহারের অনুমতিপ্রাপ্ত account বানান। IP, account ও SSH port লিখে রাখুন।</li>
 <li>নিজের PC-র terminal-এ <code>ssh USER@SERVER_IP</code> (<code>USER</code>, <code>SERVER_IP</code> <strong>বদলে</strong> দিন; অন্য port হলে <code>ssh -p PORT USER@SERVER_IP</code>)। প্রথমবার host key fingerprint provider-এর console-এর সঙ্গে মিলিয়ে নিন। এবার <code>whoami</code> ও <code>hostname</code> দিন। ফল VPS-এর হলে পরের কমান্ডগুলি <strong>VPS-এই</strong>, নিজের PC-তে নয়। <code>sudo</code> প্রশাসকের অনুমতিতে একটি কমান্ড চালায়।</li>
 <li>ডোমেইনের DNS panel-এ দোকানের নামের <strong>A record</strong> VPS-এর public IPv4-তে দিন। সত্যিই কাজ করছে এমন IPv6 না থাকলে AAAA দেবেন না। DNS বদল ছড়াতে সময় লাগে; নিজের PC-তে <code>nslookup shop.example.com</code>-এ সঠিক IP আসে কি দেখুন।</li>
@@ -1118,8 +1049,12 @@ sudoedit /etc/fruitpop/market.env
 </thead>
 <tbody>
 <tr>
+<td><code>COMPOSE_FILE</code>, <code>DB_URL</code>, <code>DB_USER</code></td>
+<td>MySQL আগে থেকে থাকলে <code>COMPOSE_FILE=compose.app.yaml</code> ও কনটেইনারের private network থেকে পৌঁছানো যায় এমন <strong>ঐ</strong> সার্ভার/schema-র JDBC URL ও user দিন। অ্যাপের জন্য DB-এর public port বা root নয়। নতুন installation-এ Docker-ই একমাত্র DB চালালে default <code>compose.yaml</code> রাখুন।</td>
+</tr>
+<tr>
 <td><code>MYSQL_ROOT_PASSWORD</code>, <code>DB_PASSWORD</code>, <code>ADMIN_PASSWORD</code></td>
-<td><strong>তিনটি পৃথক</strong> শক্ত মান; প্রতিটির জন্য ব্যক্তিগত terminal-এ আলাদা <code>openssl rand -hex 32</code>। প্রথমটি DB প্রশাসক, দ্বিতীয়টি অ্যাপের DB user, তৃতীয়টি Store manager</td>
+<td>প্রথমটি শুধু managed MySQL-এর bootstrap-এ লাগে। বিদ্যমান DB-র জন্য তার আসল app user/password দিন। DB password আর manager password আলাদা।</td>
 </tr>
 <tr>
 <td><code>JWT_SECRET</code></td>
@@ -1145,17 +1080,20 @@ sudoedit /etc/fruitpop/market.env
 </table></div>
 <p>পূর্ণ <code>docker compose config</code> print করলে secret দেখা যেতে পারে; নিচের মতো <code>--quiet</code> দিন। লগ বা configuration কারও সঙ্গে শেয়ার করার আগে ব্যক্তিগত মান বাদ দিন।</p>
 <h3>৫. প্রথম build ও ভেতরের স্বাস্থ্য পরীক্ষা</h3>
-<p>নিচে <code>market</code> একটি ছোট shell function: একই project name, config ও ফাইল ব্যবহার করে। <strong>এটি কোনো ইনস্টল করা কমান্ড নয়</strong>, নতুন SSH session-এ function-এর লাইনটি আবার দিন। এখানে নতুন VPS-এ project <code>fruitpop</code>; পুরোনো দোকানে তার <strong>বিদ্যমান project name</strong> ছাড়া চালালে অন্য volume দেখাবে। Staging-এর জন্য আলাদা host/env/project/domain/keys, production ফাংশন কপি করে দুই দোকান একই volume-এ নয়।</p>
+<p>নিচে <code>market</code> একটি ছোট shell function: একই project name, config ও ফাইল ব্যবহার করে। <strong>এটি কোনো ইনস্টল করা কমান্ড নয়</strong>, নতুন SSH session-এ function-এর লাইনটি আবার দিন। এখানে নতুন VPS-এ project <code>fruitpop</code>; পুরোনো দোকানে তার <strong>বিদ্যমান project name</strong> ছাড়া চালালে অন্য volume দেখাবে। কোন file চালাবে তা <code>market.env</code>-এর <code>COMPOSE_FILE</code> স্থির করে।</p>
 <pre><code class="language-sh">cd /opt/fruitpop/app
-market() { sudo docker compose -p fruitpop --env-file /etc/fruitpop/market.env -f /opt/fruitpop/app/compose.yaml &quot;$@&quot;; }
+market() { sudo docker compose -p fruitpop --env-file /etc/fruitpop/market.env &quot;$@&quot;; }
 market config --quiet
-market up -d --build
+market config --services
+</code></pre>
+<p>বিদ্যমান MySQL হলে শুধু <code>market</code> চাই। অপ্রত্যাশিত <code>db</code> থাকলে এখানেই থেমে <code>COMPOSE_FILE</code> ঠিক করুন, তারপর:</p>
+<pre><code class="language-sh">market up -d --build
 market ps
 market logs --tail=50 market
 market port market 8080
 curl -fsS http://127.0.0.1:8080/api/store | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d[&quot;demo&quot;] is False; print(&quot;OK&quot;,len(d[&quot;products&quot;]))'
 </code></pre>
-<p><code>-d</code> মানে SSH বন্ধ করলেও পটভূমিতে চলে। প্রথম build/init-এ কয়েক মিনিট লাগতে পারে। <code>db</code> healthy, <code>market</code> running, প্রকাশিত app port <code>127.0.0.1:8080</code>, নতুন catalog হলে <code>OK 10</code>। নতুন DB-তে পণ্য/দোকান বসে; পরের শুরুতে পুরোনো অর্ডার মুছে না। Ready না হলে <code>market logs --tail=50 db</code> ও app logs দেখুন; বারবার volume ফেলে শুরু নয়।</p>
+<p><code>-d</code> মানে SSH বন্ধ করলেও পটভূমিতে চলে। প্রথম build/init-এ কয়েক মিনিট লাগতে পারে। <code>market</code> running (managed হলে <code>db</code>-ও healthy), প্রকাশিত app port <code>127.0.0.1:8080</code>, নতুন catalog হলে <code>OK 10</code>। নতুন DB-তে পণ্য/দোকান বসে; পরের শুরুতে পুরোনো অর্ডার মুছে না। Ready না হলে <code>market logs --tail=50 db</code> ও app logs দেখুন; বারবার volume ফেলে শুরু নয়।</p>
 <h3>৬. ডোমেইন দিয়ে HTTPS পাতা খোলা</h3>
 <p>VPS-এ <code>sudoedit /etc/nginx/sites-available/fruitpop</code> → নিচে <strong>নিজের</strong> domain বসিয়ে সংরক্ষণ করুন। Nginx ব্রাউজারের <code>/</code> এবং <code>/api/</code>—দুটিই একই app-এ পাঠাবে।</p>
 <pre><code class="language-nginx">server {
@@ -1202,20 +1140,20 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 </tr>
 <tr>
 <td>ব্যাকআপ</td>
-<td>Project backups থেকে <code>Ready</code> archive নামিয়ে <strong>VPS-এর বাইরের কপি</strong> ও আলাদা key রাখুন। <a href="#chapter-4">সম্পূর্ণ restore drill</a> recovery machine-এর নতুন খালি <code>fruitpop_restore_*</code>-এ করুন, VPS-এর চলন্ত দোকানের ওপর নয়</td>
+<td>Project backups থেকে <code>Ready</code> archive নামিয়ে <strong>VPS-এর বাইরের কপি</strong> ও আলাদা key রাখুন। <a href="#chapter-4">DB ছাড়া কপি যাচাই</a> করুন; স্বাভাবিক পরীক্ষায় কোনো restore নয়</td>
 </tr>
 </tbody>
 </table></div>
 <p>ব্যবহারের আগে manager name/email, পণ্যের আসল stock/ওজন/মূল্য, fee, সক্রিয় দোকান ও vendor password ঠিক করুন। <a href="#chapter-2">ভূমিকা ও অর্ডারের অনুশীলন</a> করুন। কেবল HTTPS পাতা চলা পেমেন্ট বা delivery প্রস্তুত হওয়ার প্রমাণ নয়; <a href="#chapter-9">নিজের অ্যাকাউন্টে স্টেজিং যাচাই</a> আলাদা।</p>
 <h3>৮. সংস্করণ বদল ও প্রয়োজনে আগেরটিতে ফেরা</h3>
 <ol>
-<li>বর্তমান commit, image digest (প্যাকেটের অপরিবর্তনীয় পরিচয়), env ও Compose project name নোট করুন। Maintenance on, auto-dispatch off; pending payment, parcel, mail মেলান এবং নতুন লেখা থামান। off-host archive নিয়ে <strong>সত্যি restore করে</strong> দেখুন।</li>
-<li>আগে বিচ্ছিন্ন staging-এ নতুন সংস্করণ/স্কিমা পরীক্ষা। কুপন সংস্করণে দুই সম্পর্কিত টেবিল ও GL <code>5300</code> যোগ হয়; পুরোনো অর্ডার আবার লেখা হয় না। পুরোনো <code>live</code>-লেবেলধারী sandbox payment থাকলে <strong>পুরোনো পরিবেশে</strong> আগে মেলান। বাস্তব কুরিয়ারের <code>COURIER_ENV=production</code> স্পষ্ট opt-in ছাড়া চলবে না। দূরের load balancer থাকলে loopback bind-এর জন্য বেসরকারি routing আলাদা পরিকল্পনা করুন।</li>
+<li>বর্তমান commit, image digest (প্যাকেটের অপরিবর্তনীয় পরিচয়), env ও Compose project name নোট করুন। Maintenance on, auto-dispatch off; pending payment, parcel, mail মেলান এবং নতুন লেখা থামান। off-host archive নিয়ে চাবি, source ও row-count <strong>লেখা ছাড়াই</strong> যাচাই করুন।</li>
+<li>আগে CI-র নিজস্ব MySQL-এ নতুন সংস্করণ/স্কিমার পরীক্ষা দেখুন। কুপন সংস্করণে দুই সম্পর্কিত টেবিল ও GL <code>5300</code> যোগ হয়; পুরোনো অর্ডার আবার লেখা হয় না। পুরোনো <code>live</code>-লেবেলধারী sandbox payment থাকলে <strong>পুরোনো পরিবেশে</strong> আগে মেলান। বাস্তব কুরিয়ারের <code>COURIER_ENV=production</code> স্পষ্ট opt-in ছাড়া চলবে না। দূরের load balancer থাকলে loopback bind-এর জন্য বেসরকারি routing আলাদা পরিকল্পনা করুন।</li>
 <li>নিজের পরীক্ষিত source tree থেকে <code>market up -d --build</code>; অথবা পরীক্ষিত private registry digest ব্যবহার করলে <code>market.env</code>-এ <strong>আসল</strong> <code>MARKET_IMAGE=ghcr.io/…@sha256:…</code> নির্ধারণ করে অনুমোদিত registry login-সহ <code>market pull market</code>, <code>market up -d --no-build market</code>। পুরোনো DB/user/volumes একই রাখুন। ভেতরে ও HTTPS-এ health, password login, আগের রসিদ ও হিসাব মেলার পরে তবেই maintenance ছাড়ুন।</li>
-<li>ব্যর্থ হলে নতুন checkout খুলবেন না। আগের যাচাই করা image/config নিয়ে ফের চালানোকে <strong>rollback</strong> বলে। এতে MySQL-এ ইতিমধ্যে হওয়া লেনদেন/স্কিমা ফিরে যায় না। ছাড়সহ অর্ডার হলে কুপন বোঝে না এমন পুরোনো binary দিয়ে fulfilment নয়। প্রয়োজন হলে verified কপি একটি <strong>নতুন</strong> DB-তে তুলে মাঝের সব লেনদেন মিলিয়ে পরিকল্পিতভাবে বদলান।</li>
+<li>ব্যর্থ হলে নতুন checkout খুলবেন না। আগের যাচাই করা image/config নিয়ে ফের চালানোকে <strong>rollback</strong> বলে। এতে MySQL-এ ইতিমধ্যে হওয়া লেনদেন/স্কিমা ফিরে যায় না। ছাড়সহ অর্ডার হলে কুপন বোঝে না এমন পুরোনো binary দিয়ে fulfilment নয়। শুধু দুর্যোগে যাচাইকৃত কপি থেকে <strong>খালি প্রতিস্থাপন</strong> DB-তে ফেরানোর পরিকল্পনা নিন; চলমান তথ্যের ওপরে নয়।</li>
 </ol>
 <h4>ঐচ্ছিক: স্বয়ংক্রিয় যাচাই ও প্রকাশ (CI/CD)</h4>
-<p>এটি লোকাল মাস বা হাতে VPS install-এর পূর্বশর্ত নয়। <code>.github/workflows/verify.yml</code> build, H2 ও বিচ্ছিন্ন MySQL 8.4, তারপর Ubuntu 24.04-এ Chromium পরীক্ষা করে। সফল <strong>push to main</strong> যাচাইয়ের পরে <code>release.yml</code> পরীক্ষিত commit-এর <code>ghcr.io/&lt;owner&gt;/&lt;repo&gt;:sha-&lt;commit&gt;</code> image প্রকাশের জন্য বানানো; PR যাচাই নিজে প্রকাশ/deploy নয়।</p>
+<p>এটি লোকাল মাস বা হাতে VPS install-এর পূর্বশর্ত নয়। <code>.github/workflows/verify.yml</code> build, নিজস্ব ক্ষণস্থায়ী MySQL 8.4-এ Java এবং একই MySQL-এ Chromium পরীক্ষা করে। সফল <strong>push to main</strong> যাচাইয়ের পরে <code>release.yml</code> পরীক্ষিত commit-এর <code>ghcr.io/&lt;owner&gt;/&lt;repo&gt;:sha-&lt;commit&gt;</code> image প্রকাশের জন্য বানানো; PR যাচাই নিজে প্রকাশ/deploy নয়।</p>
 <p>স্বয়ংক্রিয় deploy চাইলে কেবল বিশ্বস্ত <strong>পৃথক</strong> self-hosted Linux runner (<code>fruitpop-production</code> label), registry access, Docker Compose v2, Python 3, curl ও reviewers-সহ সুরক্ষিত <code>production</code> environment রাখুন। repo variable <code>ENABLE_MARKET_DEPLOY=true</code>, <code>COMPOSE_ENV_FILE</code> = host-এর আগে থেকে থাকা সুরক্ষিত env-file-এর পথ (runner-এর প্রয়োজনমতো সীমিত পড়ার অনুমতি), <code>MARKET_COMPOSE_PROJECT</code> = ঠিক <strong>বিদ্যমান</strong> project name। pipeline tag নয়, তৈরি হওয়া <strong>digest</strong> pull করে, <code>/api/store</code> ও স্বাভাবিক প্রোফাইল মেলায়। readiness ব্যর্থ হলে আগের স্থানীয় image ফিরিয়ে চালানোর চেষ্টা করে; DB rollback করে না। Workflow রাখা মানেই আপনার VPS/চাবি প্রস্তুত বা deploy সফল হয়েছে এমন নয়।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-8">পরের অধ্যায় →</a></div></article><article id="chapter-8"><h2>৮ · বাইরের সংযোগ ও অ্যাপের ঠিকানার অভিধান</h2>
 <p><strong>এক মাসের লোকাল দোকান চালাতে এই পাতার কোনো সংযোগ সক্রিয় করবেন না।</strong> <a href="#chapter-2">প্রথম অর্ডার</a> সরাসরি MySQL ও COD দিয়েই হয়। পরে নিজের অনুমোদিত অ্যাকাউন্টে যাচাই বা কোড রক্ষণাবেক্ষণের সময় এই পাতাটি কাজে লাগবে।</p>
@@ -1227,7 +1165,7 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 <li><strong>Webhook / outbox:</strong> দোকানে ঘটনা ঘটলে নির্দিষ্ট গ্রাহক-ব্যবস্থাপনা বা বিশ্লেষণ সার্ভারে খবর যায়। যাওয়ার আগে DB-র পাঠানোর খাতায় থাকে। সাময়িক ব্যর্থতায় একই ঘটনার দ্বিতীয় কপি যেন নতুন বিক্রি হিসেবে না ধরা হয় তারও পরিচয় থাকে।</li>
 </ul>
 <h3>কার কী প্রয়োজন (শুধু <strong>সার্ভারে</strong>)</h3>
-<p>প্রথমে আলাদা <a href="#chapter-9">স্টেজিং সার্ভার</a> ও নিজের test account নিন। চাবিগুলি secret manager/সুরক্ষিত environment file-এ দিন। React, Git, চ্যাট বা স্ক্রিনশটে নয়। External payment/courier/webhook-এর জন্য স্বাভাবিক প্রোফাইল ও <code>ENABLE_LIVE_INTEGRATIONS=true</code> লাগবে। পরিবর্তনের পরে <strong>অ্যাপ</strong> নতুন environment নিয়ে চালান। তারপর Store manager → <strong>Integrations → Configure</strong> → দরকারি একটি সংযোগ enable, সঠিক mode, Save। <strong>Check saved config</strong> টাকা কাটে না, parcel বানায় না, merchant authentication-ও প্রমাণ করে না।</p>
+<p>আগে <a href="#chapter-9">নিয়ন্ত্রিত pre-launch শর্ত</a> মিলিয়ে নিজের provider test account নিন। চলমান live খাতায় sandbox লেনদেন নয়। চাবিগুলি secret manager/সুরক্ষিত environment file-এ দিন। React, Git, চ্যাট বা স্ক্রিনশটে নয়। External payment/courier/webhook-এর জন্য স্বাভাবিক প্রোফাইল ও <code>ENABLE_LIVE_INTEGRATIONS=true</code> লাগবে। পরিবর্তনের পরে <strong>অ্যাপ</strong> নতুন environment নিয়ে চালান। তারপর Store manager → <strong>Integrations → Configure</strong> → দরকারি একটি সংযোগ enable, সঠিক mode, Save। <strong>Check saved config</strong> টাকা কাটে না, parcel বানায় না, merchant authentication-ও প্রমাণ করে না।</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1375,12 +1313,12 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 </table></div>
 <p>দৈনন্দিন কাজের জন্য এসব POST নিজে লেখার দরকার নেই। <a href="#chapter-2">ব্যবহারবিধি</a> ও <a href="#chapter-5">স্টুডিও</a>-র ফর্মই সঠিক অনুরোধ বানায়। বাইরের টাকা/পার্সেল/ইমেইল/মডেল যাচাই করতে হলে <a href="#chapter-9">স্টেজিংয়ের প্রমাণপত্র</a> অনুসরণ করুন।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-9">পরের অধ্যায় →</a></div></article><article id="chapter-9"><h2>৯ · নিজের অ্যাকাউন্ট দিয়ে বাইরের সেবার আলাদা পরীক্ষা</h2>
-<p><strong>আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।</strong> লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। সেই মাসের <code>fruitpop_month</code>, গ্রাহকের তালিকা, password বা backup এই পরীক্ষায় নেবেন না।</p>
-<p><strong>স্টেজিং</strong> মানে জনসাধারণের দোকান খোলার আগে নিয়ন্ত্রিত আলাদা দোকান। <strong>Sandbox</strong> এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। <strong>Acceptance</strong> মানে একই ঘটনার প্রমাণ <em>দুই জায়গায়</em> মেলা: FruitPop-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।</p>
+<p><strong>আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।</strong> লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। কোনো দ্বিতীয় DB, গ্রাহক তালিকার কপি বা production dump লাগবে না।</p>
+<p><strong>স্টেজিং</strong> মানে জনসাধারণের দোকান খোলার আগে একই দোকানের নিয়ন্ত্রিত pre-launch সময়। <strong>Sandbox</strong> এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। <strong>Acceptance</strong> মানে একই ঘটনার প্রমাণ <em>দুই জায়গায়</em> মেলা: FruitPop-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।</p>
 <p><strong>শেষ নথিভুক্ত অবস্থা (১৮ নভেম্বর ২০২৬, UTC): বাহ্যিক যাচাই হয়নি (<code>BLOCKED</code>)।</strong> অনুমোদিত public HTTPS staging origin, operator-এর merchant sandbox credentials, test inbox/sender বা model account নিয়ে পরীক্ষা হয়নি। কোনো টাকা কাটা, পার্সেল বুক, বাইরের mail বা AI call-কে সফল বলা হচ্ছে না। নিচের ধাপগুলি <strong>আপনি/আপনার অনুমোদিত অপারেটর নিজের credentials দিয়ে নিজের পরিবেশে</strong> করবেন। চাবি, password, OTP, test card বা private link চ্যাট/Git-এ দেবেন না।</p>
-<h3>১. শুরু করার অনুমতি ও আলাদা জায়গা</h3>
+<h3>১. শুরু করার অনুমতি ও সীমা</h3>
 <ol>
-<li><a href="#chapter-7">VPS নির্দেশিকা</a> দিয়ে স্বাভাবিক প্রোফাইলে <strong>স্বতন্ত্র staging</strong> তৈরি করুন: নিজস্ব ডোমেইন, DB, volume, Compose project name, manager password, <code>.fpop</code> চাবি ও সুরক্ষিত env-file (যেমন <code>/etc/fruitpop/staging.env</code>, অনুমতি ৬০০)। Production dump/প্রাপকের তালিকা import নয়। একই host-এ দুই দোকান রাখলে app port-ও আলাদা হতে হবে ও Nginx সঠিক port-এ যাবে; নতুনদের জন্য আলাদা VPS সহজ।</li>
+<li><a href="#chapter-7">VPS নির্দেশিকা</a> অনুযায়ী <strong>একমাত্র <code>fruitpop</code> ও একটিমাত্র backend</strong> রাখুন। কেবল public launch-এর <strong>আগে</strong>, বাস্তব গ্রাহক/লেনদেন/queue না থাকলে, HTTPS access নিয়ন্ত্রিত রেখে আর নিজের পরীক্ষার পরিচয় দিয়ে নিচের কাজ করা যায়। Sandbox অর্ডারও একই DB-তে রেকর্ড হবে। <strong>চলমান live দোকানে এই পরীক্ষাগুলি করবেন না</strong>; সে ক্ষেত্রে <code>BLOCKED</code> লিখুন। Live ও staging app একসঙ্গে একই DB-তে নয়।</li>
 <li>দায়িত্বপ্রাপ্ত ব্যক্তি, পরীক্ষার সময়, কোন account/inbox ব্যবহার করবেন ও অনুমোদিত খরচ লিখুন। Auto-dispatch, CRM ও analytics বন্ধ। পুরোনো campaign/queued job/booking নেই নিশ্চিত করুন। একবারে এক সেবা পরীক্ষা করুন। সেবাদাতার সঙ্গে <strong>পরীক্ষায় সত্যিই pickup/টাকা নেওয়া হবে না</strong> নিশ্চিত না হলে সেখানে থামুন।</li>
 <li>আপনার <strong>নিজের</strong> merchant/provider console থেকে <strong>sandbox-এর</strong> চাবি/ID সংগ্রহ করুন। অফিসিয়াল নথি/সহায়তা থেকে বর্তমান API, endpoint, এলাকার পরিচয় ও test instrument মেলান। কেবল production access পাওয়া গেলে সেটিকে পরীক্ষার চাবি হিসেবে ব্যবহার নয়। ইমেইলে শুধু নিজের নিয়ন্ত্রিত প্রাপক, AI-এ সীমিত quota। Credentials সার্ভারে বসান, React বা UI-র textbox-এ নয়।</li>
 </ol>
@@ -1427,7 +1365,7 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 </table></div>
 <p><code>COURIER_AREAS</code>-এর রূপ: <code>{&quot;Dhanmondi&quot;:{&quot;redx&quot;:&lt;সংখ্যা&gt;,&quot;city&quot;:&lt;সংখ্যা&gt;,&quot;zone&quot;:&lt;সংখ্যা&gt;}}</code>। <code>&lt;সংখ্যা&gt;</code> কোনো বৈধ ID নয়; নিজের ঐ পরিবেশের integer বসিয়েই বৈধ JSON হয়। Sandbox থেকে production-এ নীরব fallback নেই।</p>
 <ol start="4">
-<li>Env change-এর পরে <strong>staging</strong> app container নতুন করে তৈরি করুন; যেমন আলাদা VPS-এ সেই ফাইল ও প্রকল্প দিয়ে স্টেজিং স্থাপনের পর <code>sudo docker compose -p fruitpop-staging --env-file /etc/fruitpop/staging.env up -d --no-deps --force-recreate market</code> (প্রকল্পের মূলে, নিজের স্থাপিত project name ব্যবহার করুন)। Site settings-এ <strong>Automatic delivery booking</strong> বন্ধ আছে দেখুন। Manager → Integrations → Configure → দরকারি সেবায় Enable this connection → <strong>External (sandbox)</strong> → <strong>Save connection</strong>। <code>Check saved config</code> সবুজ হলেও তা merchant লেনদেন নয়। Mail/AI-র মান server-এই থাকে।</li>
+<li>উপরের শর্ত মিটলে env change-এর পরে বিদ্যমান project ও env-file ব্যবহার করে <strong>শুধু app</strong> পুনরায় চালান (<code>market up -d --no-deps --force-recreate market</code>, VPS-এর <code>market</code> function দিয়ে)। Site settings-এ <strong>Automatic delivery booking</strong> বন্ধ আছে দেখুন। Manager → Integrations → Configure → দরকারি সেবায় Enable this connection → <strong>External (sandbox)</strong> → <strong>Save connection</strong>। <code>Check saved config</code> সবুজ হলেও তা merchant লেনদেন নয়। Mail/AI-র মান server-এই থাকে।</li>
 <li>আগেই Bash terminal-এ <code>RUN_START=$(date -u +%FT%TZ)</code> দিন ও সময়টি ব্যক্তিগত খাতায় লিখুন। পরে এই একই terminal রাখুন। সব সিস্টেমে ঘড়ি সঠিক থাকা চাই। পরীক্ষার <strong>পরে</strong> সময় নিলে script আগের রেকর্ড গ্রহণ করবে না।</li>
 </ol>
 <p><strong>ঐচ্ছিক প্রাথমিক তালিকা:</strong> secret manager থেকে private process-এ মানগুলি আগে থেকেই দেওয়া থাকলে প্রকল্পের মূলে <code>python3 scripts/staging-check.py</code>। এই রূপে network ব্যবহার/কাউকে login করে না এবং <code>.env</code> নিজে পড়ে না। <code>CONFIG_ONLY</code> = মান উপস্থিত, authentication হয়নি। <code>BLOCKED</code> = প্রয়োজন মেটেনি; কোনো blocker থাকলে exit 2, Steadfast-এর ক্ষেত্রে এ সংস্করণে প্রত্যাশিত। <code>env</code>, <code>set -x</code> বা পুরো Compose config print করে গোপন মান প্রকাশ করবেন না।</p>
@@ -1598,7 +1536,7 @@ python3 scripts/staging-check.py --case ai --ref &quot;$THREAD_ID&quot; --since 
 <p>অবৈধ DTO-তে <code>400</code>; যেমন <code>errorResponseDTO: [{&quot;field&quot;:&quot;price&quot;,&quot;message&quot;:&quot;must be greater than or equal to 1&quot;}]</code>। প্রত্যাখ্যাত password বা request body ফেরত দেওয়া হয় না। ব্যবসার নিয়ম ভাঙলে নিরাপদ <code>message</code> পড়ুন; সব error-এ field তালিকা থাকে না। <code>401</code>-এ আবার প্রবেশ করতে হয়; <code>403</code>-এ সেশন ঠিক, কাজটির অনুমতি নেই। <strong>সব উত্তর JSON নয়</strong>: <code>/visits</code>-এ <code>204</code> ও খালি body, payment return-এ <code>303</code> ও <code>Location</code>, সফল backup download-এ <code>application/octet-stream</code>।</p>
 <h3>JWT ও সেশন দুটিই কেন লাগে?</h3>
 <ol>
-<li>স্বাভাবিক প্রোফাইলে ম্যানেজারের <code>ADMIN_PASSWORD</code> ১২–১৮০ অক্ষর। পাসওয়ার্ডের শুরু/শেষের স্পেসসহ প্রতিটি অক্ষর মেলে; নামের মতো trim হয় না। <code>demo</code> কেবল বিচ্ছিন্ন প্রদর্শনীর জন্য, ইন্টারনেটে নয়।</li>
+<li>স্বাভাবিক প্রোফাইলে ম্যানেজারের <code>ADMIN_PASSWORD</code> ১২–১৮০ অক্ষর। পাসওয়ার্ডের শুরু/শেষের স্পেসসহ প্রতিটি অক্ষর মেলে; নামের মতো trim হয় না। CI-তে provider অনুকৃত হলেও password বাধ্যতামূলক।</li>
 <li>পরের ব্যক্তিগত request-এ <code>Authorization: Bearer &lt;token&gt;</code> দিন। HS256 JWT-তে <code>iss</code>, <code>aud</code>, <code>sub</code>, <code>role</code>, <code>jti</code>, <code>iat</code>, <code>exp</code> থাকে। স্বাক্ষর মানে এনক্রিপশন নয়; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য নেই।</li>
 <li>Filter স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করায়। তারপর <code>jti</code> দিয়ে সার্ভারের সচল সেশন, subject, role ও expiry মেলায়। ভেন্ডর/প্রতিনিধির অ্যাকাউন্ট সক্রিয় ও credential অপরিবর্তিত হতে হয়। শুধু বৈধ স্বাক্ষর যথেষ্ট নয়।</li>
 <li>ম্যানেজার প্রশাসনিক কাজ করেন। ভেন্ডর কেবল নিজের অর্ডার-লাইন pack করতে পারেন। প্রতিনিধির বরাদ্দ ও manager role যাচাইয়ের পরেই ব্যক্তিগত কথোপকথন পড়া যায়। অতিথির রসিদ বা chat token কর্মীর JWT নয়।</li>
@@ -1610,7 +1548,7 @@ python3 scripts/staging-check.py --case ai --ref &quot;$THREAD_ID&quot; --since 
 <h3>অডিট ও পুরোনো ডেটা</h3>
 <p><code>BaseModel</code> হল <code>@Data</code> ও <code>@MappedSuperclass</code>-সহ abstract ক্লাস; <code>@EntityListeners(AuditingEntityListener.class)</code> সক্রিয়। এর <code>String id</code> JPA-তে UUID, <code>createdBy</code> ও <code>updateBy</code> হল <code>Integer</code>, <code>createdAt</code> ও <code>updateAt</code> হল UTC <code>LocalDateTime</code>, <code>isActive</code> হল <code>Boolean</code>। insert-এ নতুন রেকর্ড active হয়; update-এ পরিবর্তনের সময় লেখা হয়। <code>AuditConfiguration</code>-এর <code>AuditorAware&lt;Integer&gt;</code> <strong>যাচাই করা</strong> কর্মী থেকে ID নেয়, request body থেকে নয়। <code>createdBy</code> ও <code>createdAt</code> অপরিবর্তনীয়। <code>updateBy</code>-তে ইচ্ছাকৃতভাবে <code>updatable=false</code> নেই: তা থাকলে দ্বিতীয় কর্মী সম্পাদনা করলেও JPA প্রথম কর্মীর ID-ই রেখে দিত।</p>
 <p><code>schema.sql</code> পুরোনো দোকান বা অর্ডারের primary key বদলায় না। <code>audit_actors</code> পুরোনো string পরিচয় ও ভূমিকার জোড়াকে স্থায়ী সংখ্যায় মেলায়; <code>inventory_edits</code> প্রতি পণ্যের প্রথম ও সর্বশেষ কর্মী, সময় ও revision রাখে। এটি <strong>সম্পূর্ণ পরিবর্তন-ইতিহাস নয়</strong>, আর stock reservation-কে staff edit হিসেবে দেখায় না। পুরোনো সারির জন্য কাল্পনিক সম্পাদক বানানো হয় না। JDBC ও JPA একই datasource/transaction manager ব্যবহার করে; Hibernate-কে পুরোনো টেবিল পুনর্গঠনের অনুমতি দেওয়া নেই।</p>
-<p>আপগ্রেডের আগে <a href="#chapter-4">ব্যাকআপ নিয়ে আলাদা DB-তে ফেরান</a>। নতুন backup-এ দুটি অডিট টেবিল থাকে, JWT বা সচল সেশন থাকে না। আগের flat package থেকে আপগ্রেড করলে অ্যাপ বন্ধ করে পুরোনো compiled class সরিয়ে <strong>clean build</strong> নিন; MySQL বা <code>.data</code> মুছবেন না। প্রকল্পের মূলে <code>mvn -f backend/pom.xml clean</code>, তারপর <code>npm run build</code> (backup-এর source bundle আবার বানায়) ও <code>mvn -f backend/pom.xml package</code>। IntelliJ-তে Maven project reload করুন এবং Lombok annotation processing সক্রিয় রাখুন। পরীক্ষার জন্য <a href="#chapter-6">H2 ও বিচ্ছিন্ন MySQL নির্দেশনা</a> অনুসরণ করুন; মাসের দোকানের DB-তে টেস্ট চালাবেন না।</p>
+<p>আপগ্রেডের আগে <a href="#chapter-4">ব্যাকআপ নিয়ে DB ছাড়াই ফাইল যাচাই করুন</a>। নতুন backup-এ দুটি অডিট টেবিল থাকে, JWT বা সচল সেশন থাকে না। আগের flat package থেকে আপগ্রেড করলে অ্যাপ বন্ধ করে পুরোনো compiled class সরিয়ে <strong>clean build</strong> নিন; MySQL বা <code>.data</code> মুছবেন না। প্রকল্পের মূলে <code>mvn -f backend/pom.xml clean</code>, তারপর <code>npm run build</code> (backup-এর source bundle আবার বানায়) ও <code>mvn -f backend/pom.xml package</code>। IntelliJ-তে Maven project reload করুন এবং Lombok annotation processing সক্রিয় রাখুন। পরীক্ষার জন্য <a href="#chapter-6">এক MySQL-এ নিরাপদ যাচাইয়ের নির্দেশনা</a> অনুসরণ করুন; মাসের দোকানের DB-তে টেস্ট চালাবেন না।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a></div></article></main>
 <footer><details><summary>অন্তর্ভুক্ত বাংলা ফন্টের লাইসেন্স</summary><pre>Copyright 2025 The Noto Project Authors (https://github.com/notofonts/bengali)
 
