@@ -88,14 +88,20 @@ class DeliveryTransportTest {
         verifyNoInteractions(http);
     }
 
+    private static HttpResponse<String> reply(int status, String body) {
+        @SuppressWarnings("unchecked")
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(status);
+        when(response.body()).thenReturn(body);
+        return response;
+    }
+
     @Test
     void mailRequiresProviderAcknowledgementAndPreservesTheDeliveryKey() throws Exception {
         enableMail();
-        @SuppressWarnings("unchecked")
-        HttpResponse<String> response = mock(HttpResponse.class);
-        doReturn(response).when(http).send(any(), any());
-        when(response.statusCode()).thenReturn(200, 200, 429, 503);
-        when(response.body()).thenReturn("{\"id\":\"provider-id\"}", "{}");
+        // Each send gets one immutable response. Reading a status twice is not another provider call.
+        doReturn(reply(200, "{\"id\":\"provider-id\"}"), reply(200, "{}"), reply(429, "{}"), reply(503, "{}"))
+            .when(http).send(any(), any());
         assertEquals("Accepted", transport.send(mail));
         var req = ArgumentCaptor.forClass(HttpRequest.class);
         verify(http).send(req.capture(), any());
