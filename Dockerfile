@@ -23,9 +23,9 @@ RUN mvn -B -ntp package
 
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
-RUN groupadd --system fruitpop && useradd --system --gid fruitpop --home-dir /app fruitpop
-COPY --from=build --chown=fruitpop:fruitpop /build/target/market-1.0.0.jar /app/market.jar
-RUN mkdir -p /app/backups && chown fruitpop:fruitpop /app/backups
-USER fruitpop
+RUN groupadd --system zcommerce && useradd --system --gid zcommerce --home-dir /app zcommerce
+COPY --from=build --chown=zcommerce:zcommerce /build/target/zcommerce-1.0.0.jar /app/zcommerce.jar
+RUN mkdir -p /app/backups && chown zcommerce:zcommerce /app/backups
+USER zcommerce
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-Duser.timezone=UTC", "-jar", "/app/market.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-Duser.timezone=UTC", "-jar", "/app/zcommerce.jar"]

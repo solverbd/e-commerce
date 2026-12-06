@@ -12,7 +12,7 @@ from markdown_it import MarkdownIt
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
-OUT = DOCS / 'FruitPop-Guide.bn.html'
+OUT = DOCS / 'Z-Commerce-Guide.bn.html'
 FONT = ROOT / 'node_modules/@fontsource/noto-sans-bengali'
 PAGES = [ROOT / 'README.md', *(DOCS / name for name in (
     'setup-local.bn.md', 'user-guide.bn.md', 'local-month.bn.md', 'backup-restore.bn.md',
@@ -74,10 +74,10 @@ def render():
         faces.append('@font-face{font-family:Guide;font-style:normal;font-weight:%d;src:url(data:font/woff2;base64,%s) format("woff2")}\n' % (weight, b64encode(glyphs.read_bytes()).decode('ascii')))
     return f'''<!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FruitPop · স্থানীয় দোকানের বাংলা সহায়িকা</title>
+<title>Z Commerce · স্থানীয় দোকানের বাংলা সহায়িকা</title>
 <!-- scripts/export-guide.py দিয়ে Markdown থেকে তৈরি। মূল নির্দেশিকা সম্পাদনা করে আবার তৈরি করুন। -->
 <style>{''.join(faces)}{CSS}</style></head><body>
-<header><b class="kicker">FruitPop Market · বাংলা ব্যবহারপুস্তক</b><h1>নিজের কম্পিউটারে দোকানের প্রথম মাস</h1>
+<header><b class="kicker">Z Commerce · বাংলা ব্যবহারপুস্তক</b><h1>নিজের কম্পিউটারে দোকানের প্রথম মাস</h1>
 <p>প্রথমবার হলে <a href="#chapter-1">সফটওয়্যার বসানো</a> থেকে শুরু করুন। তারপর <a href="#chapter-2">একটি অর্ডার দিন</a>, <a href="#chapter-4">ব্যাকআপ নিন</a> ও <a href="#chapter-3">প্রতিদিনের ফল লিখুন</a>।</p>
 <p class="small screen">এই ফাইলটি সংরক্ষণ করে ব্রাউজারে খুললেই পুরো বই পড়তে পারবেন। পড়তে ইন্টারনেট লাগে না; সফটওয়্যার নামাতে লাগে। Ctrl+F দিয়ে খুঁজুন, Ctrl+P দিয়ে ছাপান বা PDF করুন (Mac-এ ⌘+F / ⌘+P)।</p></header>
 <main><nav id="contents" aria-label="অধ্যায়ের সূচি"><h2>কোথায় যাবেন</h2><ul>{toc}</ul></nav>{''.join(chapters)}</main>

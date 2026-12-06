@@ -14,22 +14,7 @@ export const date = (s) =>
     minute: '2-digit',
     timeZone: 'Asia/Dhaka',
   });
-export function read(key, fallback, session = false) {
-  try {
-    return (
-      JSON.parse((session ? sessionStorage : localStorage).getItem(`fruitpop:${key}`)) ?? fallback
-    );
-  } catch {
-    return fallback;
-  }
-}
-export function save(key, value, session = false) {
-  try {
-    (session ? sessionStorage : localStorage).setItem(`fruitpop:${key}`, JSON.stringify(value));
-  } catch {
-    /* Private browsing may disable storage. */
-  }
-}
+export { read, save } from './storage.js';
 export { api } from './api/client.js';
 export const photo = (p) =>
   __MARKET_IMAGES__.includes(p) ? `/images/${p}.webp` : '/images/product.svg';

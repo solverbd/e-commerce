@@ -733,7 +733,7 @@ export default function Business({ ws, token, refresh, notify, initial = 'books'
                 try {
                   download(
                     await downloadArchive(routes.backup(r.id), token),
-                    'fruitpop-' + r.id + '.fpop',
+                    'zcommerce-' + r.id + '.fpop',
                   );
                 } catch (e) {
                   E(e.message);

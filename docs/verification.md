@@ -5,7 +5,7 @@
 লোকাল, হাতে টেস্ট ও প্রোডাকশন—তিনটিই একই MySQL। বিদ্যমান সার্ভার, schema ও ব্যবহারকারীর নাম বসিয়ে `mysql` client-এ ঢুকুন (পাসওয়ার্ড প্রম্পটে, কমান্ডে নয়)। প্রকল্পের মূল ফোল্ডার থেকে উদাহরণ:
 
 ```sh
-mysql -h 127.0.0.1 -P 3306 -u fruitpop -p fruitpop
+mysql -h 127.0.0.1 -P 3306 -u zcommerce -p zcommerce
 ```
 
 ```sql
@@ -29,27 +29,35 @@ bash tests/deploy-smoke.sh
 
 ## CI: ডেটা বদলানোর পূর্ণ স্যুট
 
-`.github/workflows/verify.yml` প্রতি job-এ নিজস্ব MySQL 8.4 service-এর **একটি** `fruitpop` schema পায়। Java API, JPA ও Chromium একই fixture ধারাবাহিকভাবে ব্যবহার করে; job শেষে service চলে যায়। এই MySQL আপনার দোকানেরটি নয়; **আপনাকে দ্বিতীয় ডাটাবেজ রাখতে বা পরিষ্কার করতে হবে না**।
+`.github/workflows/verify.yml` প্রতি job-এ নিজস্ব MySQL 8.4 service-এর **একটি** `zcommerce` schema পায়। Java API, JPA ও Chromium একই fixture ধারাবাহিকভাবে ব্যবহার করে; job শেষে service চলে যায়। এই MySQL আপনার দোকানেরটি নয়; **আপনাকে দ্বিতীয় ডাটাবেজ রাখতে বা পরিষ্কার করতে হবে না**।
 
-রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও `fruitpop_ci` নেয়; অ্যাপের `DB_URL`/`DB_PASSWORD` নেয় না। Schema init/seed-এর **আগে** এবং reset করার **একই connection-এ** marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। `-Pmysql-fixture test` ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।
+রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও `zcommerce_ci` নেয়; অ্যাপের `DB_URL`/`DB_PASSWORD` নেয় না। Schema init/seed-এর **আগে** এবং reset করার **একই connection-এ** marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। `-Pmysql-fixture test` ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।
 
-## এই আপডেটের পরীক্ষা
+## নাম ও আপগ্রেডের পরীক্ষা
+
+নতুন build-এ npm পরিচয় `@zeronotzeroit/zcommerce`; executable JAR `zcommerce-1.0.0.jar`-এর `Start-Class` হবে `com.zeronotzeroit.zcommerce.ZCommerceApplication`। CI দুটো Compose configuration দেখে: নতুন `DB_NAME=zcommerce` এবং পুরোনো `.env`-তে `DB_NAME` না থাকা। MySQL regression-এ পুরোনো factory name ও email বদলালেও দোকানদারের নিজস্ব নাম/ঠিকানা ও ইস্যু করা নথির brand অক্ষত থাকতে হবে। `FP-` ও `ZC-` দুই প্রজন্মের রসিদ দিয়েই payment return পরীক্ষা হয়।
+
+Node test-এ পুরোনো browser key থেকে রসিদ ও session data স্থানান্তর, নতুন key-র অগ্রাধিকার এবং storage পূর্ণ থাকলেও রসিদ পড়া যায় কি না দেখা হয়। মোবাইল থেকে ডেস্কটপ পর্যন্ত পুরো **Z Commerce** নামটি দেখানোর browser check-ও আছে।
+
+**এই নাম পরিবর্তনের স্থানীয় ফল:** Node client **৬/৬**, Python staging/restore **৯/৯**, production UI build ও deployment stub সফল। Compose v2.40.3 `config` দিয়ে নতুন, পুরোনো `.env`-এর defaults, নিজস্ব schema/user ও app-only সংযোগ যাচাই হয়েছে; কোনো container বা দোকানের DB চালানো হয়নি। Build করা UI-তে Chromium 141 দিয়ে নমুনা API উত্তরে ৩২০–১৪৪০px-এ নাম, পুরোনো রসিদ স্থানান্তর ও নিজের দোকানের title যাচাই হয়েছে। Java প্যাকেজ/ফাইল ও import যাচাই হয়েছে; এটি Maven compile বা বাস্তব MySQL-সহ পূর্ণ browser suite-এর ফল নয়।
+
+## আগের permission ও MySQL আপডেটের পরীক্ষা
 
 সীমিত permission বহাল রাখা, পুনঃসক্রিয় করার সীমা, পুরোনো form-এ `409`, desk চালুতে নতুন password ও ইমেইল পুনর্ব্যবহার Java suite-এ আছে। Chromium-এ পুরোনো dialog পুনরায় লোড এবং ২৪ category-তে desktop/mobile layout পরীক্ষা হয়।
 
-**এই শাখায় পাওয়া ফল:** কোনো DB ছাড়াই Java **১০/১০**; MySQL 8.0.29-সহ পূর্ণ Java suite **৬৭/৬৭** (ঐ ১০টিও অন্তর্ভুক্ত), Chromium **১৬/১৬**, Node client **৪/৪**, production UI build, Python staging/restore নিয়ম **৯/৯** ও deployment safety stub সফল। Fixture পরিচয় অনুপস্থিত বা ভুল হলে পূর্ণ Java suite Spring চালুর আগেই থেমেছে।
+**PR #৯-এ, নাম পরিবর্তনের আগে পাওয়া ফল:** কোনো DB ছাড়াই Java **১০/১০**; MySQL 8.0.29-সহ পূর্ণ Java suite **৬৭/৬৭** (ঐ ১০টিও অন্তর্ভুক্ত), Chromium **১৬/১৬**, Node client **৪/৪**, production UI build, Python staging/restore নিয়ম **৯/৯** ও deployment safety stub সফল। Fixture পরিচয় অনুপস্থিত বা ভুল হলে পূর্ণ Java suite Spring চালুর আগেই থেমেছে।
 
 **এক-DB recovery মহড়া:** runner-এর তথ্যভরা `fruitpop`-এ read-only SQL ও archive-only verify সফল। একই DB-তে restore চেষ্টা প্রত্যাখ্যাত; ৩৬ টেবিলের সারি ও guard অপরিবর্তিত। সেই MySQL বন্ধ করে একই port-এ একেবারে নতুন খালি প্রতিস্থাপন `fruitpop` চালিয়ে নিশ্চিতকরণসহ ফেরানো হয়েছে। **৩৬/৩৬** row count, user ID/revision, grant, অর্ডারের মোট/লাইন, maintenance on ও outbound off মিলেছে। এই ফল আপনার চলমান দোকান বা hosted deploy-এর নয়।
 
 ## আগের সংস্করণের নথিভুক্ত ফল (বর্তমান setup-এর নির্দেশ নয়)
 
-**REST v1 ও React ক্লায়েন্ট:** Java ২১-এ Maven/JUnit ৫ (স্থানীয় compile: ECJ, Java ১৭ target)। H2-তে পুরো স্যুট **৫৮/৫৮**, বিচ্ছিন্ন MySQL 8.0.29 বেছে পুরো স্যুট **৫৮/৫৮**। প্রতিটি রানে ৪৭টি real-HTTP test নির্বাচিত DB ব্যবহার করে; বাকি unit/Mockito, `@WebMvcTest` ও H2 `@DataJpaTest`। স্বাভাবিক (non-demo) login, exact password/rotation, logout/expiry, role ও shop/desk ownership, v1 বনাম legacy JSON, 400/401/403/404/405, খালি পাতা, archive-এর পর পুরোনো রসিদ, audit, 204/303/binary পরীক্ষা অন্তর্ভুক্ত। নতুন test-এর অবস্থান `backend/src/test/java/com/fruitpop/market/{controller,repository,service/impl,utility}`।
+**REST v1 ও React ক্লায়েন্ট:** Java ২১-এ Maven/JUnit ৫ (স্থানীয় compile: ECJ, Java ১৭ target)। H2-তে পুরো স্যুট **৫৮/৫৮**, বিচ্ছিন্ন MySQL 8.0.29 বেছে পুরো স্যুট **৫৮/৫৮**। প্রতিটি রানে ৪৭টি real-HTTP test নির্বাচিত DB ব্যবহার করে; বাকি unit/Mockito, `@WebMvcTest` ও H2 `@DataJpaTest`। স্বাভাবিক (non-demo) login, exact password/rotation, logout/expiry, role ও shop/desk ownership, v1 বনাম legacy JSON, 400/401/403/404/405, খালি পাতা, archive-এর পর পুরোনো রসিদ, audit, 204/303/binary পরীক্ষা অন্তর্ভুক্ত। নতুন test-এর অবস্থান `backend/src/test/java/com/zeronotzeroit/zcommerce/{controller,repository,service/impl,utility}`।
 
 Node client contract **৪/৪**; Chromium 141-এ **১৩/১৩** ব্যবহারপথ। নতুন inventory ও session case `tests/api-workspace.spec.js`-এ: ২৬টি লুকানো পণ্য দুই পাতায় দেখা, filter বদলানো, আর ভেন্ডরের সেশন বাতিল হলেও ম্যানেজারের workspace সচল। আগের checkout retry, PDF/Excel, backup ও chat-ও বাস্তব UI থেকে চলে। `npm run build`, ৫/৫ offline staging নিয়ম ও deployment rollback smoke আলাদা পরীক্ষা। এগুলি payment/courier provider বা production deploy-এর প্রমাণ নয়।
 
 **[স্তরভিত্তিক ব্যাকএন্ড](backend-architecture.bn.md):** বিচ্ছিন্ন পরিবেশে Java ২১-এ Java ১৭-target (ECJ ও Lombok) দিয়ে Maven package হয়েছে। H2-তে **৪২/৪২**, MySQL 8.0.29-এ **৪২/৪২**, Chromium 141-এ বিদ্যমান ব্যবহারপথ **১১/১১** পাস। নতুন কেসে JWT-র স্বাক্ষর/মেয়াদ, logout ও credential বদলে সেশন বাতিল, ভেন্ডর/প্রতিনিধির অনুমতি, পেজের সীমানা/মোট, দুই কর্মীর সম্পাদনায় অডিট ও সমসাময়িক revision যাচাই হয়েছে। আগের ৩২-টেবিলের schema-তে একটি বাংলা গ্রাহক-সারি রেখে স্বাভাবিক প্রোফাইলে আপগ্রেড করা হয়েছে; আলাদা খালি MySQL-এ `.fpop` ফিরিয়ে **৩৪/৩৪** টেবিলের সারি-গণনা, ঐ গ্রাহক, নতুন অর্ডার, প্রথম/শেষ সম্পাদক এবং maintenance/বাইরের সংযোগ বন্ধ থাকা মিলেছে। এটি লোকাল পরীক্ষা, hosted CI বা বাস্তব payment/courier-এর প্রমাণ নয়।
 
-নিচেরগুলি **২০২৬-১১-১৮ UTC-তে আগে সম্পন্ন** সংস্করণের নথিভুক্ত ফল। এগুলি আপনার মেশিনে আজকের ফল বা ৩০ দিন চালু থাকার প্রমাণ নয়। পরীক্ষা লেখা আছে `backend/src/test/java/com/fruitpop/market/integration/MarketIntegrationTest.java`, `tests/market.spec.js`, `tests/studio.spec.js`-এ।
+নিচেরগুলি **২০২৬-১১-১৮ UTC-তে আগে সম্পন্ন** সংস্করণের নথিভুক্ত ফল। এগুলি আপনার মেশিনে আজকের ফল বা ৩০ দিন চালু থাকার প্রমাণ নয়। পরীক্ষা লেখা আছে `backend/src/test/java/com/zeronotzeroit/zcommerce/integration/MarketIntegrationTest.java`, `tests/market.spec.js`, `tests/studio.spec.js`-এ।
 
 | আগের ধাপ | পাওয়া ফল / সীমা |
 |---|---|

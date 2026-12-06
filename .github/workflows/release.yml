@@ -1,11 +1,12 @@
-name: Release FruitPop
+name: Release Z Commerce
 on:
   workflow_run:
-    workflows: [Verify FruitPop Market]
+    workflows: [Verify Z Commerce]
     types: [completed]
     branches: [main]
 permissions: {}
 concurrency:
+  # Keep the same lock as in-flight releases from before the rename.
   group: fruitpop-release
   cancel-in-progress: false
 jobs:
@@ -40,7 +41,8 @@ jobs:
   deploy:
     if: vars.ENABLE_MARKET_DEPLOY == 'true'
     needs: publish
-    runs-on: [self-hosted, linux, fruitpop-production]
+    # Existing runners keep their registered label. New installations set MARKET_RUNNER_LABEL.
+    runs-on: [self-hosted, linux, "${{ vars.MARKET_RUNNER_LABEL || 'fruitpop-production' }}"]
     environment: production
     permissions:
       contents: read

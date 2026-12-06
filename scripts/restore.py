@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify an authenticated FruitPop snapshot; optionally restore to a confirmed EMPTY MySQL database.
+"""Verify an authenticated Z Commerce snapshot; optionally restore to a confirmed EMPTY MySQL database.
 Install cryptography and pymysql in a separate environment. Never use an online unzip service.
 """
 import argparse
@@ -31,7 +31,7 @@ def require_empty(cursor, database):
 
 
 def create_tables(schema, table_names):
-    # FruitPop snapshots use additive CREATE TABLE statements. A restore never needs
+    # Z Commerce snapshots use additive CREATE TABLE statements. A restore never needs
     # USE, DROP, qualified destinations, or IF NOT EXISTS (which could reuse a table).
     ddl = '\n'.join(line for line in schema.splitlines() if not line.lstrip().startswith('--'))
     remaining, plan = set(table_names), []
@@ -55,6 +55,7 @@ def main():
     p.add_argument('--confirm-empty', help='Repeat the database name to explicitly authorize recovery')
     p.add_argument('--host', default='127.0.0.1')
     p.add_argument('--port', type=int, default=3306)
+    # Old recovery jobs may omit --user. New installations pass their actual MySQL account.
     p.add_argument('--user', default=os.getenv('DB_USER', 'fruitpop'))
     args = p.parse_args()
     if args.database is not None:
@@ -63,7 +64,7 @@ def main():
         p.error('--confirm-empty requires --database')
     raw = args.archive.read_bytes()
     if not raw.startswith(b'FPOP2\n'):
-        raise ValueError('Not a FruitPop v2 archive')
+        raise ValueError('Not a Z Commerce v2 archive')
     key = base64.b64decode(os.getenv('BACKUP_KEY') or getpass.getpass('Backup key: '), validate=True)
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     z = zipfile.ZipFile(io.BytesIO(AESGCM(key).decrypt(raw[6:18], raw[18:], None)))

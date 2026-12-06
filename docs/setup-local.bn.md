@@ -1,6 +1,6 @@
-# ১ · নিজের কম্পিউটারে প্রথমবার FruitPop চালানো
+# ১ · নিজের কম্পিউটারে প্রথমবার Z Commerce চালানো
 
-**শেষে যা পাবেন:** ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং `fruitpop` নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। লোকাল, হাতে পরীক্ষা ও পরে প্রোডাকশনেও এটিই রাখবেন। আগে থেকে আপনার ডেটা অন্য MySQL schema-তে থাকলে তার নাম/সংযোগ অপরিবর্তিত রাখুন; ধাপ ২–৩-এ নতুন কিছু বানাবেন না। **এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।**
+**শেষে যা পাবেন:** ব্রাউজারে একটি দোকান, পাসওয়ার্ড দিয়ে ম্যানেজারের প্রবেশাধিকার এবং `zcommerce` নামে স্থায়ী MySQL ডেটাবেস। আজকের রসিদ কালও পাওয়া যাবে। লোকাল, হাতে পরীক্ষা ও পরে প্রোডাকশনেও এটিই রাখবেন। আগে থেকে আপনার ডেটা অন্য MySQL schema-তে (যেমন `fruitpop`) থাকলে তার নাম/সংযোগ অপরিবর্তিত রাখুন; ধাপ ২–৩-এ নতুন কিছু বানাবেন না। **এই পথে Docker, VPS, ডোমেইন বা কোনো পেমেন্ট চাবি লাগবে না।**
 
 পড়া ও কাজ করার ক্রম: সফটওয়্যার বসান → কোড খুলুন → খালি ডেটাবেস ও তার ব্যবহারকারী বানান → পর্দার ফাইল তৈরি করুন → Java চালান → React চালান → প্রথম অর্ডার মিলিয়ে দেখুন। প্রতিটি ধাপের শেষে কী দেখার কথা তা দেওয়া আছে। কোথাও ভুল হলে সেখানেই থামুন; সব মুছে আবার শুরু করবেন না।
 
@@ -49,22 +49,22 @@
 **শুধু প্রথমবার**, আগের ধাপের প্রশাসকের `mysql>` পর্দায় প্রথমে দেখুন:
 
 ```sql
-SHOW DATABASES LIKE 'fruitpop';
+SHOW DATABASES LIKE 'zcommerce';
 ```
 
 নতুন ইনস্টলে খালি ফল। **আগেই নিজের দোকানের DB থাকলে `CREATE` চালাবেন না**—তার স্বাভাবিক সংযোগে ঢুকে `SELECT DATABASE(), @@server_uuid;` দিয়ে সঠিক DB শনাক্ত করে সেই সংযোগ নিন। অন্যের একই নামের schema ব্যবহার করবেন না। সম্পূর্ণ নতুন দোকান হলেই নিচের তিনটি বাক্য **একটি করে** চালান:
 
 ```sql
-CREATE DATABASE fruitpop CHARACTER SET utf8mb4;
-CREATE USER 'fruitpop'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
-GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `fruitpop`.* TO 'fruitpop'@'127.0.0.1';
+CREATE DATABASE zcommerce CHARACTER SET utf8mb4;
+CREATE USER 'zcommerce'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON `zcommerce`.* TO 'zcommerce'@'127.0.0.1';
 ```
 
 - `utf8mb4` বাংলা লেখা রাখতে পারে। `CREATE USER` নতুন এলোমেলো পাসওয়ার্ড একবার **ফলাফলে** দেখায়। সেটি ব্যক্তিগতভাবে সংরক্ষণ করুন: এটাই পরে `DB_PASSWORD`। শেষ বাক্য শুধু এই খাতায় অ্যাপকে টেবিল তৈরি, সম্পর্ক রাখা ও ডেটা ব্যবহারের অধিকার দেয়। অ্যাপকে `root` বা সব ডেটাবেসের অনুমতি দেবেন না।
 - `exit` দিয়ে বেরিয়ে **নতুন ব্যবহারকারী হিসেবে** সংযোগ করুন:
 
 ```sh
-mysql -h 127.0.0.1 -P 3306 -u fruitpop -p fruitpop
+mysql -h 127.0.0.1 -P 3306 -u zcommerce -p zcommerce
 ```
 
 ```sql
@@ -72,7 +72,7 @@ SELECT DATABASE(), CURRENT_USER();
 SHOW TABLES;
 ```
 
-ফলে `fruitpop`, `fruitpop@127.0.0.1` এবং প্রথম চালুর আগে খালি টেবিল তালিকা পাবেন। **ঠিক আছে**: Spring Boot নিজেই `schema.sql` চালাবে। টেবিল বা অর্ডার হাতে বসাতে হবে না। `exit` দিন।
+ফলে `zcommerce`, `zcommerce@127.0.0.1` এবং প্রথম চালুর আগে খালি টেবিল তালিকা পাবেন। **ঠিক আছে**: Spring Boot নিজেই `schema.sql` চালাবে। টেবিল বা অর্ডার হাতে বসাতে হবে না। `exit` দিন।
 
 ## ধাপ ৪ — কোডের একটি কপি ও ব্যক্তিগত ফোল্ডার
 
@@ -98,7 +98,7 @@ ls
 
 `clone` লাগবে **একবার**। ব্যক্তিগত রিপোজিটরিতে Git আপনার ব্রাউজারে অনুমোদন চাইতে পারে; চাবি বা টোকেন URL-এ লিখবেন না। ইতিমধ্যে কপি থাকলে শুধু সেই ফোল্ডার খুলুন। প্রয়োজনে অনুমোদিত অ্যাকাউন্ট থেকে **Code → Download ZIP** নিয়ে আগে Extract করুন। `package.json`, `backend`, `frontend`, `docs` **পাশাপাশি** যে ফোল্ডারে, সেটিই প্রকল্পের মূল বা *root*। Git দিয়ে নিলে `git rev-parse --short HEAD`-এর ফল টেস্ট খাতায় লিখুন; ZIP হলে ডাউনলোডের তারিখ ও সংস্করণ লিখুন।
 
-ব্যাকআপ ও ব্যক্তিগত নোট প্রকল্পের **বাইরে** রাখুন। Windows-এ `New-Item -ItemType Directory -Force "$HOME\FruitPopPrivate\backups"` দিন; Mac/Linux-এ `mkdir -p -m 700 "$HOME/FruitPopPrivate" "$HOME/FruitPopPrivate/backups"`। নিজের অ্যাকাউন্ট ছাড়া কাউকে এতে প্রবেশাধিকার দেবেন না। Windows Explorer/Finder থেকে **backups** ফোল্ডারের পুরো পথ নোট করুন।
+ব্যাকআপ ও ব্যক্তিগত নোট প্রকল্পের **বাইরে** রাখুন। Windows-এ `New-Item -ItemType Directory -Force "$HOME\ZCommercePrivate\backups"` দিন; Mac/Linux-এ `mkdir -p -m 700 "$HOME/ZCommercePrivate" "$HOME/ZCommercePrivate/backups"`। নিজের অ্যাকাউন্ট ছাড়া কাউকে এতে প্রবেশাধিকার দেবেন না। Windows Explorer/Finder থেকে **backups** ফোল্ডারের পুরো পথ নোট করুন।
 
 ## ধাপ ৫ — VS Code-এ প্রথম প্রস্তুতি
 
@@ -116,18 +116,18 @@ npm run build
 
 1. IDEA-র Welcome → **Open** (অথবা File → Open) → `e-commerce/backend/pom.xml` → **Open as Project**। `pom.xml` হল Maven-এর Java লাইব্রেরির তালিকা। নিচে download/indexing শেষ হতে দিন। Maven প্যানেলে প্রয়োজনে **Reload All Maven Projects** চাপুন।
 2. **File → Project Structure → Project SDK**: JDK 21। তালিকা খালি হলে Add SDK → ইনস্টল করা JDK ফোল্ডার। Settings → Build Tools → Maven-এ Bundled Maven, importer/runner-এর JDK-ও Project SDK দিন।
-3. **Run → Edit Configurations → + → Application**। নাম দিন `FruitPop Local Month`। Main class: `com.fruitpop.market.MarketApplication`; classpath/module: `backend/pom.xml` থেকে আসা `market` মডিউল। Working directory: আপনার **`e-commerce/backend`** ফোল্ডারটি নির্বাচন করুন। বিকল্প: ঐ Java ফাইলের `main`-এর পাশে সবুজ ত্রিভুজ থেকে configuration বানিয়ে **চালানোর আগে** Edit করুন।
+3. **Run → Edit Configurations → + → Application**। নাম দিন `Z Commerce Local Month`। Main class: `com.zeronotzeroit.zcommerce.ZCommerceApplication`; classpath/module: `backend/pom.xml` থেকে আসা `zcommerce` মডিউল। Working directory: আপনার **`e-commerce/backend`** ফোল্ডারটি নির্বাচন করুন। বিকল্প: ঐ Java ফাইলের `main`-এর পাশে সবুজ ত্রিভুজ থেকে configuration বানিয়ে **চালানোর আগে** Edit করুন।
 4. **Environment variables**-এর তালিকা সম্পাদক খুলুন (প্রয়োজনে Modify options থেকে দেখান)। নিচের প্রতি সারি একটি Name/Value; মানে উদ্ধৃতি চিহ্ন নয়। `Store as project file` চালু করবেন না। স্থানীয় IDE-র setting মানেই এনক্রিপ্টেড ভান্ডার নয়; PC-র account লক রাখুন, `.idea` ফোল্ডার শেয়ার করবেন না। এই তালিকা IDEA-র **ঐ Run**-এর; VS Code-এ `.env` বানালেই Java তা পড়বে না।
 
 | Name (হুবহু) | Value / কোথা থেকে নেবেন |
 |---|---|
-| `DB_URL` | `jdbc:mysql://127.0.0.1:3306/fruitpop?connectionTimeZone=UTC&characterEncoding=UTF-8` |
-| `DB_USER` | `fruitpop` |
+| `DB_URL` | `jdbc:mysql://127.0.0.1:3306/zcommerce?connectionTimeZone=UTC&characterEncoding=UTF-8` |
+| `DB_USER` | `zcommerce` |
 | `DB_PASSWORD` | ধাপ ৩-এ MySQL যে মান দিয়েছে |
 | `ADMIN_PASSWORD` | ম্যানেজারের জন্য **অন্য** নতুন পাসওয়ার্ড, অন্তত ১২ অক্ষর (সীমা ১৮০)। স্থানীয় টার্মিনালে `node -p "require('node:crypto').randomBytes(24).toString('hex')"` দিয়ে তৈরি করতে পারেন |
 | `JWT_SECRET` | ঐচ্ছিক; খালি থাকলে startup-এ নতুন JWT signing key হয়। স্থায়ী মান ও login/session নিয়ম [ব্যাকএন্ড অধ্যায়ে](backend-architecture.bn.md) |
 | `BACKUP_KEY` | স্থানীয় টার্মিনালে **একবার** `node -p "require('node:crypto').randomBytes(32).toString('base64')"`। ফল পুরোটা রাখুন, শেষের `=` বাদ নয়। মাসজুড়ে একই চাবি; আলাদা নিরাপদ কপি রাখুন |
-| `BACKUP_DIR` | ধাপ ৪-এর **পুরো** পথ, যেমন নিজের `C:\Users\…\FruitPopPrivate\backups` বা `/home/…/FruitPopPrivate/backups`। উদাহরণের `…` নয়, নিজের আসল পথ দিন |
+| `BACKUP_DIR` | ধাপ ৪-এর **পুরো** পথ, যেমন নিজের `C:\Users\…\ZCommercePrivate\backups` বা `/home/…/ZCommercePrivate/backups`। উদাহরণের `…` নয়, নিজের আসল পথ দিন |
 | `SERVER_ADDRESS` | `127.0.0.1` — শুধু এই কম্পিউটার থেকে ব্যাকএন্ডে ঢুকতে পারবেন |
 | `PORT` | `8080` |
 | `ENABLE_LIVE_INTEGRATIONS` | `false` |
@@ -154,19 +154,19 @@ npm run dev -- --host 127.0.0.1 --strictPort
 **প্রথম সাফল্যের পরীক্ষা:**
 
 1. উপরে **Store manager → Sign in**। `ADMIN_PASSWORD` লাগে কি দেখুন। **Store health**-এ database engine `MySQL`; **Integrations**-এ সব সংযোগ বন্ধ; **Site settings**-এ `Automatic delivery booking` বন্ধ।
-2. [ব্যবহারবিধির প্রথম অর্ডার](user-guide.bn.md) অনুসরণ করে একটি COD অর্ডার দিন। `FP-…` রসিদ নম্বর ও মোট লিখে রাখুন। Orders-এ একই নম্বর খুঁজুন।
-3. ধাপ ৩-এর মতো `fruitpop` দিয়ে `fruitpop`-এ ঢুকে **শুধু পড়ার** এই পরীক্ষা করুন:
+2. [ব্যবহারবিধির প্রথম অর্ডার](user-guide.bn.md) অনুসরণ করে একটি COD অর্ডার দিন। `ZC-…` রসিদ নম্বর ও মোট লিখে রাখুন। Orders-এ একই নম্বর খুঁজুন।
+3. ধাপ ৩-এর মতো `zcommerce` দিয়ে `zcommerce`-এ ঢুকে **শুধু পড়ার** এই পরীক্ষা করুন:
 
 ```sql
 SELECT DATABASE();
 SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created_at DESC LIMIT 3;
 ```
 
-নতুন `FP-…` ও মোট মিলে গেলে ব্রাউজার নয়, MySQL-এ সত্যিই অর্ডারটি রয়েছে। **আজই [প্রথম ব্যাকআপ](backup-restore.bn.md) নিন।**
+নতুন `ZC-…` ও মোট মিলে গেলে ব্রাউজার নয়, MySQL-এ সত্যিই অর্ডারটি রয়েছে। **আজই [প্রথম ব্যাকআপ](backup-restore.bn.md) নিন।**
 
 ## বন্ধ করে পরের দিন ফের চালানো
 
-অসমাপ্ত ফর্ম আগে সংরক্ষণ করুন। React terminal-এ `Ctrl+C`, IDEA-তে Stop। MySQL service চালু থাকলেও সমস্যা নেই। PC বন্ধ করলে দোকান চলবে না, কিন্তু ডিস্কের DB মুছে যায় না। পরদিন **MySQL service → একই IDEA configuration Run → একই ফোল্ডারে VS Code-এ ধাপ ৭-এর কমান্ড**। আবার clone, `CREATE DATABASE` বা নতুন চাবি তৈরি নয়। ম্যানেজারকে আবার প্রবেশ করতে হতে পারে; গতকালের `FP-…` খুঁজে পাওয়াই স্থায়িত্বের পরীক্ষা। এবার [এক মাসের দিনপঞ্জি](local-month.bn.md) অনুসরণ করুন।
+অসমাপ্ত ফর্ম আগে সংরক্ষণ করুন। React terminal-এ `Ctrl+C`, IDEA-তে Stop। MySQL service চালু থাকলেও সমস্যা নেই। PC বন্ধ করলে দোকান চলবে না, কিন্তু ডিস্কের DB মুছে যায় না। পরদিন **MySQL service → একই IDEA configuration Run → একই ফোল্ডারে VS Code-এ ধাপ ৭-এর কমান্ড**। আবার clone, `CREATE DATABASE` বা নতুন চাবি তৈরি নয়। ম্যানেজারকে আবার প্রবেশ করতে হতে পারে; গতকালের `ZC-…` খুঁজে পাওয়াই স্থায়িত্বের পরীক্ষা। এবার [এক মাসের দিনপঞ্জি](local-month.bn.md) অনুসরণ করুন।
 
 ## আটকে গেলে — লক্ষণ থেকে কারণ খুঁজুন
 

@@ -19,6 +19,7 @@ import {
   Sprout,
 } from 'lucide-react';
 import { categoriesOf, money, photo } from './lib';
+import { productName } from './brand.js';
 import { Spark, Kicker, CategoryIcon, Blank, ProductBadge } from './ui';
 
 export function Hero({ shop, products }) {
@@ -495,7 +496,7 @@ export function Story({ onShop }) {
   return (
     <div className="page story-page">
       <div className="story-copy">
-        <Kicker>THE FRUITPOP STORY</Kicker>
+        <Kicker>THE {productName.toUpperCase()} STORY</Kicker>
         <h1>
           Rooted in <em>goodness.</em>
         </h1>

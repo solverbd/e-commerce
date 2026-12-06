@@ -1,3 +1,5 @@
+import { productName } from './brand.js';
+
 // Browser-side files: no customer or business data is uploaded to a rendering service.
 export const label = (s) =>
   s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
@@ -111,7 +113,7 @@ export async function pdf(r) {
       g.fillStyle = r.layout === 'Classic' ? '#35404b' : accent;
       g.fillRect(margin, 30, W - 2 * margin, r.layout === 'Classic' ? 3 : 6);
     }
-    text(r.brand || 'FruitPop · MARKET STUDIO', margin, 61, 13, true, accent);
+    text(r.brand || `${productName} · MARKET STUDIO`, margin, 61, 13, true, accent);
     text(r.title, margin, 94, 24, true);
     y = 99;
     for (const line of [r.period, ...(r.meta || [])].flatMap((v) => wrap(v, W - 2 * margin))) {

@@ -20,8 +20,8 @@ if "${compose[@]}" up -d --no-build market && bindings=$("${compose[@]}" port ma
   done
 fi
 if [[ -n $old ]]; then
-  docker tag "$old" fruitpop-market:rollback
-  MARKET_IMAGE=fruitpop-market:rollback "${compose[@]}" up -d --no-build --no-deps market
+  docker tag "$old" zcommerce:rollback
+  MARKET_IMAGE=zcommerce:rollback "${compose[@]}" up -d --no-build --no-deps market
 else
   "${compose[@]}" stop market
 fi

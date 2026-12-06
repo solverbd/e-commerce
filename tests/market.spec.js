@@ -6,9 +6,14 @@ test('market browsing, filters, sort, search, favorites and vendor storefronts',
 }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Local shops, one market.' })).toBeVisible();
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  await expect(page.locator('header .brand')).toHaveAccessibleName('Z Commerce home');
+  await expect(page).toHaveTitle('Marketplace · Z Commerce');
+  await expect(page.locator('footer')).toContainText('Powered by ZeroNotZeroIt');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 701, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 940 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(await page.locator('header .brand span').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   }
   await page.getByRole('button', { name: 'More products' }).click();
   await expect(page.locator('.product-card')).toHaveCount(10);

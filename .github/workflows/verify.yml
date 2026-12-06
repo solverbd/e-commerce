@@ -1,4 +1,4 @@
-name: Verify FruitPop Market
+name: Verify Z Commerce
 on:
   push:
   pull_request:
@@ -13,7 +13,7 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_DATABASE: fruitpop
+          MYSQL_DATABASE: zcommerce
           MYSQL_ROOT_PASSWORD: ephemeral-ci-root
           MYSQL_ROOT_HOST: localhost
         ports: ["127.0.0.1::3306"]
@@ -37,8 +37,14 @@ jobs:
           MYSQL_ROOT_PASSWORD: fixture-config-only
           ADMIN_PASSWORD: fixture-config-only
         run: |
-          docker compose -f compose.yaml config --quiet
-          test "$(COMPOSE_FILE=compose.app.yaml DB_URL=jdbc:mysql://example.invalid/fruitpop docker compose config --services)" = market
+          # A new .env uses the new schema; an unmodified pre-rebrand .env keeps its data.
+          for name in zcommerce fruitpop; do
+            if [ "$name" = zcommerce ]; then export DB_NAME=$name DB_USER=$name; else unset DB_NAME DB_USER; fi
+            docker compose -f compose.yaml config --format json | jq -e --arg n "$name" '
+              .services.db.environment.MYSQL_DATABASE == $n and .services.db.environment.MYSQL_USER == $n and
+              .services.market.environment.DB_USER == $n and (.services.market.environment.DB_URL | contains("/" + $n + "?"))'
+          done
+          test "$(COMPOSE_FILE=compose.app.yaml DB_URL=jdbc:mysql://example.invalid/zcommerce docker compose config --services)" = market
       - name: Check deployment safety logic
         run: bash tests/deploy-smoke.sh
       - name: Check staging and recovery safety offline
@@ -51,20 +57,22 @@ jobs:
         run: |
           key=$(openssl rand -hex 32)
           echo "::add-mask::$key"
-          docker exec -i -e MYSQL_PWD=ephemeral-ci-root "$CONTAINER" mysql -uroot fruitpop <<SQL
-          CREATE USER 'fruitpop_ci'@'%' IDENTIFIED BY '$key';
-          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON fruitpop.* TO 'fruitpop_ci'@'%';
+          docker exec -i -e MYSQL_PWD=ephemeral-ci-root "$CONTAINER" mysql -uroot zcommerce <<SQL
+          CREATE USER 'zcommerce_ci'@'%' IDENTIFIED BY '$key';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, REFERENCES ON zcommerce.* TO 'zcommerce_ci'@'%';
           CREATE TABLE ci_fixture_guard (digest CHAR(64) PRIMARY KEY);
           INSERT INTO ci_fixture_guard VALUES (SHA2('$key',256));
           SQL
-          echo "FRUITPOP_FIXTURE_KEY=$key" >> "$GITHUB_ENV"
-          echo "FRUITPOP_FIXTURE_PORT=$FIXTURE_PORT" >> "$GITHUB_ENV"
-      - name: Unit and full MySQL transaction tests
-        run: mvn -B -ntp -f backend/pom.xml -Pmysql-fixture test
+          echo "ZCOMMERCE_FIXTURE_KEY=$key" >> "$GITHUB_ENV"
+          echo "ZCOMMERCE_FIXTURE_PORT=$FIXTURE_PORT" >> "$GITHUB_ENV"
+      - name: Package Z Commerce and run the full MySQL suite
+        run: |
+          mvn -B -ntp -f backend/pom.xml -Pmysql-fixture package
+          unzip -p backend/target/zcommerce-1.0.0.jar META-INF/MANIFEST.MF | tr -d '\r' | grep -Fx 'Start-Class: com.zeronotzeroit.zcommerce.ZCommerceApplication'
       - name: Run the read-only store check on the initialized fixture
         env:
           CONTAINER: ${{ job.services.mysql.id }}
-        run: docker exec -i -e MYSQL_PWD="$FRUITPOP_FIXTURE_KEY" "$CONTAINER" mysql -ufruitpop_ci fruitpop < scripts/check-store.sql
+        run: docker exec -i -e MYSQL_PWD="$ZCOMMERCE_FIXTURE_KEY" "$CONTAINER" mysql -uzcommerce_ci zcommerce < scripts/check-store.sql
       - name: Chromium storefront and studio journeys
         # Use the Chrome installed on the pinned hosted runner rather than downloading a second browser.
         run: |

@@ -3,7 +3,7 @@ import { enterWorkspace } from './fixture-login.js';
 
 const inventory = (page) => page.getByRole('button', { name: 'Inventory', exact: true }).click();
 const tokenFor = (page, session) =>
-  page.evaluate((key) => JSON.parse(sessionStorage.getItem('fruitpop:' + key)).token, session);
+  page.evaluate((key) => JSON.parse(sessionStorage.getItem('zcommerce:' + key)).token, session);
 
 test('inventory creates and archives via v1; hidden results span real server pages', async ({
   page,

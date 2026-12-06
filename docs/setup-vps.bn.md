@@ -2,6 +2,8 @@
 
 **এখন শুধু নিজের কম্পিউটারে পরীক্ষা করবেন? এই পাতা লাগবে না।** [লোকাল সেটআপ](setup-local.bn.md) ও [এক মাসের পরিকল্পনা](local-month.bn.md) অনুসরণ করুন। নিচের কাজগুলি **পরে**, দোকান ইন্টারনেটে তোলার সিদ্ধান্ত হলে। দোকানের MySQL public করবেন না। পরিবেশ পাল্টালেও একই DB, একই তথ্য ও একটিমাত্র চালু backend থাকবে।
 
+**আপগ্রেডে পুরোনো নামগুলি রাখুন:** নিচে `-p zcommerce`, `/etc/zcommerce` ও `/opt/zcommerce` কেবল **নতুন** installation-এর উদাহরণ। পুরোনো project, env-file ও checkout path-ই ব্যবহার করুন। Project name বদলালে Compose অন্য volume তৈরি করতে পারে।
+
 ## ১. আগে বুঝে নিন কোথায় কী থাকবে
 
 **VPS** মানে ভাড়া নেওয়া এমন একটি কম্পিউটার যেটি আপনার ল্যাপটপ বন্ধ থাকলেও চালু থাকে। **ডোমেইন** তার মনে রাখার মতো নাম। **DNS** সেই নাম থেকে ঠিকানা খুঁজে দেয়। **SSH** দিয়ে আপনি দূরের কম্পিউটারের terminal ব্যবহার করবেন। **Docker image** হল চালানোর জন্য প্যাকেট; **container** তার চলমান রূপ; **volume** হল container বদলালেও অক্ষত থাকার পৃথক ডিস্কের জায়গা। **HTTPS** মানে ব্রাউজার ও সার্ভারের মধ্যের তথ্য এনক্রিপ্টেড।
@@ -29,12 +31,12 @@ sudo docker compose version
 
 `v2...` চাই। আগে থেকেই official Docker Engine/Compose থাকলে পাশাপাশি আরেক engine বসাবেন না। এখানে `sudo docker` ব্যবহার করা হয়েছে; Docker group কার্যত root-সম ক্ষমতা পায়।
 
-কোড ব্যক্তিগত রিপোজিটরির। প্রয়োজনে সার্ভারের জন্য **আলাদা read-only deploy key**-এর public অংশ repo-র অনুমোদিত administrator-কে দিয়ে access দিন। নিজের personal private key সার্ভারে কপি করবেন না। নিচের SSH clone-পথে GitHub-এর host fingerprint-ও প্রথমবার অফিসিয়ালটির সঙ্গে মিলান। বিকল্প: অনুমোদিত মাধ্যমে **পরীক্ষিত release-এর source tree** এনে `/opt/fruitpop/app`-এ রাখুন। পাসওয়ার্ড/টোকেন command line বা Git URL-এ নয়।
+কোড ব্যক্তিগত রিপোজিটরির। প্রয়োজনে সার্ভারের জন্য **আলাদা read-only deploy key**-এর public অংশ repo-র অনুমোদিত administrator-কে দিয়ে access দিন। নিজের personal private key সার্ভারে কপি করবেন না। নিচের SSH clone-পথে GitHub-এর host fingerprint-ও প্রথমবার অফিসিয়ালটির সঙ্গে মিলান। বিকল্প: অনুমোদিত মাধ্যমে **পরীক্ষিত release-এর source tree** এনে `/opt/zcommerce/app`-এ রাখুন। পাসওয়ার্ড/টোকেন command line বা Git URL-এ নয়।
 
 ```sh
-sudo install -d -o "$USER" -g "$(id -gn)" -m 750 /opt/fruitpop
-git clone git@github.com:solverbd/e-commerce.git /opt/fruitpop/app
-cd /opt/fruitpop/app
+sudo install -d -o "$USER" -g "$(id -gn)" -m 750 /opt/zcommerce
+git clone git@github.com:solverbd/e-commerce.git /opt/zcommerce/app
+cd /opt/zcommerce/app
 git rev-parse HEAD
 ```
 
@@ -43,9 +45,9 @@ release দায়িত্বপ্রাপ্ত ব্যক্তির প�
 ## ৪. গোপন সেটিংস — প্রথম installation-এ একবার
 
 ```sh
-sudo install -d -m 700 /etc/fruitpop
-sudo test ! -e /etc/fruitpop/market.env && sudo install -m 600 .env.example /etc/fruitpop/market.env
-sudoedit /etc/fruitpop/market.env
+sudo install -d -m 700 /etc/zcommerce
+sudo test ! -e /etc/zcommerce/market.env && sudo install -m 600 .env.example /etc/zcommerce/market.env
+sudoedit /etc/zcommerce/market.env
 ```
 
 `test ! -e` আগের ফাইল ওভাররাইট রোধ করে। `sudoedit`-এ খোলা ফাইলে প্রতি লাইনে `নাম=মান` (আসল নাম ইংরেজিতে যেমন নিচে)। editor যদি nano হয়, শেষে `Ctrl+O`, Enter, `Ctrl+X`। ফাইল শুধু প্রশাসকের পড়ার অধিকার (৬০০), Git project-এর বাইরে থাকবে।
@@ -64,11 +66,11 @@ sudoedit /etc/fruitpop/market.env
 
 ## ৫. প্রথম build ও ভেতরের স্বাস্থ্য পরীক্ষা
 
-নিচে `market` একটি ছোট shell function: একই project name, config ও ফাইল ব্যবহার করে। **এটি কোনো ইনস্টল করা কমান্ড নয়**, নতুন SSH session-এ function-এর লাইনটি আবার দিন। এখানে নতুন VPS-এ project `fruitpop`; পুরোনো দোকানে তার **বিদ্যমান project name** ছাড়া চালালে অন্য volume দেখাবে। কোন file চালাবে তা `market.env`-এর `COMPOSE_FILE` স্থির করে।
+নিচে `market` একটি ছোট shell function: একই project name, config ও ফাইল ব্যবহার করে। **এটি কোনো ইনস্টল করা কমান্ড নয়**, নতুন SSH session-এ function-এর লাইনটি আবার দিন। এখানে নতুন VPS-এ project `zcommerce`; পুরোনো দোকানে তার **বিদ্যমান project name** ছাড়া চালালে অন্য volume দেখাবে। কোন file চালাবে তা `market.env`-এর `COMPOSE_FILE` স্থির করে।
 
 ```sh
-cd /opt/fruitpop/app
-market() { sudo docker compose -p fruitpop --env-file /etc/fruitpop/market.env "$@"; }
+cd /opt/zcommerce/app
+market() { sudo docker compose -p zcommerce --env-file /etc/zcommerce/market.env "$@"; }
 market config --quiet
 market config --services
 ```
@@ -87,7 +89,7 @@ curl -fsS http://127.0.0.1:8080/api/store | python3 -c 'import json,sys; d=json.
 
 ## ৬. ডোমেইন দিয়ে HTTPS পাতা খোলা
 
-VPS-এ `sudoedit /etc/nginx/sites-available/fruitpop` → নিচে **নিজের** domain বসিয়ে সংরক্ষণ করুন। Nginx ব্রাউজারের `/` এবং `/api/`—দুটিই একই app-এ পাঠাবে।
+VPS-এ `sudoedit /etc/nginx/sites-available/zcommerce` → নিচে **নিজের** domain বসিয়ে সংরক্ষণ করুন। Nginx ব্রাউজারের `/` এবং `/api/`—দুটিই একই app-এ পাঠাবে।
 
 ```nginx
 server {
@@ -105,7 +107,7 @@ server {
 ```
 
 ```sh
-sudo ln -s /etc/nginx/sites-available/fruitpop /etc/nginx/sites-enabled/fruitpop
+sudo ln -s /etc/nginx/sites-available/zcommerce /etc/nginx/sites-enabled/zcommerce
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d shop.example.com --redirect
 sudo certbot renew --dry-run
@@ -122,7 +124,7 @@ Payment এলে `/api/payments/ipn` ও `/api/payments/return/{success,fail,ca
 |---|---|
 | অবস্থা দেখা | `market ps`, `market logs --since=10m market`। disk space (`df -h`), backup, TLS renewal ও service uptime পর্যবেক্ষণের দায়িত্ব ঠিক করুন |
 | বন্ধ / চালু | `market stop` / `market start`; `restart: unless-stopped` reboot-এ সহায়ক। `market-data`-তে DB, `market-backups`-এ archive। **`down -v` বা volume prune নয়**, live data files কপি করে backup নয় |
-| app environment বদল | `sudoedit /etc/fruitpop/market.env`, তারপর `market up -d --no-deps --force-recreate market`। সাধারণ restart ফাইলের নতুন মান নেয় না। DB password ঘোরানো হলে আগে DB-তেও সুরক্ষিত সমন্বিত পরিবর্তনের পরিকল্পনা; পুরোনো volume-এ env edit মাত্রে password বদলায় না |
+| app environment বদল | `sudoedit /etc/zcommerce/market.env`, তারপর `market up -d --no-deps --force-recreate market`। সাধারণ restart ফাইলের নতুন মান নেয় না। DB password ঘোরানো হলে আগে DB-তেও সুরক্ষিত সমন্বিত পরিবর্তনের পরিকল্পনা; পুরোনো volume-এ env edit মাত্রে password বদলায় না |
 | ব্যাকআপ | Project backups থেকে `Ready` archive নামিয়ে **VPS-এর বাইরের কপি** ও আলাদা key রাখুন। [DB ছাড়া কপি যাচাই](backup-restore.bn.md) করুন; স্বাভাবিক পরীক্ষায় কোনো restore নয় |
 
 ব্যবহারের আগে manager name/email, পণ্যের আসল stock/ওজন/মূল্য, fee, সক্রিয় দোকান ও vendor password ঠিক করুন। [ভূমিকা ও অর্ডারের অনুশীলন](user-guide.bn.md) করুন। কেবল HTTPS পাতা চলা পেমেন্ট বা delivery প্রস্তুত হওয়ার প্রমাণ নয়; [নিজের অ্যাকাউন্টে স্টেজিং যাচাই](staging.bn.md) আলাদা।
@@ -138,4 +140,4 @@ Payment এলে `/api/payments/ipn` ও `/api/payments/return/{success,fail,ca
 
 এটি লোকাল মাস বা হাতে VPS install-এর পূর্বশর্ত নয়। `.github/workflows/verify.yml` build, নিজস্ব ক্ষণস্থায়ী MySQL 8.4-এ Java এবং একই MySQL-এ Chromium পরীক্ষা করে। সফল **push to main** যাচাইয়ের পরে `release.yml` পরীক্ষিত commit-এর `ghcr.io/<owner>/<repo>:sha-<commit>` image প্রকাশের জন্য বানানো; PR যাচাই নিজে প্রকাশ/deploy নয়।
 
-স্বয়ংক্রিয় deploy চাইলে কেবল বিশ্বস্ত **পৃথক** self-hosted Linux runner (`fruitpop-production` label), registry access, Docker Compose v2, Python 3, curl ও reviewers-সহ সুরক্ষিত `production` environment রাখুন। repo variable `ENABLE_MARKET_DEPLOY=true`, `COMPOSE_ENV_FILE` = host-এর আগে থেকে থাকা সুরক্ষিত env-file-এর পথ (runner-এর প্রয়োজনমতো সীমিত পড়ার অনুমতি), `MARKET_COMPOSE_PROJECT` = ঠিক **বিদ্যমান** project name। pipeline tag নয়, তৈরি হওয়া **digest** pull করে, `/api/store` ও স্বাভাবিক প্রোফাইল মেলায়। readiness ব্যর্থ হলে আগের স্থানীয় image ফিরিয়ে চালানোর চেষ্টা করে; DB rollback করে না। Workflow রাখা মানেই আপনার VPS/চাবি প্রস্তুত বা deploy সফল হয়েছে এমন নয়।
+স্বয়ংক্রিয় deploy চাইলে কেবল বিশ্বস্ত **পৃথক** self-hosted Linux runner (`zcommerce-production` label ও repo variable `MARKET_RUNNER_LABEL=zcommerce-production`; পুরোনো runner-এ variable অনুপস্থিত থাকলে আগের `fruitpop-production` label-ই চলবে), registry access, Docker Compose v2, Python 3, curl ও reviewers-সহ সুরক্ষিত `production` environment রাখুন। repo variable `ENABLE_MARKET_DEPLOY=true`, `COMPOSE_ENV_FILE` = host-এর আগে থেকে থাকা সুরক্ষিত env-file-এর পথ (runner-এর প্রয়োজনমতো সীমিত পড়ার অনুমতি), `MARKET_COMPOSE_PROJECT` = ঠিক **বিদ্যমান** project name। pipeline tag নয়, তৈরি হওয়া **digest** pull করে, `/api/store` ও স্বাভাবিক প্রোফাইল মেলায়। readiness ব্যর্থ হলে আগের স্থানীয় image ফিরিয়ে চালানোর চেষ্টা করে; DB rollback করে না। Workflow রাখা মানেই আপনার VPS/চাবি প্রস্তুত বা deploy সফল হয়েছে এমন নয়।

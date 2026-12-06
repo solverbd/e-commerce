@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 // Mutating tests: the test-only Java launcher verifies the ephemeral MySQL owner before any writes.
-process.env.FRUITPOP_BROWSER_PASSWORD ??= randomUUID();
+process.env.ZCOMMERCE_BROWSER_PASSWORD ??= randomUUID();
 const baseURL = 'http://127.0.0.1:18081';
 export default defineConfig({
   testDir: './tests',
@@ -21,8 +21,8 @@ export default defineConfig({
   },
   webServer: {
     command:
-      'mvn -q -f backend/pom.xml test-compile spring-boot:test-run -Dspring-boot.run.main-class=com.fruitpop.market.testing.BrowserFixture',
-    env: { FRUITPOP_UI_DIST: resolve('frontend/dist') },
+      'mvn -q -f backend/pom.xml test-compile spring-boot:test-run -Dspring-boot.run.main-class=com.zeronotzeroit.zcommerce.testing.BrowserFixture',
+    env: { ZCOMMERCE_UI_DIST: resolve('frontend/dist') },
     url: baseURL + '/fixture-ready.txt',
     timeout: 120000,
     reuseExistingServer: false,

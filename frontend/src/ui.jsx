@@ -16,12 +16,14 @@ import {
   Plus,
 } from 'lucide-react';
 import { money } from './lib';
-export function Brand({ name = 'FruitPop', onClick }) {
+import { productName } from './brand.js';
+
+export function Brand({ name = productName, onClick }) {
   return (
     <a className="brand" href="#shop" onClick={onClick} aria-label={`${name} home`}>
-      <img src="/orchard.svg" alt="" />
+      <img src="/zcommerce.svg" alt="" />
       <span>{name}</span>
-      <i>.</i>
+      <i aria-hidden="true">.</i>
     </a>
   );
 }
