@@ -22,8 +22,7 @@
 .department-nav > span,
 .buyer-link,
 .account-intro > span,
-.customer-home h2,
-.pulse-heading span {
+.customer-home h2 {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -103,8 +102,7 @@
 .customer-home {
   padding: 32px 0;
 }
-.account-welcome,
-.pulse-heading {
+.account-welcome {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -132,79 +130,10 @@
   padding: 15px 0;
   flex-wrap: wrap;
 }
-.buyer-order small,
-.collection-receipt small {
+.buyer-order small {
   display: block;
   color: #58665e;
   font-size: 12px;
-}
-.sales-pulse {
-  margin: 12px 0 18px;
-  border-radius: 15px;
-  padding: 20px 24px;
-  color: white;
-  background: linear-gradient(125deg, #143e32, #285348);
-}
-.sales-pulse h2 {
-  font: 500 27px/1.15 var(--serif);
-  color: white;
-  margin: 6px 0 14px;
-}
-.sales-pulse small {
-  font-size: 11px;
-  color: #cfdece;
-}
-.pulse-heading span {
-  color: #e7eccc;
-  font-size: 12px;
-}
-.pulse-layout {
-  display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  align-items: end;
-  gap: 24px;
-}
-.pulse-layout strong {
-  display: block;
-  font-size: 34px;
-}
-.pulse-layout p {
-  font-size: 13px;
-  margin: 4px 0;
-}
-.pulse-bars {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-around;
-  gap: 4px;
-}
-.pulse-bars > div {
-  flex: 1;
-  text-align: center;
-}
-.pulse-bars i {
-  display: block;
-  background: #dbbf79;
-  border-radius: 3px;
-  min-width: 2px;
-}
-.role-policies {
-  margin: 12px 0;
-}
-.role-policies summary {
-  cursor: pointer;
-  font-weight: bold;
-}
-.collection-receipt,
-.campaign-kit {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  margin: 12px 0;
-  min-width: 0;
-}
-.collection-receipt small {
-  margin: 6px 0;
 }
 @media (max-width: 700px) {
   .account-gate,
@@ -228,22 +157,9 @@
   .department-nav {
     gap: 12px;
   }
-  .pulse-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .sales-pulse {
-    padding: 16px;
-  }
   .buyer-order > svg {
     display: none;
   }
-}
-.notice-preview {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  max-width: 45ch;
-  font-size: 12px;
 }
 .customer-home .pager {
   display: flex;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Status } from '../../ui';
+import { Status } from '#shared/ui.jsx';
 export default function DeliveryActivity({ activity: a, busy, retry }) {
   if (!a) return null;
   return (

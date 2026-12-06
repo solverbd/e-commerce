@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Field } from '../../ui';
-import { money } from '../../lib';
-import { download } from '../../exports';
+import { Field } from '#shared/ui.jsx';
+import { money } from '#shared/lib.js';
+import { download } from '#shared/exports.js';
 import { campaignDraft } from './content.js';
 
 export default function CampaignCopy({ store, product }) {

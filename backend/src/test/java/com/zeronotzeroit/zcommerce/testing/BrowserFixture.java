@@ -15,8 +15,9 @@ public final class BrowserFixture {
         var password = Objects.requireNonNull(System.getenv("ZCOMMERCE_BROWSER_PASSWORD"));
         var rootPassword = Objects.requireNonNull(System.getenv("ZCOMMERCE_BROWSER_ROOT_PASSWORD"));
         var dist = Path.of(Objects.requireNonNull(System.getenv("ZCOMMERCE_UI_DIST")));
-        if (!Files.isRegularFile(dist.resolve("index.html"))) throw new IllegalStateException(
-            "Build the UI first."
+        var admin = Path.of(Objects.requireNonNull(System.getenv("ZCOMMERCE_ADMIN_DIST")));
+        if (!Files.isRegularFile(dist.resolve("index.html")) || !Files.isRegularFile(admin.resolve("index.html"))) throw new IllegalStateException(
+            "Build both web apps first."
         );
         var scratch = Files.createTempDirectory("zcommerce-browser-");
         var ready = Files.createDirectory(scratch.resolve("www"));
@@ -36,6 +37,7 @@ public final class BrowserFixture {
             "--BACKUP_KEY=",
             "--server.address=127.0.0.1",
             "--server.port=18081",
+            "--app.admin-ui=" + admin.toUri(),
             "--spring.web.resources.static-locations=" + ready.toUri() + "," + dist.toUri()
         );
         context

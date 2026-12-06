@@ -11,7 +11,7 @@
 
 ## ২. ম্যানেজার হয়ে একটি কপি নিন
 
-1. **Store manager → Business studio → Project backups**। **Back up now** চাপুন। `Snapshot history`-তে `Ready`, সময় ও শূন্যের চেয়ে বড় `byteCount` খুঁজুন। `Failed` হলে key, folder permission, disk ও source bundle দেখুন। সমস্যাটি মেটানোর আগে আগের ভালো কপি সরাবেন না।
+1. `/admin/` → **Business studio → Project backups**। **Back up now** চাপুন। `Snapshot history`-তে `Ready`, সময় ও শূন্যের চেয়ে বড় `byteCount` খুঁজুন। `Failed` হলে key, folder permission, disk ও source bundle দেখুন। সমস্যাটি মেটানোর আগে আগের ভালো কপি সরাবেন না।
 2. নতুন `Ready` সারির **Download archive** চাপুন। `zcommerce-….fpop` ফাইলটি Downloads থেকে **নিজের সুরক্ষিত** `ZCommercePrivate`-এ রাখুন। কোন দিনের কপি তা বোঝাতে *ডাউনলোড করা কপির* নাম `week1.fpop` দিতে পারেন। অ্যাপের নিজস্ব `BACKUP_DIR`-এর ফাইল সরাবেন বা নাম পাল্টাবেন না।
 3. একটি কপি PC-র **বাইরে**, যেমন নিজের এনক্রিপ্টেড বাহ্যিক ডিস্কে রাখুন। একই ডিস্কের দুই ফোল্ডার ডিস্ক নষ্ট হওয়া থেকে বাঁচায় না। চাবি ও ফাইল একই USB/ইমেইলে নয়। একজন অনুমোদিত ব্যক্তি চাবি ফিরে পাবেন কি না পরীক্ষা করুন।
 4. ইচ্ছা করলে Backup mode → **Automatic**, Interval (hours) `24`, Successful archives to keep `7`, **Save backup plan**। অনুমোদিত ব্যবধান ১–৭২০ ঘণ্টা, রাখা কপি ১–৬০। চালু ব্যাকএন্ড প্রায় প্রতি মিনিটে সময় হয়েছে কি না দেখে; নির্দিষ্ট রাত ১২টায় চলার নিশ্চয়তা নয়। নতুন সফল কপি এলে retention অনুযায়ী পুরোনো সফল স্থানীয় কপি `Expired` হয়। PC বন্ধ থাকলে scheduler চলে না। সকালেই শেষ `Ready` সময় দেখুন।

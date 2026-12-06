@@ -1,0 +1,90 @@
+:root {
+  --paper: #f5f7fa;
+  --ink: #192b42;
+  --deep: #203c5d;
+  --accent: #255780;
+  --hot: var(--accent);
+  --pink: var(--accent);
+  --muted: #556476;
+  --celery: #e6eef5;
+  --gold: #f3d18c;
+  --line: #d7e0e9;
+  --serif: Fraunces, Georgia, Taka, serif;
+}
+:focus-visible {
+  outline-color: #2671a5;
+}
+.admin-bar {
+  color: white;
+  background: var(--ink);
+}
+.admin-bar-inner,
+.admin-context {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.admin-bar-inner {
+  min-height: 62px;
+  justify-content: space-between;
+}
+.admin-wordmark {
+  font: 650 23px var(--display);
+  letter-spacing: -0.7px;
+}
+.admin-context {
+  font-size: 13px;
+  color: #dae7f5;
+}
+.login-card {
+  margin: clamp(32px, 9vh, 100px) auto;
+  max-width: 440px;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 10px 32px #192b420a;
+}
+.login-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #eaf1f7;
+  color: var(--accent);
+}
+.login-card h1 {
+  font: 650 clamp(29px, 4vw, 39px) / 1.15 var(--display);
+  margin: 18px 0 8px;
+  letter-spacing: -1px;
+}
+.login-card > p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.login-card input,
+.login-card select {
+  min-height: 44px;
+  background: #fff;
+}
+.login-card .button {
+  border-radius: 8px;
+}
+.workspace-nav,
+.work-panel,
+.support-landing .work-panel {
+  background: white;
+}
+.admin-bar-inner,
+.login-card,
+.workspace-main {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 400px) {
+  .admin-context {
+    gap: 4px;
+    font-size: 12px;
+  }
+}

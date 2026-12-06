@@ -1,6 +1,6 @@
 import React from 'react';
 import { Activity } from 'lucide-react';
-import { money } from '../../lib';
+import { money } from '#shared/lib.js';
 export default function SalesPulse({ days, updated }) {
   if (!days?.length) return null;
   const max = Math.max(1, ...days.map((d) => Number(d.amount)));

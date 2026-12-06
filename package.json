@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite frontend --config frontend/vite.config.js",
-    "build": "vite build frontend --config frontend/vite.config.js",
+    "build": "npm run build:marketplace && npm run build:admin",
     "preview": "vite preview frontend --config frontend/vite.config.js",
     "test:client": "node --test tests/client-contract.mjs",
     "test:e2e": "npm run build && playwright test",
-    "prebuild": "node scripts/source-bundle.mjs"
+    "prebuild": "node scripts/source-bundle.mjs",
+    "dev:admin": "vite admin --config admin/vite.config.js",
+    "build:marketplace": "vite build frontend --config frontend/vite.config.js",
+    "build:admin": "vite build admin --config admin/vite.config.js",
+    "preview:admin": "vite preview admin --config admin/vite.config.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",
@@ -26,5 +30,8 @@
     "@playwright/test": "1.56.1",
     "@vitejs/plugin-react": "5.1.1",
     "vite": "7.3.8"
+  },
+  "imports": {
+    "#shared/*": "./frontend/shared/*"
   }
 }

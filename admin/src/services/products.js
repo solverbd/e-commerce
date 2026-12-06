@@ -1,5 +1,5 @@
-import { envelope, request } from '../api/client.js';
-import { routes } from '../api/routes.js';
+import { envelope, request } from '#shared/api/client.js';
+import { routes } from './routes.js';
 
 const fields = [
   'name',

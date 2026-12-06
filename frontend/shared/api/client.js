@@ -1,4 +1,4 @@
-import { API_ROOT } from './routes.js';
+const API_ROOT = '/api/v1';
 
 export class ApiError extends Error {
   constructor(message, status, fields = []) {

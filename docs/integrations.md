@@ -11,7 +11,7 @@
 
 ## কার কী প্রয়োজন (শুধু **সার্ভারে**)
 
-আগে [নিয়ন্ত্রিত pre-launch শর্ত](staging.bn.md) মিলিয়ে নিজের provider test account নিন। চলমান live খাতায় sandbox লেনদেন নয়। চাবিগুলি secret manager/সুরক্ষিত environment file-এ দিন। React, Git, চ্যাট বা স্ক্রিনশটে নয়। External payment/courier/webhook-এর জন্য স্বাভাবিক প্রোফাইল ও `ENABLE_LIVE_INTEGRATIONS=true` লাগবে। পরিবর্তনের পরে **অ্যাপ** নতুন environment নিয়ে চালান। তারপর Store manager → **Integrations → Configure** → দরকারি একটি সংযোগ enable, সঠিক mode, Save। **Check saved config** টাকা কাটে না, parcel বানায় না, merchant authentication-ও প্রমাণ করে না।
+আগে [নিয়ন্ত্রিত pre-launch শর্ত](staging.bn.md) মিলিয়ে নিজের provider test account নিন। চলমান live খাতায় sandbox লেনদেন নয়। চাবিগুলি secret manager/সুরক্ষিত environment file-এ দিন। React, Git, চ্যাট বা স্ক্রিনশটে নয়। External payment/courier/webhook-এর জন্য স্বাভাবিক প্রোফাইল ও `ENABLE_LIVE_INTEGRATIONS=true` লাগবে। পরিবর্তনের পরে **অ্যাপ** নতুন environment নিয়ে চালান। তারপর `/admin/` → **Integrations → Configure** → দরকারি একটি সংযোগ enable, সঠিক mode, Save। **Check saved config** টাকা কাটে না, parcel বানায় না, merchant authentication-ও প্রমাণ করে না।
 
 | কোন সেবা | কোন মান লাগে | কী ঘটে |
 |---|---|---|

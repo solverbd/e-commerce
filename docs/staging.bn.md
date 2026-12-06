@@ -54,12 +54,12 @@ Market help-এ নতুন আলোচনায় **সম্মতি না �
 
 ## ৩. একই রেকর্ডের অ্যাপ-পাশের প্রমাণ আবার পড়ুন
 
-নিচের script charge/booking/mail/model call করে না। *আপনার নিয়ন্ত্রিত* HTTPS domain-এ manager হিসেবে সাময়িক login করে নির্দিষ্ট রেকর্ড পড়ে logout করে। URL নিজের কি না নিজেই মিলান; অন্য origin-এ password দেওয়া নয়। `STAGING_MANAGER_TOKEN` private runtime-এ আগে দিলে সেটি ব্যবহার করে, সেই ধার করা session-এ logout করে না। কোনো provider secret script-কে দিতে হয় না। Redirect অনুসরণ করে না।
+দুই hostname ব্যবহার করলে `STAGING_ORIGIN`-এ কেবল নিজের **স্টেজিং অ্যাডমিনের HTTPS origin** দিন (`/admin/` path নয়)। `PUBLIC_URL` থাকবে ক্রেতার staging origin। নিচের script charge/booking/mail/model call করে না। *আপনার নিয়ন্ত্রিত* HTTPS domain-এ manager হিসেবে সাময়িক login করে নির্দিষ্ট রেকর্ড পড়ে logout করে। URL নিজের কি না নিজেই মিলান; অন্য origin-এ password দেওয়া নয়। `STAGING_MANAGER_TOKEN` private runtime-এ আগে দিলে সেটি ব্যবহার করে, সেই ধার করা session-এ logout করে না। কোনো provider secret script-কে দিতে হয় না। Redirect অনুসরণ করে না।
 
 আগের `RUN_START`-সহ সেই একই Bash terminal-এ project root থেকে **যেটি পরীক্ষা করেছেন শুধু তার লাইন** চালান। `<…>` পেস্ট না করে `read`-এর প্রশ্নে স্থানীয় রেকর্ড নম্বর দিন:
 
 ```bash
-read -rp 'Staging HTTPS origin: ' STAGING_ORIGIN; export STAGING_ORIGIN
+read -rp 'Staging admin HTTPS origin: ' STAGING_ORIGIN; export STAGING_ORIGIN
 read -rp 'Payment order ID: ' PAYMENT_ORDER_ID
 python3 scripts/staging-check.py --case payment --ref "$PAYMENT_ORDER_ID" --since "$RUN_START"
 read -rp 'RedX order ID: ' REDX_ORDER_ID

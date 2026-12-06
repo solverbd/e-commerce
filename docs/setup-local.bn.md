@@ -110,7 +110,7 @@ npm ci
 npm run build
 ```
 
-প্রথম কমান্ড `package-lock.json` দেখে নির্দিষ্ট সংস্করণের লাইব্রেরি `node_modules`-এ নামায়। শেষ না হওয়া পর্যন্ত দ্বিতীয়টি নয়। দ্বিতীয়টি React-এর তৈরি পর্দা `frontend/dist/`-এ এবং ব্যাকআপের জন্য সোর্সের প্যাকেট `backend/target/backup-resources/backup/project.zip`-এ রাখে। **এটি এখনো দোকান চালু করেনি**। IDE পদ্ধতিতেও ব্যাকআপ নেওয়ার আগে এই build দরকার। `mvn clean` দিয়ে `target` মুছে ফেললে আবার build করুন।
+প্রথম কমান্ড `package-lock.json` দেখে নির্দিষ্ট সংস্করণের লাইব্রেরি `node_modules`-এ নামায়। শেষ না হওয়া পর্যন্ত দ্বিতীয়টি নয়। দ্বিতীয়টি তৈরি মার্কেটপ্লেস `frontend/dist/`-এ, স্বতন্ত্র অ্যাডমিন `admin/dist/`-এ এবং ব্যাকআপের জন্য সোর্সের প্যাকেট `backend/target/backup-resources/backup/project.zip`-এ রাখে। **এটি এখনো দোকান চালু করেনি**। IDE পদ্ধতিতেও ব্যাকআপ নেওয়ার আগে এই build দরকার। `mvn clean` দিয়ে `target` মুছে ফেললে আবার build করুন।
 
 ## ধাপ ৬ — IntelliJ IDEA-তে Spring Boot-এর স্থায়ী চালানোর সেটিং
 
@@ -125,6 +125,7 @@ npm run build
 | `DB_USER` | `zcommerce` |
 | `DB_PASSWORD` | ধাপ ৩-এ MySQL যে মান দিয়েছে |
 | `ADMIN_PASSWORD` | ম্যানেজারের জন্য **অন্য** নতুন পাসওয়ার্ড, অন্তত ১২ অক্ষর (সীমা ১৮০)। স্থানীয় টার্মিনালে `node -p "require('node:crypto').randomBytes(24).toString('hex')"` দিয়ে তৈরি করতে পারেন |
+| `SUPER_ADMIN_EMAIL` ও `SUPER_ADMIN_PASSWORD` | ঐচ্ছিক Super Admin-এর নিজের ইমেইল ও ১২–১৮০ অক্ষরের পৃথক পাসওয়ার্ড। `ADMIN_PASSWORD` নয়। বন্ধ রাখতে দুটিই ফাঁকা। |
 | `JWT_SECRET` | ঐচ্ছিক; খালি থাকলে startup-এ নতুন JWT signing key হয়। স্থায়ী মান ও login/session নিয়ম [ব্যাকএন্ড অধ্যায়ে](backend-architecture.bn.md) |
 | `BACKUP_KEY` | স্থানীয় টার্মিনালে **একবার** `node -p "require('node:crypto').randomBytes(32).toString('base64')"`। ফল পুরোটা রাখুন, শেষের `=` বাদ নয়। মাসজুড়ে একই চাবি; আলাদা নিরাপদ কপি রাখুন |
 | `BACKUP_DIR` | ধাপ ৪-এর **পুরো** পথ, যেমন নিজের `C:\Users\…\ZCommercePrivate\backups` বা `/home/…/ZCommercePrivate/backups`। উদাহরণের `…` নয়, নিজের আসল পথ দিন |
@@ -151,9 +152,17 @@ npm run dev -- --host 127.0.0.1 --strictPort
 
 টার্মিনাল চালু রাখুন। **`http://127.0.0.1:5173`** খুলুন। `5173` থেকে `/api`-র অনুরোধ Vite নিজেই `8080`-এ পাঠায়। JavaScript ফাইলে DB password বা API address বসাবেন না। সবসময় একই ঠিকানা ও ব্রাউজার ব্যবহার করলে সেই ডিভাইসের কার্ট/সাম্প্রতিক রসিদ পাওয়া সহজ হবে।
 
+কর্মীদের অ্যাপ চালাতে **দ্বিতীয়** VS Code terminal-এ একই প্রকল্পের মূলে দিন:
+
+```sh
+npm run dev:admin -- --host 127.0.0.1 --strictPort
+```
+
+**`http://127.0.0.1:5174/admin/`** খুলুন। এটি `5173`-এর বাজার নয়; ক্রেতার ব্রাউজারেও এই আলাদা পোর্টের session থাকে না। দুটো Vite-ই একই `8080`-এ `/api` পাঠায়। Compose পদ্ধতিতে Vite লাগে না; অ্যাডমিনের ঠিকানা `http://127.0.0.1:8080/admin/` (অন্য `STORE_PORT` হলে সেটি দিন)।
+
 **প্রথম সাফল্যের পরীক্ষা:**
 
-1. উপরে **Store manager → Sign in**। `ADMIN_PASSWORD` লাগে কি দেখুন। **Store health**-এ database engine `MySQL`; **Integrations**-এ সব সংযোগ বন্ধ; **Site settings**-এ `Automatic delivery booking` বন্ধ।
+1. অ্যাডমিনে **Username** `manager` ও **Workspace password**-এ `ADMIN_PASSWORD` দিয়ে **Sign in**। `superadmin`-এর জন্য [পৃথক সেটআপ](user-guide.bn.md) লাগবে। **Store health**-এ database engine `MySQL`; **Integrations**-এ সব সংযোগ বন্ধ; **Site settings**-এ `Automatic delivery booking` বন্ধ।
 2. [ব্যবহারবিধির প্রথম অর্ডার](user-guide.bn.md) অনুসরণ করে একটি COD অর্ডার দিন। `ZC-…` রসিদ নম্বর ও মোট লিখে রাখুন। Orders-এ একই নম্বর খুঁজুন।
 3. ধাপ ৩-এর মতো `zcommerce` দিয়ে `zcommerce`-এ ঢুকে **শুধু পড়ার** এই পরীক্ষা করুন:
 
@@ -166,7 +175,7 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 
 ## বন্ধ করে পরের দিন ফের চালানো
 
-অসমাপ্ত ফর্ম আগে সংরক্ষণ করুন। React terminal-এ `Ctrl+C`, IDEA-তে Stop। MySQL service চালু থাকলেও সমস্যা নেই। PC বন্ধ করলে দোকান চলবে না, কিন্তু ডিস্কের DB মুছে যায় না। পরদিন **MySQL service → একই IDEA configuration Run → একই ফোল্ডারে VS Code-এ ধাপ ৭-এর কমান্ড**। আবার clone, `CREATE DATABASE` বা নতুন চাবি তৈরি নয়। ম্যানেজারকে আবার প্রবেশ করতে হতে পারে; গতকালের `ZC-…` খুঁজে পাওয়াই স্থায়িত্বের পরীক্ষা। এবার [এক মাসের দিনপঞ্জি](local-month.bn.md) অনুসরণ করুন।
+অসমাপ্ত ফর্ম আগে সংরক্ষণ করুন। দুই React terminal-এ `Ctrl+C`, IDEA-তে Stop। MySQL service চালু থাকলেও সমস্যা নেই। PC বন্ধ করলে দোকান চলবে না, কিন্তু ডিস্কের DB মুছে যায় না। পরদিন **MySQL service → একই IDEA configuration Run → একই ফোল্ডারে VS Code-এ ধাপ ৭-এর কমান্ড**। আবার clone, `CREATE DATABASE` বা নতুন চাবি তৈরি নয়। ম্যানেজারকে আবার প্রবেশ করতে হতে পারে; গতকালের `ZC-…` খুঁজে পাওয়াই স্থায়িত্বের পরীক্ষা। এবার [এক মাসের দিনপঞ্জি](local-month.bn.md) অনুসরণ করুন।
 
 ## আটকে গেলে — লক্ষণ থেকে কারণ খুঁজুন
 

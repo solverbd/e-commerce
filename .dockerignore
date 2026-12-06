@@ -7,6 +7,7 @@
 .data
 node_modules
 frontend/dist
+admin/dist
 backend/target
 test-results
 playwright-report

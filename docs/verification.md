@@ -33,7 +33,11 @@ bash tests/deploy-smoke.sh
 
 রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও `zcommerce_ci` নেয়; অ্যাপের `DB_URL`/`DB_PASSWORD` নেয় না। Schema init/seed-এর **আগে** এবং reset করার **একই connection-এ** marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। `-Pmysql-fixture test` ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।
 
-## এই শাখার marketplace সম্প্রসারণ
+## আলাদা অ্যাডমিন ও মার্কেটপ্লেসের যাচাই
+
+`npm run build` দুটি স্বাধীন ওয়েব অ্যাপ বানায়; একটির পর্দা অন্যটি import করলে build ব্যর্থ হয়। CI-র `portal-boundary.spec.js` `/admin` → `/admin/`, catalog/API ছাড়াই staff sign-in এবং প্রকাশ্য বাজারে পুরোনো `/#manage`, `/#vendor-portal`, `/#desk` দিয়ে কর্মীর login না-আসা পরীক্ষা করে। Role policy ও অন্যান্য পূর্ণ browser পরীক্ষা এখন `/admin/`-এ যায়। স্থানীয়ভাবে দুই dev port-এ Chromium ও নিয়ন্ত্রিত API দিয়ে session পৃথক থাকা, login form এবং vendor/desk প্রবেশপথও যাচাই করা হয়েছে; এটি বাস্তব MySQL-সহ login-এর ফল নয়।
+
+## আগের PR #১১-এর marketplace সম্প্রসারণ
 
 **এই শাখায় স্থানীয়ভাবে পাস করেছে:**
 
@@ -45,7 +49,7 @@ bash tests/deploy-smoke.sh
 
 **CI-তে চালানোর জন্য যোগ করা হয়েছে:** `BuyerSessionsTest` ও `DeliveryTransportTest` (কোনো DB/provider নয়); `MarketplaceIntegrationTest`-এ account/guest/অন্য ক্রেতার সীমানা, checkout retry, private chat, Single/Multi, রসিদ/reversal, report, ব্যর্থ posting-এ outbox rollback ও কেবল `Failed` delivery retry; `DirectoryApiIntegrationTest`-এ role policy ও role change। Browser fixture-এ `superadmin` ও manager-এর আলাদা ক্ষণস্থায়ী password; root-পর্দা থেকে role কমানোর পরে পুরোনো staff session বাতিল ও নতুন login-এর সীমা পরীক্ষার case আছে।
 
-**এখনও বাকি:** Playwright **১৮টি** test শনাক্ত করেছে; তা পাসের সংখ্যা নয়। এই sandbox-এ JDK/Maven ও disposable MySQL নেই: Java source/package পরীক্ষা হয়েছে, Maven compile বা Java/MySQL/Chromium পূর্ণ স্যুট চালানো হয়নি। খালি প্রতিস্থাপন MySQL-এ তথ্যসহ **৪২-টেবিল recovery** এবং অনুমোদিত staging-এ বাস্তব provider acceptance-ও এই শাখায় যাচাই হয়নি। নিচের পুরোনো PR-এর ফলকে এই সম্প্রসারণের release ছাড়পত্র হিসেবে ব্যবহার করবেন না।
+**পরবর্তী hosted ফল:** [PR #১১](https://github.com/solverbd/e-commerce/pull/11)-এর শেষ [verification](https://github.com/solverbd/e-commerce/actions/runs/47628821690)-এ Java/MySQL এবং Chromium সফল হয়েছে। সেটি এই দুই-অ্যাপ বিভাজনের আগের ফল। তথ্যসহ ৪২-টেবিলের পূর্ণ recovery বা বাস্তব provider acceptance এই ফল প্রমাণ করে না।
 
 ## নাম ও আপগ্রেডের পরীক্ষা
 

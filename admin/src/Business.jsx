@@ -11,13 +11,14 @@ import {
   Star,
   Plus,
 } from 'lucide-react';
-import { api, uid, money, todayBD } from './lib';
-import { downloadArchive } from './api/client.js';
-import { routes } from './api/routes.js';
-import { Kicker, Modal, Field, Status, ErrorNote } from './ui';
-import { DocForm, DocView, Poster, layouts } from './Trade';
-import { Desk } from './Community';
-import { pdf, xlsx, download, label } from './exports';
+import { api, uid, money, todayBD } from '#shared/lib.js';
+import { downloadArchive } from '#shared/api/client.js';
+import { routes } from './services/routes.js';
+import { Kicker, Modal, Field, Status, ErrorNote } from '#shared/ui.jsx';
+import { DocForm, Poster, layouts } from './Trade';
+import { DocView } from '#shared/Documents.jsx';
+import { Desk } from './SupportDesk';
+import { pdf, xlsx, download, label } from '#shared/exports.js';
 const tools = [
   ['books', 'Accounting', BookOpen, 'Post balanced journals and inspect the books.'],
   [

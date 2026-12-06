@@ -8,9 +8,11 @@
 |---|---|---|
 | অতিথি | দোকানের প্রথম পাতা; অ্যাকাউন্ট লাগে না | ক্যাটেগরি, search/filter, কার্ট, অর্ডার, নিজের রসিদ |
 | নিবন্ধিত ক্রেতা | **Customer account** → ইমেইল ও password | নিজের অর্ডারের ইতিহাস, PDF রসিদ ও সহায়তার ইনবক্স |
-| ম্যানেজার / দোকানের মালিক | উপরের **Store manager** বা `/#manage` → **Workspace password → Sign in** | সব দোকানের অর্ডার, গ্রাহক, কুপন, সেটিংস, হিসাব ও ব্যাকআপ |
-| বিক্রেতা | **Multi** মোডে পাতার নিচে **Vendor portal** → নিজের দোকান ও তার পাসওয়ার্ড | নিজের পণ্য/মজুত/প্রোফাইল, অর্ডারের নিজের অংশ, সীমিত রিপোর্ট ও পোস্টার |
-| সহায়তা প্রতিনিধি | নিচে **Representative desk** → কর্মীর ইমেইল ও পাসওয়ার্ড | সহায়তা চেয়েছেন এমন ক্রেতার বার্তা নেওয়া ও উত্তর দেওয়া; হিসাব বা কুপন নয় |
+| ম্যানেজার / দোকানের মালিক | কর্মীদের `/admin/` ঠিকানা → **Username** `manager` → **Workspace password**-এ `ADMIN_PASSWORD` → **Sign in** | সব দোকানের অর্ডার, গ্রাহক, কুপন, সেটিংস, হিসাব ও ব্যাকআপ |
+| বিক্রেতা | শুধু **Multi** মোডে কর্মীদের `/admin/#vendor` → নিজের দোকান ও তার পাসওয়ার্ড | নিজের পণ্য/মজুত/প্রোফাইল, অর্ডারের নিজের অংশ, সীমিত রিপোর্ট ও পোস্টার |
+| সহায়তা প্রতিনিধি | কর্মীদের `/admin/#desk` → কর্মীর ইমেইল ও পাসওয়ার্ড | সহায়তা চেয়েছেন এমন ক্রেতার বার্তা নেওয়া ও উত্তর দেওয়া; হিসাব বা কুপন নয় |
+
+লোকাল IDE-তে এই কর্মী ঠিকানাগুলির আগে `http://127.0.0.1:5174`, লোকাল Compose-এ ডিফল্ট `http://127.0.0.1:8080`, VPS-এ নিজের অ্যাডমিন HTTPS hostname বসান। ক্রেতার সাইট থেকে এখানে যাওয়ার কোনো মেনু নেই।
 
 এক PC-তে আলাদা ব্যক্তি সেজে পরীক্ষা করতে ক্রেতার জন্য স্বাভাবিক জানালা, ম্যানেজারের জন্য আলাদা browser profile/private window খুলুন। ক্রেতার জানালাটি রসিদ সংরক্ষণের জন্য রাখুন। কাজ শেষে কর্মী **Sign out** করবেন। কর্মী-session ৮ ঘণ্টা; সার্ভার পুনরায় চালালে আবার প্রবেশ করতে হয়। এতে ডেটা মুছে যায় না।
 
@@ -25,7 +27,9 @@
 
 ## সুপার অ্যাডমিন, চাকরির ভূমিকা ও লাইভ ড্যাশবোর্ড
 
-IntelliJ-এর backend Run configuration-এ `SUPER_ADMIN_EMAIL` এবং `SUPER_ADMIN_PASSWORD` দুটিই দিন, অথবা দুটিই ফাঁকা রাখুন। Password ১২–১৮০ অক্ষরের, `ADMIN_PASSWORD` থেকে আলাদা। Backend পুনরায় চালিয়ে **Store manager**-এ username `superadmin` দিয়ে প্রবেশ করুন। নিজের secret কোড বা চ্যাটে লিখবেন না।
+1. IntelliJ হলে backend-এর **Run → Edit Configurations → Environment variables**-এ `SUPER_ADMIN_EMAIL`-এ নিজের ইমেইল ও `SUPER_ADMIN_PASSWORD`-এ নতুন শক্তিশালী পাসওয়ার্ড দিন। Compose হলে চলতি private `.env` (VPS-এ ব্যবহৃত `market.env`) সম্পাদনা করুন। পাসওয়ার্ড ১২–১৮০ অক্ষরের এবং `ADMIN_PASSWORD` থেকে আলাদা। দুটিই ফাঁকা রাখলে Super Admin বন্ধ; একটি মাত্র দিলে অ্যাপ শুরু হবে না। কোনো ডিফল্ট Super Admin পাসওয়ার্ড নেই।
+2. IDEA-তে backend Stop/Run করুন। Compose-এ আগের একই project/env-file রেখে `docker compose up -d --no-deps --force-recreate market` (VPS অধ্যায়ের function-এ `market up -d --no-deps --force-recreate market`)। শুধু `restart` করলে নতুন env-file পড়বে না। DB বা volume বদলাবেন না।
+3. **Admin sign in** (`/admin/`) খুলুন। **Username** `superadmin` (ইমেইল নয়), **Workspace password**-এ `SUPER_ADMIN_PASSWORD`-এর মান → **Sign in**। **User permissions → Role permissions · Super admin** দেখতে পাবেন। `manager`-এর `ADMIN_PASSWORD` দিয়ে Super Admin লগইন হয় না। চ্যাট, Git বা frontend-এ কোনো পাসওয়ার্ড দেবেন না।
 
 **User permissions → Create management account**-এ Admin, Accountant, Digital Marketer, Product Manager, Customer Service বা Salesperson বেছে কর্মী তৈরি করুন। প্রথমে কোনো feature দেওয়া হয় না। **Manage … → Allowed features** থেকে প্রয়োজনীয়গুলি দিন। পরে **Assigned job role → Change job role** দিয়ে একজন নামযুক্ত কর্মীর কাজ বদলানো যায়; আগের কাজের সঙ্গে না-মেলা অধিকার থাকে না। Bootstrap manager, vendor ও representative-কে এভাবে অন্য role করা যায় না।
 
@@ -82,7 +86,7 @@ IntelliJ-এর backend Run configuration-এ `SUPER_ADMIN_EMAIL` এবং `SUP
 | `Cancelled` | পাঠানোর আগের যোগ্য অর্ডার বাতিল হয়েছে | একটি *আলাদা পরীক্ষার* COD অর্ডারে **Cancel this order → Confirm** দিয়ে আগের stock/কুপন ফেরত দেখুন |
 | `Dispatched` / `Delivered` | প্রথমটি সফল shipment booking; দ্বিতীয়টি কর্মীর নিশ্চিত করা delivery | বাইরের সেবার ভবিষ্যৎ ধাপ; booking ছাড়াই status বদলানো বা নগদ পেয়েছেন বলা যাবে না |
 
-**ভেন্ডরের অনুশীলন:** ম্যানেজার → **Vendor shops** → `Padma Orchards` সম্পাদনা → **Set vendor sign-in password (optional)**-এ ঐ দোকানের নতুন আলাদা ১০–১৮০ অক্ষরের password → **Save shop**। দোকান active রাখুন। এবার অন্য browser profile-এ **Vendor portal → Choose your shop → Workspace password → Sign in**। দুই দোকানের অর্ডারে বিক্রেতা **Orders**-এ নিজের line ও shop subtotal-ই দেখবেন, ক্রেতার net order total নয়। **Mark my items packed** মানে *তার অংশ* প্রস্তুত; এটি সমগ্র অর্ডারের কুরিয়ার booking নয়। অন্য দোকানের stock, ম্যানেজারের কুপন, payroll বা ledger পাওয়ার কথা নয়।
+**ভেন্ডরের অনুশীলন:** ম্যানেজার → **Vendor shops** → `Padma Orchards` সম্পাদনা → **Set vendor sign-in password (optional)**-এ ঐ দোকানের নতুন আলাদা ১০–১৮০ অক্ষরের password → **Save shop**। দোকান active রাখুন। এবার অন্য browser profile-এ `/admin/#vendor` → **Choose your shop → Workspace password → Sign in**। দুই দোকানের অর্ডারে বিক্রেতা **Orders**-এ নিজের line ও shop subtotal-ই দেখবেন, ক্রেতার net order total নয়। **Mark my items packed** মানে *তার অংশ* প্রস্তুত; এটি সমগ্র অর্ডারের কুরিয়ার booking নয়। অন্য দোকানের stock, ম্যানেজারের কুপন, payroll বা ledger পাওয়ার কথা নয়।
 
 **শুধু ভবিষ্যৎ অনুমোদিত সেবায়:** online order `Awaiting payment` হলে provider যাচাই ছাড়া Paid নয়। একই ডিভাইসে **Resume payment**, নতুন reservation নয়। কুরিয়ারে এক marketplace order-এর এক booking; একাধিক ভেন্ডরের পণ্য আগে এক জায়গায় আনুন। `Needs review` মানে সময়মতো উত্তর আসেনি—parcel তৈরি হয়ে থাকতেও পারে। Provider-এর portal-এ invoice মিলিয়ে তবেই verified reference link বা “বুক হয়নি” নিশ্চিত করে release। Paid external order-এর refund অ্যাপ নিজে সম্পন্ন দেখায় না। সত্যিই পৌঁছানো ও COD আদায় নিশ্চিত হলে তবেই ম্যানেজার delivery সম্পূর্ণ করেন। তখন গ্রাহক tracking-এ **Sales invoice → Download PDF**, এবং এই ডিভাইসের রসিদ দিয়ে প্রতি কেনা পণ্যে একবার review দেওয়া যায়। রিভিউ প্রকাশ ম্যানেজারের অনুমোদন সাপেক্ষ।
 
@@ -96,7 +100,7 @@ IntelliJ-এর backend Run configuration-এ `SUPER_ADMIN_EMAIL` এবং `SUP
 
 ## ঙ. সহায়তা চাওয়া ও উত্তর দেওয়া
 
-ক্রেতা **Market help**-এ পেমেন্ট বা ডেলিভারির সাধারণ প্রশ্ন করুন। বাইরে কোনো AI চাবি ছাড়াই স্থানীয়ভাবে প্রশ্নের ধরন বুঝে নির্দিষ্ট উত্তর দেওয়ার ব্যবস্থা আছে; এটি ব্যক্তিগত অর্ডারের অবস্থা বানিয়ে বলে না। মানুষের জন্য **Request a representative** চাপুন। ম্যানেজার **Business studio → Employees → Add employee**-এ সক্রিয় কর্মী, নিজস্ব email, representative desk sign-in ও পৃথক অন্তত ১২ অক্ষরের পাসওয়ার্ড সংরক্ষণ করবেন। এবার প্রতিনিধি **Representative desk** দিয়ে ঢুকে অপেক্ষমাণ কথোপকথনে উত্তর দিন; ক্রেতার পর্দায় উত্তর মিলিয়ে শেষে close করুন। প্রথম উত্তরে দায়িত্ব নির্দিষ্ট হয়, অন্য প্রতিনিধি assigned thread দেখতে পাবেন না। ম্যানেজার **Support inbox** থেকে দেখেন। কোনো বার্তায় অর্ডারের গোপন token, ফোন, কার্ড বা চাবি লিখবেন না।
+ক্রেতা **Market help**-এ পেমেন্ট বা ডেলিভারির সাধারণ প্রশ্ন করুন। বাইরে কোনো AI চাবি ছাড়াই স্থানীয়ভাবে প্রশ্নের ধরন বুঝে নির্দিষ্ট উত্তর দেওয়ার ব্যবস্থা আছে; এটি ব্যক্তিগত অর্ডারের অবস্থা বানিয়ে বলে না। মানুষের জন্য **Request a representative** চাপুন। ম্যানেজার **Business studio → Employees → Add employee**-এ সক্রিয় কর্মী, নিজস্ব email, representative desk sign-in ও পৃথক অন্তত ১২ অক্ষরের পাসওয়ার্ড সংরক্ষণ করবেন। এবার প্রতিনিধি `/admin/#desk` দিয়ে ঢুকে অপেক্ষমাণ কথোপকথনে উত্তর দিন; ক্রেতার পর্দায় উত্তর মিলিয়ে শেষে close করুন। প্রথম উত্তরে দায়িত্ব নির্দিষ্ট হয়, অন্য প্রতিনিধি assigned thread দেখতে পাবেন না। ম্যানেজার **Support inbox** থেকে দেখেন। কোনো বার্তায় অর্ডারের গোপন token, ফোন, কার্ড বা চাবি লিখবেন না।
 
 **কর্মীর অধিকার বদলালে:** `User permissions`-এ কারও আগে থেকেই থাকা feature রেখে অন্য grant সম্পাদনা করতে পারেন; নিজের নেই এমন নতুন grant দেওয়া যায় না। স্থগিত account চালু করতে সব বহাল grant দেওয়ার অধিকার চাই। অন্য কেউ আগে save করলে সর্বশেষ অবস্থা আবার দেখানো হবে—নিজের পরিবর্তন মিলিয়ে তবেই আবার save করুন। শুধু HR (`team`) অধিকার দিয়ে desk login/ইমেইল/পাসওয়ার্ড বদলায় না। Desk বন্ধ করলে পুরোনো password রাখা হয় না; আবার চালু করতে নতুন password দিন।
 

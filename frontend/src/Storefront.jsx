@@ -18,9 +18,9 @@ import {
   Sun,
   Sprout,
 } from 'lucide-react';
-import { categoriesOf, money, photo } from './lib';
-import { productName } from './brand.js';
-import { Spark, Kicker, CategoryIcon, Blank, ProductBadge } from './ui';
+import { categoriesOf, money, photo } from '#shared/lib.js';
+import { productName } from '#shared/brand.js';
+import { Spark, Kicker, CategoryIcon, Blank, ProductBadge } from '#shared/ui.jsx';
 
 export function Hero({ shop, products }) {
   const [idx, index] = useState(0);

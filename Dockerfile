@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend ./frontend
+COPY admin ./admin
 COPY backend/src ./backend/src
 COPY backend/pom.xml ./backend/pom.xml
 COPY scripts ./scripts
@@ -19,6 +20,7 @@ RUN mvn -B -ntp dependency:go-offline
 COPY backend/src ./src
 COPY --from=ui /app/backend/target/backup-resources ./target/backup-resources
 COPY --from=ui /app/frontend/dist ./src/main/resources/static
+COPY --from=ui /app/admin/dist ./src/main/resources/static/admin
 RUN mvn -B -ntp package
 
 FROM eclipse-temurin:21-jre-jammy

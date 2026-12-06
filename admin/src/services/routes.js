@@ -1,4 +1,3 @@
-export const API_ROOT = '/api/v1';
 const segment = (id) => encodeURIComponent(id);
 export const routes = {
   auth: {
