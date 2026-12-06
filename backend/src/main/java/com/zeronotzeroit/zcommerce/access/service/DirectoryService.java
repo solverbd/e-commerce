@@ -19,5 +19,6 @@ public interface DirectoryService {
     Detail detail(StaffPrincipal actor, String id);
     Detail create(StaffPrincipal actor, Create input);
     Detail policy(StaffPrincipal actor, String id, Policy input);
+    Detail reassign(StaffPrincipal actor, String id, RoleChange input);
     Detail email(StaffPrincipal actor, String id, EmailChange input);
 }

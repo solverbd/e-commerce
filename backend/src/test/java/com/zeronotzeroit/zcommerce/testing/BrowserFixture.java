@@ -13,6 +13,7 @@ public final class BrowserFixture {
     public static void main(String[] args) throws Exception {
         var mysql = MysqlFixture.verified();
         var password = Objects.requireNonNull(System.getenv("ZCOMMERCE_BROWSER_PASSWORD"));
+        var rootPassword = Objects.requireNonNull(System.getenv("ZCOMMERCE_BROWSER_ROOT_PASSWORD"));
         var dist = Path.of(Objects.requireNonNull(System.getenv("ZCOMMERCE_UI_DIST")));
         if (!Files.isRegularFile(dist.resolve("index.html"))) throw new IllegalStateException(
             "Build the UI first."
@@ -25,11 +26,12 @@ public final class BrowserFixture {
             "--spring.datasource.username=" + MysqlFixture.USER,
             "--spring.datasource.password=" + mysql.password(),
             "--app.admin-password=" + password,
-            "--SUPER_ADMIN_EMAIL=",
-            "--SUPER_ADMIN_PASSWORD=",
+            "--SUPER_ADMIN_EMAIL=browser-root@example.test",
+            "--SUPER_ADMIN_PASSWORD=" + rootPassword,
             "--app.demo=true",
             "--app.live=false",
             "--ENABLE_LIVE_MAIL=false",
+            "--ENABLE_COMMERCE_MAIL=false",
             "--BACKUP_DIR=" + scratch.resolve("backups"),
             "--BACKUP_KEY=",
             "--server.address=127.0.0.1",

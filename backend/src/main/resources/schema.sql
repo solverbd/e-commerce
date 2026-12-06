@@ -112,3 +112,29 @@ CREATE TABLE IF NOT EXISTS access_grants (
  user_id VARCHAR(36) NOT NULL, feature_key VARCHAR(32) NOT NULL, PRIMARY KEY(user_id,feature_key),
  FOREIGN KEY(user_id) REFERENCES access_users(id)
 );
+
+-- Marketplace accounts are separate from delivery contacts and staff identities. No legacy order is claimed by email/phone.
+CREATE TABLE IF NOT EXISTS buyer_accounts (
+ id VARCHAR(36) PRIMARY KEY, email VARCHAR(120) NOT NULL UNIQUE, display_name VARCHAR(90) NOT NULL,
+ password_hash VARCHAR(255) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS buyer_orders (
+ order_id VARCHAR(30) PRIMARY KEY, buyer_id VARCHAR(36) NOT NULL,
+ FOREIGN KEY(order_id) REFERENCES market_orders(id), FOREIGN KEY(buyer_id) REFERENCES buyer_accounts(id)
+);
+CREATE TABLE IF NOT EXISTS buyer_threads (
+ conversation_id VARCHAR(42) PRIMARY KEY, buyer_id VARCHAR(36) NOT NULL,
+ FOREIGN KEY(conversation_id) REFERENCES conversations(id), FOREIGN KEY(buyer_id) REFERENCES buyer_accounts(id)
+);
+CREATE TABLE IF NOT EXISTS staff_role_policies (
+ role_name VARCHAR(24) PRIMARY KEY, feature_keys VARCHAR(512) NOT NULL, revision INT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS order_notice_contacts (
+ order_id VARCHAR(30) PRIMARY KEY, email VARCHAR(120) NOT NULL, FOREIGN KEY(order_id) REFERENCES market_orders(id)
+);
+CREATE TABLE IF NOT EXISTS commerce_deliveries (
+ id VARCHAR(36) PRIMARY KEY, event_key VARCHAR(150) NOT NULL, channel VARCHAR(12) NOT NULL, event_name VARCHAR(50) NOT NULL,
+ resource_ref VARCHAR(100) NOT NULL, audience VARCHAR(16) NOT NULL, subject_line VARCHAR(120) NOT NULL, body_text VARCHAR(800) NOT NULL, recipient VARCHAR(120) NOT NULL, state_name VARCHAR(20) NOT NULL,
+ created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), attempted_at TIMESTAMP NULL,
+ UNIQUE(channel,event_key,recipient), INDEX(state_name,created_at)
+);

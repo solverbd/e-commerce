@@ -16,7 +16,9 @@ public interface StorefrontService {
 
     Object preview(Map<String, Object> b, String clientAddress);
 
-    Map<String, Object> place(Map<String, Object> b, String clientAddress);
+    default Map<String,Object> place(Map<String,Object> b, String address) { return place(b,address,null); }
+
+    Map<String, Object> place(Map<String, Object> b, String clientAddress, String buyerId);
 
     Map<String, Object> track(Map<String, Object> b, String clientAddress);
 

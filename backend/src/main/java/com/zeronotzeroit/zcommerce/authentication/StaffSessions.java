@@ -1,5 +1,6 @@
 package com.zeronotzeroit.zcommerce.authentication;
 
+import com.zeronotzeroit.zcommerce.access.service.RolePolicies;
 import com.zeronotzeroit.zcommerce.access.repository.AccessUserRepository;
 import com.zeronotzeroit.zcommerce.access.repository.StaffAccountRepository;
 import com.zeronotzeroit.zcommerce.model.SessionGrant;
@@ -18,15 +19,17 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class StaffSessions {
     static final Duration LIFETIME = Duration.ofHours(8);
-    private record Session(StaffPrincipal principal, Instant expires, String credentialVersion) {}
+    private record Session(StaffPrincipal principal, Instant expires, String credentialVersion, int roleRevision) {}
     // Keyed by a random jti, not by the JWT. A valid signature alone never creates a session.
     private final Map<String, Session> sessions = new ConcurrentHashMap<>();
+    private final RolePolicies roles;
     private final StaffAccountRepository accounts;
     private final AccessUserRepository users;
     private final JwtSessionTokens tokens;
     private final Clock clock;
 
-    StaffSessions(AccessUserRepository users, StaffAccountRepository accounts, JwtSessionTokens tokens, Clock clock) {
+    StaffSessions(AccessUserRepository users, StaffAccountRepository accounts, JwtSessionTokens tokens, Clock clock, RolePolicies roles) {
+        this.roles=roles;
         this.users = users;
         this.accounts = accounts;
         this.tokens = tokens;
@@ -37,10 +40,13 @@ public class StaffSessions {
         String sid = UUID.randomUUID().toString();
         Instant now = clock.instant().truncatedTo(ChronoUnit.SECONDS), expires = now.plus(LIFETIME);
         var user = users.findByRoleAndSubject(role, subject).filter(u -> u.getIsActive()).orElseThrow(JwtSessionTokens::unauthorized);
-        var principal = new StaffPrincipal(role, subject, accounts.auditId(role, subject), sid, user.getId(), user.revision(), user.permissions());
+        var policy=roles.get(role);
+        var effective=new java.util.HashSet<>(user.permissions());
+        effective.retainAll(policy.permissions());
+        var principal = new StaffPrincipal(role, subject, accounts.auditId(role, subject), sid, user.getId(), user.revision(), effective);
         if (role == StaffRole.REPRESENTATIVE) principal.require("desk");
         String jwt = tokens.issue(principal, now, expires);
-        sessions.put(sid, new Session(principal, expires, credentialVersion));
+        sessions.put(sid, new Session(principal, expires, credentialVersion, policy.revision()));
         return new SessionGrant(jwt, "Bearer", expires, role.label(), principal.vendor(), name);
     }
 
@@ -51,7 +57,7 @@ public class StaffSessions {
         var p = session.principal;
         if (!p.subject().equals(jwt.getSubject()) || !p.role().name().equals(jwt.getClaim("role").asString()) ||
             !session.expires.equals(jwt.getExpiresAtAsInstant())) throw JwtSessionTokens.unauthorized();
-        if (!users.existsByIdAndIsActiveTrueAndRevision(p.userId(), p.revision())) {
+        if (!users.existsByIdAndIsActiveTrueAndRevision(p.userId(), p.revision()) || roles.get(p.role()).revision()!=session.roleRevision()) {
             sessions.remove(p.sessionId(), session);
             throw JwtSessionTokens.unauthorized();
         }

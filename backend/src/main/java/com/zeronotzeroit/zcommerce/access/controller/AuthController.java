@@ -23,6 +23,19 @@ public class AuthController {
         var grant = auth.login(Map.of("username", username, "password", login.password()), request.getRemoteAddr());
         return LoginResponseDto.from(username, grant);
     }
+    // Dedicated portals cannot mint a session for the other type of account. /login remains a compatible, role-scoped API.
+    @PostMapping("/staff-login")
+    LoginResponseDto staff(@Valid @RequestBody LoginDto login, HttpServletRequest request) {
+        return loginForPortal(login, request, "staff");
+    }
+    @PostMapping("/vendor-login")
+    LoginResponseDto vendor(@Valid @RequestBody LoginDto login, HttpServletRequest request) {
+        return loginForPortal(login, request, "vendor");
+    }
+    private LoginResponseDto loginForPortal(LoginDto login, HttpServletRequest request, String portal) {
+        String name = login.username().strip().toLowerCase(Locale.ROOT);
+        return LoginResponseDto.from(name, auth.login(Map.of("username", name, "password", login.password(), "portal", portal), request.getRemoteAddr()));
+    }
     @PostMapping(Auth.DESK_LOGIN)
     LoginResponseDto deskLogin(@Valid @RequestBody LoginDto login, HttpServletRequest request) {
         String email = login.username().strip().toLowerCase(Locale.ROOT);

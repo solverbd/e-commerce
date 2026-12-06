@@ -20,7 +20,7 @@ public class AccessUser extends BaseModel {
     private String email;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "role_name", length = 24, nullable = false, updatable = false)
+    @Column(name = "role_name", length = 24, nullable = false)
     private StaffRole role;
 
     @Column(name = "subject_id", length = 42, nullable = false, updatable = false)
@@ -93,6 +93,11 @@ public class AccessUser extends BaseModel {
         grants.addAll(permissions);
         setIsActive(active);
         revision++;
+    }
+
+    public void reassign(StaffRole role, Set<String> retained) {
+        this.role = role;
+        setPolicy(retained, getIsActive());
     }
 
     public void changeEmail(String value) {

@@ -21,7 +21,8 @@ import {
   Info,
 } from 'lucide-react';
 import { Reviews, ReviewForm } from './Community';
-import { DocView } from './Trade';
+import { DocView, PaymentProof } from './Trade';
+import { pdf } from './exports';
 import { money, date, photo, api, uid } from './lib';
 import { Modal, Kicker, Qty, Blank, Field, ErrorNote, Totals, ProductBadge, Status } from './ui';
 export function Details({ p, cart, toggle, saved, add, onClose, shop }) {
@@ -244,10 +245,11 @@ export function Basket({
     </Modal>
   );
 }
-export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, refresh }) {
+export function Checkout({ buyer, data, lines, subtotal, fee, onClose, back, placed, refresh }) {
   const [f, set] = useState({
-      name: '',
-      email: '',
+      name: buyer?.name || '',
+      email: buyer?.email || '',
+      emailUpdates: false,
       phone: '',
       address: '',
       area: '',
@@ -298,7 +300,7 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
     setBusy(true);
     setError('');
     try {
-      placed(await api('/orders', payload));
+      placed(await api(buyer ? '/account/orders' : '/orders', payload, buyer?.token));
     } catch (e) {
       // A transport failure may happen AFTER commit. Do not re-preview an already consumed coupon.
       if (!e.status || e.status >= 500 || e.status === 429) {
@@ -428,8 +430,16 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
               </label>
             ))}
           </div>
-          {f.paymentMethod === 'Online' && !data.paymentDemo && (
-            <Field label="Email for payment receipt">
+          <label className="check-inline">
+            <input
+              type="checkbox"
+              checked={f.emailUpdates}
+              onChange={(e) => set({ ...f, emailUpdates: e.target.checked })}
+            />{' '}
+            Email me order and payment updates
+          </label>
+          {(f.emailUpdates || (f.paymentMethod === 'Online' && !data.paymentDemo)) && (
+            <Field label={f.emailUpdates ? 'Email for order updates' : 'Email for payment receipt'}>
               <input
                 type="email"
                 required
@@ -536,6 +546,36 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
   );
 }
 export function ReceiptView({ order: o, full = true }) {
+  const [busy, wait] = useState(false),
+    [error, fail] = useState('');
+  async function print() {
+    wait(true);
+    fail('');
+    try {
+      await pdf({
+        title: 'Order receipt',
+        filename: 'RECEIPT-' + o.id,
+        period: o.id + ' · ' + date(o.createdAt),
+        meta: [o.customerName, `Status: ${o.status} · ${o.paymentStatus}`],
+        columns: ['product', 'quantity', 'unit', 'total'],
+        rows: o.items.map((l) => ({
+          product: l.name,
+          quantity: l.quantity,
+          unit: l.unit,
+          total: money(l.price * l.quantity),
+        })),
+        tail: [
+          `Subtotal: ${money(o.subtotal)} · Discount: ${money(o.discount)} · Delivery: ${money(o.delivery)}`,
+          'Total: ' + money(o.total),
+          'This order summary is not proof of payment.',
+        ],
+      });
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      wait(false);
+    }
+  }
   return (
     <div className="receipt-view">
       <div className="receipt-top">
@@ -616,6 +656,13 @@ export function ReceiptView({ order: o, full = true }) {
               <small>{o.phone}</small>
             </div>
           </div>
+          <button className="text-link" disabled={busy} onClick={print}>
+            Download order receipt
+          </button>
+          <ErrorNote message={error} />
+          {!o.invoice && (
+            <PaymentProof records={o.moneyReceipts} customer={o.customerName} reference={o.id} />
+          )}
         </>
       )}
     </div>
@@ -716,7 +763,13 @@ export function Tracking({ recent, startId, onPay, openShop }) {
       <h1>
         Track your <em>order.</em>
       </h1>
-      <p className="page-lead">Follow your fresh picks all the way to your doorstep.</p>
+      <p className="page-lead">
+        Track a guest purchase below. For orders placed while signed in, open{' '}
+        <a className="text-link" href="#account">
+          My account
+        </a>
+        .
+      </p>
       <div className="tracking-grid">
         <div className="panel">
           <h2>Find an order</h2>

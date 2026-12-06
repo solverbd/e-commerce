@@ -7,6 +7,11 @@ public interface SupportService {
 
     Object start(String clientAddress);
 
+    Object startFor(String buyer,String address);
+    Object buyerThreads(String buyer);
+    Object readFor(String buyer,String thread);
+    Object sendFor(String buyer,String thread,Map<String,Object> body,String address);
+
     Object read(String id, String threadToken);
 
     Object send(

@@ -3,10 +3,12 @@ package com.zeronotzeroit.zcommerce.reports.service.impl;
 import static com.zeronotzeroit.zcommerce.utility.Inputs.*;
 import static com.zeronotzeroit.zcommerce.utility.MarketRules.*;
 
+import com.zeronotzeroit.zcommerce.notifications.CommerceEvents;
 import com.zeronotzeroit.zcommerce.authentication.StaffPrincipal;
 import com.zeronotzeroit.zcommerce.reports.service.ReportService;
 import com.zeronotzeroit.zcommerce.repository.MarketRepository;
 import com.zeronotzeroit.zcommerce.studio.service.impl.Ledger;
+import com.zeronotzeroit.zcommerce.studio.service.impl.MoneyReceipts;
 import java.math.*;
 import java.time.*;
 import java.util.*;
@@ -15,13 +17,15 @@ import org.springframework.stereotype.Service;
 /** All exports use explicit projections: no passwords, bearer tokens, addresses or provider secrets. */
 @Service
 class ReportServiceImpl implements ReportService {
+    private final CommerceEvents notices;
 
     final MarketRepository db;
     final Ledger ledger;
 
-    ReportServiceImpl(MarketRepository d, Ledger l) {
+    ReportServiceImpl(MarketRepository d, Ledger l, CommerceEvents notices) {
         db = d;
         ledger = l;
+        this.notices = notices;
     }
 
     record Spec(String title, String columns, String query, String dateCol, String sort) {}
@@ -105,6 +109,8 @@ class ReportServiceImpl implements ReportService {
             "e.entry_day",
             "e.entry_day,e.id,l.line_no"
         );
+        add("receipts", "Money receipt register", "entryDay receiptNo sourceRef memo amount state environment",
+            MoneyReceipts.registerQuery(), "r.entry_day", "r.entry_day,r.receipt_no");
         add("trial", "Trial balance", "code name kind debit credit balanceDebit balanceCredit", "", "", " ");
         add("profit", "Profit & loss", "code name kind amount", "", "", "");
         add("balance", "Balance sheet", "code name kind amount", "", "", "");
@@ -234,7 +240,7 @@ class ReportServiceImpl implements ReportService {
             case "reviews", "backups", "integrations" -> staff.can(id);
             case "traffic" -> staff.can("health");
             case "settlements" -> staff.admin() ? staff.can("books") : staff.can("reports");
-            case "journal", "trial", "profit", "balance" -> staff.can("books");
+            case "journal", "trial", "profit", "balance", "receipts" -> staff.can("books");
             default -> false;
         };
     }
@@ -251,7 +257,17 @@ class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public Object report(String id, Map<String, String> q, StaffPrincipal actor) {
+    @org.springframework.transaction.annotation.Transactional
+    public Object generate(String id, Map<String,String> q, String requestKey, StaffPrincipal actor) {
+        require(requestKey.matches("[a-zA-Z0-9-]{32,64}"), "Use a report request key.");
+        var result=report(id,q,actor);
+        notices.report(id, id + ":" + actor.actorId() + ":" + requestKey,
+            val(result,"title"), val(result,"period"), ((List<?>) result.get("rows")).size());
+        return result;
+    }
+
+    @Override
+    public Map<String,Object> report(String id, Map<String, String> q, StaffPrincipal actor) {
         var staff = actor.workspace();
         if (
             !visible(staff,id)

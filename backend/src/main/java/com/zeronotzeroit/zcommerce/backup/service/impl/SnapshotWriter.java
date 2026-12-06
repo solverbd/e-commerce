@@ -59,7 +59,8 @@ public class SnapshotWriter {
         "audit_actors",
         "inventory_edits",
         "access_users",
-        "access_grants"
+        "access_grants",
+        "buyer_accounts", "buyer_orders", "buyer_threads", "staff_role_policies", "order_notice_contacts", "commerce_deliveries"
     );
     final MarketRepository db;
     final ObjectMapper json;

@@ -1,7 +1,13 @@
 export const API_ROOT = '/api/v1';
 const segment = (id) => encodeURIComponent(id);
 export const routes = {
-  auth: { login: '/auth/login', desk: '/auth/desk/login', logout: '/auth/logout' },
+  auth: {
+    login: '/auth/login',
+    staff: '/auth/staff-login',
+    vendor: '/auth/vendor-login',
+    desk: '/auth/desk/login',
+    logout: '/auth/logout',
+  },
   product: {
     all: '/product/all-products',
     create: '/product/create',

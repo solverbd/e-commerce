@@ -106,7 +106,9 @@ test('rebranding preserves receipts, respects the new key and keeps staff state 
     'fruitpop:cart': '{"mango":4}',
     'zcommerce:cart': '{}',
   });
-  const session = browserStorage(t, 'sessionStorage', { 'fruitpop:staff-session': '{"role":"Manager"}' });
+  const session = browserStorage(t, 'sessionStorage', {
+    'fruitpop:staff-session': '{"role":"Manager"}',
+  });
   assert.deepEqual(read('receipts', []), [{ id: 'FP-000000000001' }]);
   assert.equal(local.getItem('fruitpop:receipts'), null);
   assert.deepEqual(read('receipts', []), [{ id: 'FP-000000000001' }]);
@@ -120,7 +122,37 @@ test('rebranding preserves receipts, respects the new key and keeps staff state 
 
 test('a failed storage migration leaves the original receipt available', (t) => {
   const storage = browserStorage(t, 'localStorage', { 'fruitpop:receipts': '["previous"]' });
-  t.mock.method(storage, 'setItem', () => { throw new Error('quota exceeded'); });
+  t.mock.method(storage, 'setItem', () => {
+    throw new Error('quota exceeded');
+  });
   assert.deepEqual(read('receipts', []), ['previous']);
   assert.equal(storage.getItem('fruitpop:receipts'), '["previous"]');
+});
+
+test('admin and shop owner forms submit credentials to distinct portal-specific routes', async (t) => {
+  const { signIn } = await import('../frontend/src/services/auth.js');
+  const urls = [];
+  t.mock.method(globalThis, 'fetch', (url, init) => {
+    urls.push(url);
+    assert.equal(init.method, 'POST');
+    assert.equal(init.headers.Authorization, undefined);
+    assert.equal(init.credentials, 'omit');
+    return reply(200, { content: { role: 'Fixture' } });
+  });
+  await signIn('manager', 'test-only', false);
+  await signIn('shop', 'test-only', true);
+  assert.deepEqual(urls, ['/api/v1/auth/staff-login', '/api/v1/auth/vendor-login']);
+});
+
+test('each marketing format uses the selected offer and language without sending it anywhere', async () => {
+  const { campaignDraft } = await import('../frontend/src/features/marketing/content.js');
+  const outputs = new Set();
+  for (const language of ['বাংলা', 'English'])
+    for (const format of ['Ad headline', 'Social caption', 'Email introduction']) {
+      const text = campaignDraft(format, language, 'Fixture Store', 'Notebook · ৳140 / pack');
+      outputs.add(text);
+      assert.ok(text.includes('Fixture Store') && text.includes('Notebook · ৳140 / pack'));
+      if (language === 'বাংলা') assert.match(text, /[\u0980-\u09ff]/);
+    }
+  assert.equal(outputs.size, 6);
 });

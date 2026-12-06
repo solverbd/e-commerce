@@ -1,25 +1,75 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Trash2, Download, FileText } from 'lucide-react';
 import { Field, Status, ErrorNote } from './ui';
+import CampaignCopy from './features/marketing/CampaignCopy';
 import { money, delivery, massUnits, units, photo, todayBD } from './lib';
 import { download, pdf } from './exports';
 import { useChoices, ChoicePages } from './features/inventory/ChoicePages';
 export const layouts = ['Harvest', 'Classic', 'Minimal'];
+const testCollection = (r) => ['demo', 'sandbox'].includes(r.environment);
+export function PaymentProof({ records = [], brand, accent, customer, reference }) {
+  const [busy, wait] = useState(false),
+    [error, fail] = useState('');
+  async function print(r) {
+    wait(true);
+    fail('');
+    try {
+      await pdf({
+        brand,
+        accent,
+        title: testCollection(r) ? 'Test money receipt' : 'Money receipt',
+        filename: (testCollection(r) ? 'TEST-' : '') + r.number,
+        period: r.paymentDay,
+        meta: [r.number, 'Received from: ' + customer, 'Reference: ' + reference],
+        columns: ['journal', 'amount'],
+        rows: [{ journal: r.journalId, amount: money(r.amount) }],
+        tail: testCollection(r)
+          ? [`${r.environment} transaction · not proof of funds received.`]
+          : ['Amount recorded as received: ' + money(r.amount)],
+      });
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <>
+      {records.map((r) => (
+        <div className="collection-receipt" key={r.number}>
+          <b>
+            {testCollection(r) ? 'Test money receipt' : 'Money receipt'} · {money(r.amount)}
+          </b>
+          {testCollection(r) && (
+            <small>{r.environment} transaction · not proof of funds received.</small>
+          )}
+          <small>
+            {r.number} · {r.paymentDay}
+          </small>
+          <button className="text-link" disabled={busy} onClick={() => print(r)}>
+            {testCollection(r) ? 'Download test money receipt' : 'Download money receipt'}
+          </button>
+        </div>
+      ))}
+      <ErrorNote message={error} />
+    </>
+  );
+}
 export function DocView({ doc: d }) {
   const [busy, B] = useState(false),
     [error, E] = useState('');
   const style = d.appearance || {},
     showWeight = style.showWeights ?? true,
     showAddr = style.showAddress ?? true;
-  const file = async () => {
+  const file = async (memo) => {
     B(true);
     try {
       await pdf({
         brand: d.brand,
         accent: d.accent,
         layout: d.layoutName,
-        title: d.heading,
-        filename: d.id,
+        title: memo ? 'Sales memo' : d.heading,
+        filename: memo ? 'MEMO-' + d.id : d.id,
         period: d.id + ' · ' + d.stateName + ' · ' + d.issueDay,
         meta: [
           d.customer,
@@ -92,7 +142,19 @@ export function DocView({ doc: d }) {
       </p>
       <h3>Total {money(d.total)}</h3>
       <p>{d.footerNote}</p>
-      <button className="button light small" disabled={busy} onClick={file}>
+      <PaymentProof
+        records={d.moneyReceipts}
+        brand={d.brand}
+        accent={d.accent}
+        customer={d.customer}
+        reference={d.id}
+      />
+      {d.kind === 'Invoice' && (
+        <button className="button light small" disabled={busy} onClick={() => file(true)}>
+          Download sales memo
+        </button>
+      )}
+      <button className="button light small" disabled={busy} onClick={() => file(false)}>
         <Download size={14} /> {busy ? 'Preparing…' : 'Download PDF'}
       </button>
       <ErrorNote message={error} />
@@ -453,6 +515,11 @@ export function Poster({ ws, token }) {
         <Field label="Accent ink">
           <input type="color" value={color} onChange={(e) => C(e.target.value)} />
         </Field>
+        <CampaignCopy
+          key={p.id + ':' + p.price + ':' + p.unit}
+          store={ws.settings.name}
+          product={p}
+        />
         <Field label="Campaign line">
           <input maxLength={64} value={line} onChange={(e) => S(e.target.value)} />
         </Field>

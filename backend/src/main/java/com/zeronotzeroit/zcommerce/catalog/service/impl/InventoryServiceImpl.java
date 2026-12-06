@@ -37,6 +37,7 @@ class InventoryServiceImpl implements InventoryService {
     public String saveProduct(String id, Map<String, Object> fields, StaffPrincipal staff) {
         String vendor = field(fields, "vendorId", 1, 42);
         staff.workspace().requireShop(vendor);
+        if (!staff.admin()) inventory.lockVendorMode();
         boolean create = id == null;
         if (create) id = UUID.randomUUID().toString();
         else {
@@ -71,6 +72,7 @@ class InventoryServiceImpl implements InventoryService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void archive(String id, StaffPrincipal staff) {
         staff.workspace();
+        if (!staff.admin()) inventory.lockVendorMode();
         var current = inventory.lock(id);
         staff.requireShop(current.vendorId());
         if (current.listed()) {

@@ -16,6 +16,10 @@ public class InventoryRepository {
 
     public InventoryRepository(MarketRepository db) { this.db = db; }
 
+    // Serialize shop-owner writes with a Single/Multi switch, not just the earlier HTTP session check.
+    public void lockVendorMode() {
+        db.one("SELECT id FROM market_policy WHERE id=1 AND vendor_mode='Multi' FOR SHARE");
+    }
     public void requireShop(String vendor) { db.one("SELECT id FROM shops WHERE id=?", vendor); }
 
     public LockedProduct lock(String id) {

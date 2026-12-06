@@ -51,6 +51,11 @@ public class AccessController {
         return directory.policy(actor, id, input);
     }
 
+    @PutMapping("/access/users/{id}/role")
+    Detail reassign(@AuthenticationPrincipal StaffPrincipal actor, @PathVariable String id, @Valid @RequestBody RoleChange b) {
+        return directory.reassign(actor,id,b);
+    }
+
     @PutMapping("/access/users/{id}/email")
     Detail email(
         @AuthenticationPrincipal StaffPrincipal actor,

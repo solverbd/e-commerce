@@ -3,6 +3,7 @@ package com.zeronotzeroit.zcommerce.studio.service.impl;
 import static com.zeronotzeroit.zcommerce.utility.Inputs.*;
 import static com.zeronotzeroit.zcommerce.utility.MarketRules.*;
 
+import com.zeronotzeroit.zcommerce.notifications.CommerceEvents;
 import com.zeronotzeroit.zcommerce.repository.MarketRepository;
 import com.zeronotzeroit.zcommerce.utility.MarketRules;
 import java.math.*;
@@ -14,15 +15,19 @@ import org.springframework.transaction.annotation.Transactional;
 /** Issued documents and their printable appearance are snapshots, never live catalog projections. */
 @Service
 public class Documents {
+    private final CommerceEvents notices;
+    private final MoneyReceipts receipts;
 
     final MarketRepository db;
     final Ledger ledger;
     final Studio studio;
 
-    Documents(MarketRepository d, Ledger l, Studio s) {
+    Documents(MarketRepository d, Ledger l, Studio s, CommerceEvents notices, MoneyReceipts receipts) {
         db = d;
         ledger = l;
         studio = s;
+        this.notices = notices;
+        this.receipts = receipts;
     }
 
     Map<String, Object> appearance(String id) {
@@ -49,6 +54,9 @@ public class Documents {
             "SELECT d.*,d.subtotal+d.delivery-d.total AS discount FROM trade_docs d WHERE id=?",
             id
         );
+        if ("Invoice".equals(d.get("kind")) && "Paid".equals(d.get("stateName"))) {
+            d.put("moneyReceipts",d.get("orderId")==null ? receipts.forInvoice(id) : receipts.forOrder(val(d,"orderId")));
+        }
         d.put("appearance", appearance(id));
         d.put("lines", db.rows("SELECT * FROM trade_lines WHERE doc_id=? ORDER BY line_no", id));
         return d;
@@ -145,6 +153,7 @@ public class Documents {
             weight,
             lines
         );
+        notices.business(kind.toLowerCase(Locale.ROOT)+".issued",id,id);
         freezeStyle(id, style);
         if (kind.equals("Invoice")) accrue(id, subtotal, fee);
         return detail(id);
@@ -249,6 +258,7 @@ public class Documents {
             g,
             ls
         );
+        notices.business("invoice.issued",invoice,invoice);
         freezeStyle(invoice, style);
     }
 
@@ -288,6 +298,8 @@ public class Documents {
                 ((Number) d.get("totalGrams")).longValue(),
                 db.rows("SELECT * FROM trade_lines WHERE doc_id=? ORDER BY line_no", id)
             );
+            notices.business("quotation.accepted",id,id);
+            notices.business("invoice.issued",inv,inv);
             freezeStyle(inv, appearance(id));
             accrue(inv, sub, fee);
             db.write("UPDATE trade_docs SET state_name='Accepted' WHERE id=?", id);
@@ -314,6 +326,7 @@ public class Documents {
             );
         } else throw bad("Invalid document action.");
         db.write("UPDATE trade_docs SET state_name=? WHERE id=?", action, id);
+        notices.business("document."+action.toLowerCase(Locale.ROOT),id,id);
         return detail(id);
     }
 }

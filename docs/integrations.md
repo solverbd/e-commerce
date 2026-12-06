@@ -69,3 +69,20 @@
 | `GET /staff/reports` ও `GET /staff/reports/{id}` | অনুমোদিত report তালিকা ও প্রয়োজনমতো `from`/`to` তারিখে তথ্য। PDF ও Excel পর্দা থেকে বের হয় |
 
 দৈনন্দিন কাজের জন্য এসব POST নিজে লেখার দরকার নেই। [ব্যবহারবিধি](user-guide.bn.md) ও [স্টুডিও](studio.md)-র ফর্মই সঠিক অনুরোধ বানায়। বাইরের টাকা/পার্সেল/ইমেইল/মডেল যাচাই করতে হলে [স্টেজিংয়ের প্রমাণপত্র](staging.bn.md) অনুসরণ করুন।
+
+## অর্ডারের ইমেইল, রিপোর্ট ও অ্যাকাউন্ট চ্যাটের webhook
+
+Newsletter-এর `mail_outbox` নয়: `commerce_deliveries`-এ ব্যবসায়িক পরিবর্তনের সঙ্গে একই transaction-এ ঘটনা লেখা হয়। **Integrations → Event delivery center**-এ ঘটনা খুললে তার টেক্সট ও অবস্থা দেখা যায়; গ্রাহকের ইমেইল, credentials বা chat transcript এই তালিকায় আসে না।
+
+| ঘটনা | প্রাপক ও বিষয় |
+|---|---|
+| অর্ডার তৈরি (COD Placed / online Awaiting payment), payment received, confirm, pack, dispatch, delivery, COD collection, cancellation | Checkout-এ updates চাওয়া ঠিকানা; পৃথকভাবে operator-এর operations inbox। শুধু vendor-এর কিছু লাইন pack করা পুরো অর্ডারের Packed ধাপ নয়। |
+| ক্রেতা নিবন্ধন, role policy change, journal posted, quotation/invoice issue, conversion, collection ও void | Operations inbox-এ সংক্ষিপ্ত রেফারেন্স; password, receipt token বা ব্যক্তিগত ledger line নয়। |
+| **Run report** | রিপোর্টের নাম, period ও row count operations inbox-এ; export বা customer list সংযুক্ত হয় না। শুধু GET preview, dashboard refresh বা PDF আবার নামালে নতুন ইমেইল নয়। একই generate request key-র retry দ্বিতীয় notification করে না। |
+| অ্যাকাউন্টধারীর human handoff, message, desk reply ও close | Operations inbox ও signed webhook। অতিথির কথোপকথন বা FAQ বার্তা বাইরে পাঠানো হয় না। |
+
+**লোকালে কিছুই পাঠাতে হয় না।** ইমেইল চালাতে স্বাভাবিক (non-demo) app, নিজের HTTPS `PUBLIC_URL`, যাচাইকৃত Resend sender `NEWSLETTER_FROM`, `NEWSLETTER_API_KEY`, এবং **দুটি** switch `ENABLE_LIVE_MAIL=true`, `ENABLE_COMMERCE_MAIL=true` লাগে। `COMMERCE_OPERATIONS_EMAIL` ফাঁকা থাকলে operations mail preview-তেই থাকবে। Staging-এ শুধু নিজের পরীক্ষার ঠিকানা `NEWSLETTER_TEST_RECIPIENT` দিন; অন্য ঠিকানায় পাঠানো হবে না। Sandbox/demo payment বা অনুকৃত shipment-যুক্ত order notice preview থাকে। পুরোনো Preview পরে switch চালালেও লাইভ হয় না।
+
+**চ্যাট সংযোগ:** নিজের HTTPS `SUPPORT_WEBHOOK_URL`, আলাদা random `SUPPORT_WEBHOOK_SECRET` (অন্তত ৩২ অক্ষর), non-demo backend এবং `ENABLE_LIVE_INTEGRATIONS=true`। Receiver-এ raw POST body-র HMAC-SHA256 মিলিয়ে নিন: `X-ZCommerce-Signature: sha256=<hex>`। Body-তে কেবল `id`, `event`, `conversationId`, `messageId`, `createdAt`। Event হল `chat.handoff`, `chat.message`, `chat.reply` বা `chat.closed`। `Idempotency-Key`/`id` দিয়ে duplicate বাদ দিন। Webhook কোনো login বা বার্তা পড়া/লেখার credential নয়। প্রকৃত বার্তা ও উত্তর authenticated account/desk API-তেই থাকে; UI সেগুলি কয়েক সেকেন্ড অন্তর নেয়। AI আলাদা ও ঐচ্ছিক।
+
+**নিরাপদ যাচাই:** (১) নিয়ন্ত্রিত inbox দিয়ে COD test order-এ consent দিন, (২) confirm করে event ও provider-এর sending log ও inbox মিলিয়ে দেখুন, (৩) account chat থেকে handoff ও desk reply করে receiver-এর signature ও event ID মেলান, (৪) একবার **Run report** করে operation email-এ শুধু সারাংশ আছে কি না দেখুন। কোনো বাস্তব টাকা বা পার্সেল দিয়ে এই যাচাই করবেন না। `Accepted` মানে provider-এর স্বীকৃতি, inbox delivery নয়। সরাসরি প্রত্যাখ্যাত `Failed` delivery-তে config ঠিক করে **Retry delivery** করা যায়। Timeout, অনিশ্চিত উত্তর বা interrupted send → `Needs review`; receiver/provider log না মিলিয়ে আবার পাঠাবেন না। Restore pending/sending notification skip করে।

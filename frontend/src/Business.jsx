@@ -374,22 +374,29 @@ function Campaign({ c = {}, busy, save }) {
   );
 }
 function ReportView({ token, list }) {
+  const retry = useRef(null);
   const [r, R] = useState(null),
     [error, E] = useState(''),
     [busy, B] = useState(false);
   const go = async (e) => {
     const f = fields(e);
+    const signature = JSON.stringify(f);
+    if (retry.current?.signature !== signature) retry.current = { signature, key: uid() };
     B(true);
     E('');
     R(null);
     try {
       R(
         await api(
-          '/staff/reports/' + f.report + '?' + new URLSearchParams({ from: f.from, to: f.to }),
-          undefined,
+          '/staff/reports/' +
+            f.report +
+            '/generate?' +
+            new URLSearchParams({ from: f.from, to: f.to }),
+          { requestKey: retry.current.key },
           token,
         ),
       );
+      retry.current = null;
     } catch (e) {
       E(e.message);
     } finally {

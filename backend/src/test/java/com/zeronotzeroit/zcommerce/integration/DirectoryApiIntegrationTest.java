@@ -292,4 +292,41 @@ class DirectoryApiIntegrationTest extends MarketHttpFixture {
         seed.run(null);
         assertEquals(fixed, ok(USERS + "/" + id, null, root).get("content"));
     }
+
+    @Test
+    void rootCanRestrictAnOccupationAndReassignNamedStaffWithoutMintingExtraRights() throws Exception {
+        String root = root(),
+            id = create(root, account("bookkeeper", "ACCOUNTANT", "books", "reports"));
+        String old = login("bookkeeper", password);
+        var roles = "/v1/access/roles";
+        var policy = Map.of("expectedRevision", 0, "permissions", List.of("reports"));
+        assertEquals(403, call(roles, null, admin).statusCode());
+        assertEquals(403, http("PUT", roles + "/ACCOUNTANT", policy, admin).statusCode());
+        assertEquals(400, http("PUT", roles + "/SUPER_ADMIN", policy, root).statusCode());
+        assertEquals(
+            400,
+            http(
+                "PUT",
+                roles + "/ACCOUNTANT",
+                Map.of("expectedRevision", 0, "permissions", List.of("access")),
+                root
+            ).statusCode()
+        );
+        assertEquals(200, http("PUT", roles + "/ACCOUNTANT", policy, root).statusCode());
+        assertEquals(409, http("PUT", roles + "/ACCOUNTANT", policy, root).statusCode());
+        assertEquals(401, call("/v1/auth/me", null, old).statusCode());
+        var reduced = login("bookkeeper", password);
+        assertEquals(403, call("/staff/studio/books", null, reduced).statusCode());
+        assertEquals(0, ok("/staff/reports", null, reduced).size());
+        var job = Map.of("expectedRevision", 0, "role", "DIGITAL_MARKETER");
+        assertEquals(403, http("PUT", USERS + "/" + id + "/role", job, admin).statusCode());
+        assertEquals(200, http("PUT", USERS + "/" + id + "/role", job, root).statusCode());
+        assertEquals(401, call("/v1/auth/me", null, reduced).statusCode());
+        var marketer = login("bookkeeper", password);
+        assertEquals("DIGITAL_MARKETER", ok("/v1/auth/me", null, marketer).at("/content/user/role").asText());
+        assertEquals(403, call("/staff/studio/news", null, marketer).statusCode());
+        assertEquals(200, set(root, id, true, "news", "poster"));
+        assertEquals(200, call("/staff/studio/news", null, login("bookkeeper", password)).statusCode());
+    }
+
 }

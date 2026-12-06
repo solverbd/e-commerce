@@ -13,7 +13,9 @@ test('market browsing, filters, sort, search, favorites and vendor storefronts',
   for (const width of [320, 390, 701, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: width < 700 ? 844 : 940 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    expect(await page.locator('header .brand span').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    expect(
+      await page.locator('header .brand span').evaluate((e) => e.scrollWidth <= e.clientWidth),
+    ).toBe(true);
   }
   await page.getByRole('button', { name: 'More products' }).click();
   await expect(page.locator('.product-card')).toHaveCount(10);
@@ -215,4 +217,54 @@ test('a general catalog keeps all categories and sorting within the page', async
     expect(sort.x).toBeGreaterThanOrEqual(0);
     expect(sort.x + sort.width).toBeLessThanOrEqual(width);
   }
+});
+
+test('customer signs in, checks out, resumes a support thread and reads the receipt in a new session', async ({
+  page,
+}) => {
+  const email = `shopper-${crypto.randomUUID()}@example.test`,
+    password = crypto.randomUUID();
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Browse category Berries' }).click();
+  await expect(page.locator('.product-card')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Add Sweet Strawberries to cart' }).click();
+  await page.getByRole('link', { name: 'Customer account', exact: true }).click();
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  await page.getByLabel('Your name').fill('Account Shopper');
+  await page.getByLabel('Customer email').fill(email);
+  await page.getByLabel('Customer password').fill(password);
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await expect(page.getByText('No orders placed while signed in yet.')).toBeVisible();
+  await page.locator('.cart-nav').click();
+  await page.getByRole('button', { name: 'Continue to checkout' }).click();
+  await expect(page.getByLabel('Full name')).toHaveValue('Account Shopper');
+  await page.getByLabel('Mobile number').fill('01900000021');
+  await page.getByLabel('Delivery area').selectOption('Dhanmondi');
+  await page.getByLabel('Street address').fill('House 12, Test Road');
+  await page.getByLabel('Email me order and payment updates').check();
+  await expect(page.getByLabel('Email for order updates')).toHaveValue(email);
+  await page.getByRole('button', { name: /Place order/ }).click();
+  const id = await page.locator('.receipt-top b').innerText();
+  await page.getByRole('button', { name: 'Track this order' }).click();
+  // Checkout can happen on the account page itself, without a hash change.
+  await expect(page.locator('.buyer-order').filter({ hasText: id })).toBeVisible();
+  await page.getByRole('button', { name: 'New support chat' }).click();
+  await page.getByRole('button', { name: 'Start a chat', exact: true }).click();
+  await page.getByRole('button', { name: 'Request a representative' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Waiting');
+  await page.getByLabel('Close dialog').click();
+  await expect(page.locator('.buyer-thread')).toContainText('Waiting');
+  await page.getByRole('button', { name: 'Sign out of account' }).click();
+  await page.reload();
+  await page.getByLabel('Customer email').fill(email);
+  await page.getByLabel('Customer password').fill(password);
+  await page.getByRole('button', { name: 'Sign in to my account' }).click();
+  await page.locator('.buyer-order').filter({ hasText: id }).click();
+  await expect(page.locator('.receipt-view')).toContainText('Sweet Strawberries');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download order receipt' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(`RECEIPT-${id}.pdf`);
+  expect(await page.evaluate(() => localStorage.getItem('zcommerce:receipts'))).not.toContain(id);
 });

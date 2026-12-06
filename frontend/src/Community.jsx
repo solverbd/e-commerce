@@ -118,8 +118,12 @@ function Messages({ thread, rep = false }) {
     </div>
   );
 }
-export function Chat({ close }) {
-  const [cred, C] = useState(() => read('conversation', null, true)),
+export function Chat({ close, buyer, initialId }) {
+  const storageKey = buyer ? 'buyer-thread:' + buyer.id : 'conversation';
+  const base = buyer ? '/account/chats' : '/support';
+  const [cred, C] = useState(() =>
+      initialId ? { id: initialId } : initialId === '' ? null : read(storageKey, null, true),
+    ),
     [t, T] = useState(null),
     [text, S] = useState(''),
     [error, E] = useState(''),
@@ -129,9 +133,9 @@ export function Chat({ close }) {
     B(true);
     E('');
     try {
-      const r = await api('/support', {}),
-        c = { id: r.id, token: r.token };
-      save('conversation', c, true);
+      const r = await api(base, {}, buyer?.token),
+        c = buyer ? { id: r.id } : { id: r.id, token: r.token };
+      save(storageKey, c, true);
       C(c);
       T(r);
     } catch (e) {
@@ -145,7 +149,7 @@ export function Chat({ close }) {
     let alive = true;
     const get = async () => {
       try {
-        const r = await api('/support/' + cred.id, undefined, cred.token);
+        const r = await api(base + '/' + cred.id, undefined, buyer?.token || cred.token);
         if (alive) T(r);
       } catch (e) {
         if (alive) {
@@ -153,7 +157,7 @@ export function Chat({ close }) {
           if (e.status === 404) {
             C(null);
             T(null);
-            save('conversation', null, true);
+            save(storageKey, null, true);
           }
         }
       }
@@ -164,12 +168,12 @@ export function Chat({ close }) {
       alive = false;
       clearInterval(it);
     };
-  }, [cred]);
+  }, [cred, base, buyer?.token, storageKey]);
   async function send(b) {
     B(true);
     E('');
     try {
-      T(await api('/support/' + cred.id, { ...b, useAi: ai }, cred.token));
+      T(await api(base + '/' + cred.id, { ...b, useAi: ai }, buyer?.token || cred.token));
       S('');
     } catch (e) {
       E(e.message);
@@ -315,7 +319,8 @@ export function Desk({ token }) {
           <option value="">Choose a conversation ({queue.length})</option>
           {queue.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.stateName} · {c.id.slice(0, 8)} · {c.createdAt.slice(0, 10)}
+              {c.buyerName || 'Guest'} · {c.stateName} · {c.id.slice(0, 8)} ·{' '}
+              {c.createdAt.slice(0, 10)}
             </option>
           ))}
         </select>

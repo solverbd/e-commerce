@@ -79,6 +79,11 @@ test('custom quotation converts to invoice, downloads an actual PDF and records 
   expect(f.bytes.subarray(0, 5).toString()).toBe('%PDF-');
   await choose(dialog, 'Record collection');
   await expect(dialog.locator('.status')).toHaveText('Paid');
+  const proof = await file(page, () => choose(dialog, 'Download money receipt'));
+  expect(proof.name).toMatch(/^MR-JE-.*\.pdf$/);
+  expect(proof.bytes.subarray(0, 5).toString()).toBe('%PDF-');
+  const memo = await file(page, () => choose(dialog, 'Download sales memo'));
+  expect(memo.name).toMatch(/^MEMO-INV-.*\.pdf$/);
 });
 
 test('every report has a working PDF and typed Excel export', async ({ page }) => {
@@ -112,6 +117,10 @@ test('designs 1080×1920 social posters and downloads an encrypted project backu
   await page.getByLabel('Poster product').selectOption('kiwi');
   await page.getByLabel('Social format').selectOption('Story');
   await page.getByLabel('Art direction').selectOption('Night market');
+  await choose(page, 'Generate copy');
+  await expect(page.getByLabel('Campaign draft')).toHaveValue(/সংগ্রহে/);
+  const copy = await file(page, () => choose(page, 'Download copy'));
+  expect(copy.bytes.toString('utf8')).toContain('৳');
   await page.getByLabel('Campaign line').fill('An orchard original');
   const png = await file(page, () => choose(page, 'Download PNG'));
   expect(png.name).toBe('kiwi-story.png');

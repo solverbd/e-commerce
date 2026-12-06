@@ -60,6 +60,8 @@ const menus = [
   ['settings', 'Site settings', Settings2],
   ['health', 'Store health', Activity],
 ];
+import SalesPulse from './features/dashboard/SalesPulse';
+import DeliveryActivity from './features/dashboard/DeliveryActivity';
 const courierName = (c) =>
   ({ steadfast: 'Steadfast', redx: 'RedX', pathao: 'Pathao Courier' })[c] || c;
 const normalize = (s) => String(s ?? '').toLowerCase();
@@ -123,16 +125,53 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
     try {
       const w = await api('/staff/workspace' + listQuery, undefined, auth.token);
       if (version !== requestVersion.current) return;
-      setWs({ orders: [], products: [], vendors: [], ...w });
+      if (vendorOnly !== (w.role === 'Vendor')) {
+        logout();
+        setError('Please use the portal for this account.');
+        return;
+      }
+      setWs({ orders: [], products: [], vendors: [], ...w, refreshedAt: Date.now() });
       setError('');
       return w;
     } catch (e) {
       if (version === requestVersion.current) setError(e.message);
     }
-  }, [auth, listQuery]);
+  }, [auth, listQuery, logout, vendorOnly]);
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+    if (!auth || tab !== 'overview' || dialog || busy) return;
+    let active = true,
+      timer;
+    const abort = new AbortController();
+    const repeat = async () => {
+      if (!document.hidden && active) {
+        const version = ++requestVersion.current;
+        try {
+          const pulse = await api(
+            '/staff/workspace?view=pulse',
+            undefined,
+            auth.token,
+            abort.signal,
+          );
+          if (active && version === requestVersion.current) {
+            setWs((w) => ({ ...w, ...pulse, refreshedAt: Date.now() }));
+            setError('');
+          }
+        } catch (e) {
+          if (active && version === requestVersion.current) setError(e.message);
+        }
+      }
+      if (active) timer = setTimeout(repeat, 15000);
+    };
+    timer = setTimeout(repeat, 15000);
+    return () => {
+      active = false;
+      abort.abort();
+      clearTimeout(timer);
+    };
+  }, [auth, tab, dialog, busy]);
   const choose = (t) => {
     dialogVersion.current++;
     setTab(t);
@@ -365,6 +404,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
                 Refresh
               </button>,
             )}
+            <SalesPulse days={ws.salesPulse} updated={ws.refreshedAt} />
             <div className="stat-grid">
               {[
                 [ShoppingBag, 'Orders', ws.stats.orders, 'All-time orders'],
@@ -650,6 +690,13 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         {tab === 'integrations' && (
           <>
             {head('Integrations', 'Manage payments, couriers and connected services.')}
+            <DeliveryActivity
+              activity={ws.deliveryActivity}
+              busy={busy}
+              retry={(id) =>
+                mutate(`/events/deliveries/${id}/retry`, {}, 'Notification queued', false)
+              }
+            />
             <div className="connection-note">
               <ShieldCheck size={19} />
               <span>
@@ -953,7 +1000,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
     setBusy(true);
     setError('');
     try {
-      login(await signIn(vendorOnly ? vendor : username, pw));
+      login(await signIn(vendorOnly ? vendor : username, pw, vendorOnly));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -970,7 +1017,7 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
         </span>
       </div>
       <div className="signin-form">
-        <Kicker>{vendorOnly ? 'VENDOR PORTAL' : 'STAFF ACCESS'}</Kicker>
+        <Kicker>{vendorOnly ? 'SHOP OWNER PORTAL' : 'ADMIN & STAFF PORTAL'}</Kicker>
         <h1>{vendorOnly ? 'Your shop desk.' : 'The market studio.'}</h1>
         <p>
           {vendorOnly
@@ -1015,6 +1062,16 @@ function SignIn({ vendorOnly, store, login, error: globalError }) {
             <ArrowRight size={16} />
           </button>
         </form>
+        {store.settings.vendorMode === 'Multi' && (
+          <p className="portal-alternate">
+            <a className="text-link" href={vendorOnly ? '#manage' : '#vendor-portal'}>
+              {vendorOnly
+                ? 'Admin or store staff? Use staff sign in'
+                : 'Shop owner? Use the vendor portal'}{' '}
+              <ArrowRight size={14} />
+            </a>
+          </p>
+        )}
       </div>
     </div>
   );
