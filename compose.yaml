@@ -3,7 +3,8 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: fruitpop
+      # A pre-rebrand .env has no DB_NAME; keep using its original MySQL volume/schema.
+      MYSQL_DATABASE: ${DB_NAME:-fruitpop}
       MYSQL_USER: ${DB_USER:-fruitpop}
       MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
@@ -20,7 +21,7 @@ services:
       file: compose.app.yaml
       service: market
     environment:
-      DB_URL: jdbc:mysql://db:3306/fruitpop?connectionTimeZone=UTC&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+      DB_URL: jdbc:mysql://db:3306/${DB_NAME:-fruitpop}?connectionTimeZone=UTC&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
     depends_on:
       db:
         condition: service_healthy

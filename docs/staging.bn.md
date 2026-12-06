@@ -2,13 +2,13 @@
 
 **আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।** লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। কোনো দ্বিতীয় DB, গ্রাহক তালিকার কপি বা production dump লাগবে না।
 
-**স্টেজিং** মানে জনসাধারণের দোকান খোলার আগে একই দোকানের নিয়ন্ত্রিত pre-launch সময়। **Sandbox** এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। **Acceptance** মানে একই ঘটনার প্রমাণ *দুই জায়গায়* মেলা: FruitPop-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।
+**স্টেজিং** মানে জনসাধারণের দোকান খোলার আগে একই দোকানের নিয়ন্ত্রিত pre-launch সময়। **Sandbox** এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। **Acceptance** মানে একই ঘটনার প্রমাণ *দুই জায়গায়* মেলা: Z Commerce-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।
 
 **শেষ নথিভুক্ত অবস্থা (১৮ নভেম্বর ২০২৬, UTC): বাহ্যিক যাচাই হয়নি (`BLOCKED`)।** অনুমোদিত public HTTPS staging origin, operator-এর merchant sandbox credentials, test inbox/sender বা model account নিয়ে পরীক্ষা হয়নি। কোনো টাকা কাটা, পার্সেল বুক, বাইরের mail বা AI call-কে সফল বলা হচ্ছে না। নিচের ধাপগুলি **আপনি/আপনার অনুমোদিত অপারেটর নিজের credentials দিয়ে নিজের পরিবেশে** করবেন। চাবি, password, OTP, test card বা private link চ্যাট/Git-এ দেবেন না।
 
 ## ১. শুরু করার অনুমতি ও সীমা
 
-1. [VPS নির্দেশিকা](setup-vps.bn.md) অনুযায়ী **একমাত্র `fruitpop` ও একটিমাত্র backend** রাখুন। কেবল public launch-এর **আগে**, বাস্তব গ্রাহক/লেনদেন/queue না থাকলে, HTTPS access নিয়ন্ত্রিত রেখে আর নিজের পরীক্ষার পরিচয় দিয়ে নিচের কাজ করা যায়। Sandbox অর্ডারও একই DB-তে রেকর্ড হবে। **চলমান live দোকানে এই পরীক্ষাগুলি করবেন না**; সে ক্ষেত্রে `BLOCKED` লিখুন। Live ও staging app একসঙ্গে একই DB-তে নয়।
+1. [VPS নির্দেশিকা](setup-vps.bn.md) অনুযায়ী **একমাত্র `zcommerce` ও একটিমাত্র backend** রাখুন। কেবল public launch-এর **আগে**, বাস্তব গ্রাহক/লেনদেন/queue না থাকলে, HTTPS access নিয়ন্ত্রিত রেখে আর নিজের পরীক্ষার পরিচয় দিয়ে নিচের কাজ করা যায়। Sandbox অর্ডারও একই DB-তে রেকর্ড হবে। **চলমান live দোকানে এই পরীক্ষাগুলি করবেন না**; সে ক্ষেত্রে `BLOCKED` লিখুন। Live ও staging app একসঙ্গে একই DB-তে নয়।
 2. দায়িত্বপ্রাপ্ত ব্যক্তি, পরীক্ষার সময়, কোন account/inbox ব্যবহার করবেন ও অনুমোদিত খরচ লিখুন। Auto-dispatch, CRM ও analytics বন্ধ। পুরোনো campaign/queued job/booking নেই নিশ্চিত করুন। একবারে এক সেবা পরীক্ষা করুন। সেবাদাতার সঙ্গে **পরীক্ষায় সত্যিই pickup/টাকা নেওয়া হবে না** নিশ্চিত না হলে সেখানে থামুন।
 3. আপনার **নিজের** merchant/provider console থেকে **sandbox-এর** চাবি/ID সংগ্রহ করুন। অফিসিয়াল নথি/সহায়তা থেকে বর্তমান API, endpoint, এলাকার পরিচয় ও test instrument মেলান। কেবল production access পাওয়া গেলে সেটিকে পরীক্ষার চাবি হিসেবে ব্যবহার নয়। ইমেইলে শুধু নিজের নিয়ন্ত্রিত প্রাপক, AI-এ সীমিত quota। Credentials সার্ভারে বসান, React বা UI-র textbox-এ নয়।
 
@@ -33,7 +33,7 @@
 ### ক. পেমেন্ট — কেবল sandbox
 
 - আগে test mobile দিয়ে COD অর্ডার করে profile বানান। [ব্যক্তিগত কুপন](user-guide.bn.md) দিন। নতুন discounted checkout-এ **Online** ও নিজের পরীক্ষার email বাছুন। net অঙ্ক নোট করুন। Hosted page-টি `https://sandbox.sslcommerz.com/…` কি না দেখুন; **provider-এর test instrument**, বাস্তব কার্ড নয়।
-- সফল হলে `FP-…`-এর সঙ্গে merchant portal-এর transaction ID, **একই net BDT**, valid status ও risk `0`, এবং return/IPN মেলান। App server-to-server যাচাইয়ের পর `Paid` ও `Placed`, Accounting-এ একটি advance চাই। Provider-এর সমর্থিত callback পুনঃপ্রেরণেও দ্বিতীয় posting নয়। Browser success পাতা একা যথেষ্ট নয়।
+- সফল হলে `ZC-…`-এর সঙ্গে merchant portal-এর transaction ID, **একই net BDT**, valid status ও risk `0`, এবং return/IPN মেলান। App server-to-server যাচাইয়ের পর `Paid` ও `Placed`, Accounting-এ একটি advance চাই। Provider-এর সমর্থিত callback পুনঃপ্রেরণেও দ্বিতীয় posting নয়। Browser success পাতা একা যথেষ্ট নয়।
 - পৃথক disposable order-এ fail/cancel-এ `Paid` নয় দেখুন। Pending অঙ্ক portal-এ মেলানোর আগে stock release নয়; স্বয়ংক্রিয় external refund দাবি নয়।
 
 ### খ. কুরিয়ার — RedX ও Pathao আলাদাভাবে

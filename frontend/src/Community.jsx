@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MessageCircle, Send, ArrowRight, Mail, Headphones, RefreshCw } from 'lucide-react';
 import { api, read, save } from './lib';
+import { productName } from './brand.js';
 import { onSessionExpired } from './api/client.js';
 import { deskSignIn, signOut } from './services/auth.js';
 import { Modal, Field, Kicker, ErrorNote, Status } from './ui';
@@ -177,7 +178,7 @@ export function Chat({ close }) {
     }
   }
   return (
-    <Modal title="The help counter" kicker="FRUITPOP SUPPORT" onClose={close}>
+    <Modal title="The help counter" kicker={`${productName.toUpperCase()} SUPPORT`} onClose={close}>
       <p className="subtext">
         Our local intent assistant answers market questions. Request a person anytime. Never share
         payment details.

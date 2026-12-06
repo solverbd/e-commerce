@@ -453,7 +453,7 @@ export function Checkout({ data, lines, subtotal, fee, onClose, back, placed, re
                 <input
                   value={code}
                   maxLength={40}
-                  placeholder="FP-…"
+                  placeholder="ZC-…"
                   autoComplete="off"
                   spellCheck={false}
                   onChange={(e) => {
@@ -729,7 +729,7 @@ export function Tracking({ recent, startId, onPay, openShop }) {
           >
             <Field label="Order number">
               <input
-                placeholder="FP-XXXXXXXXXXXX"
+                placeholder="ZC-XXXXXXXXXXXX"
                 required
                 value={id}
                 onChange={(e) => setId(e.target.value)}

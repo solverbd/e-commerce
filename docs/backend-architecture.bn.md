@@ -1,10 +1,10 @@
 # ১০ · REST API v1, কর্মীর সেশন ও অডিট
 
-**সংস্করণ নোট:** নিচের স্তর ও login উদাহরণ PR #৬-এর ভিত্তি। বর্তমান feature-first প্যাকেজ (যেমন `catalog.controller`, `access.service`), পণ্য ও permission চুক্তি একসঙ্গে আছে `docs/reference/FruitPop-Requirements-and-Architecture.bn.md`-এ।
+**সংস্করণ নোট:** নিচের স্তর ও login উদাহরণ PR #৬-এর ভিত্তি। বর্তমান feature-first প্যাকেজ (যেমন `catalog.controller`, `access.service`), পণ্য ও permission চুক্তি একসঙ্গে আছে `docs/reference/Z-Commerce-Requirements-and-Architecture.bn.md`-এ।
 
-FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and-Security-এর এই সংস্করণের](https://github.com/hridoykrisnadas/Standard-Rest-API-and-Security/tree/6dd13cf10c8d3e4e79ca2de9c090206281cbab99) প্যাকেজের দায়িত্ব, versioned product route, validation ও response DTO অনুসরণ করে। উদাহরণটি Java backend; নিচের React client এই দোকানের নিজস্ব। পুরোনো দোকান/অর্ডারের ID, ব্যবসার নিয়ম বা গ্রাহকের রসিদ বদলানো হয়নি।
+Z Commerce-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and-Security-এর এই সংস্করণের](https://github.com/hridoykrisnadas/Standard-Rest-API-and-Security/tree/6dd13cf10c8d3e4e79ca2de9c090206281cbab99) প্যাকেজের দায়িত্ব, versioned product route, validation ও response DTO অনুসরণ করে। উদাহরণটি Java backend; নিচের React client এই দোকানের নিজস্ব। পুরোনো দোকান/অর্ডারের ID, ব্যবসার নিয়ম বা গ্রাহকের রসিদ বদলানো হয়নি।
 
-| Java প্যাকেজ (`com.fruitpop.market`-এর পরে) | এই প্রকল্পে দায়িত্ব |
+| Java প্যাকেজ (`com.zeronotzeroit.zcommerce`-এর পরে) | এই প্রকল্পে দায়িত্ব |
 |---|---|
 | `config` | `SecurityConfig`-এ পথ ও ভূমিকার অনুমতি; `AuthenticationConfiguration`-এ UTC clock ও signing key; `AuditConfiguration`-এ কর্মীর audit ID; `ProviderRoutes`-এ provider-এর পরিবেশ |
 | `controller` | `AuthController`, `ProductController` ও feature controller অনুরোধ নেয়। `ApiResponseAdvice` সফল JSON সাজায়, `Errors` validation ও ব্যর্থ HTTP ফল পাঠায়। পুরোনো login/product write আলাদা adapter |
@@ -14,7 +14,7 @@ FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and
 | `repository` | `CatalogRepository`, `OrderRepository`, `InventoryRepository` ও `MarketRepository`-এ JDBC query/lock; `InventoryEditRepository` হল Spring Data JPA repository |
 | `service` / `service.impl` | ইন্টারফেস ও তার বাস্তবায়ন (উদাহরণের `service/IMPL`)। `InventoryServiceImpl` একই transaction-এ মালিকানা/মজুত মেলায়, পণ্য ও অডিট লেখে |
 | `utility` | উদাহরণের `utli`-র সমতুল্য: `URLConstraint`, `ResponseBuilder`; সঙ্গে ভাগ করা input, টাকা/ওজন/তারিখের নিয়ম ও request limit |
-| `authentication` | FruitPop-এর অতিরিক্ত প্যাকেজ: `JwtSessionTokens`, `StaffSessions`, `StaffPrincipal`, credential ও role। পরিচয় **শুধু** request body-র দাবি থেকে আসে না |
+| `authentication` | Z Commerce-এর অতিরিক্ত প্যাকেজ: `JwtSessionTokens`, `StaffSessions`, `StaffPrincipal`, credential ও role। পরিচয় **শুধু** request body-র দাবি থেকে আসে না |
 
 ## কোন ঠিকানা ব্যবহার করব?
 
@@ -59,7 +59,7 @@ FruitPop-এর API ও React ক্লায়েন্ট [Standard-Rest-API-and
 2. পরের ব্যক্তিগত request-এ `Authorization: Bearer <token>` দিন। HS256 JWT-তে `iss`, `aud`, `sub`, `role`, `jti`, `iat`, `exp` থাকে। স্বাক্ষর মানে এনক্রিপশন নয়; এতে পাসওয়ার্ড বা গ্রাহকের তথ্য নেই।
 3. Filter স্বাক্ষর, issuer, audience ও মেয়াদ যাচাই করায়। তারপর `jti` দিয়ে সার্ভারের সচল সেশন, subject, role ও expiry মেলায়। ভেন্ডর/প্রতিনিধির অ্যাকাউন্ট সক্রিয় ও credential অপরিবর্তিত হতে হয়। শুধু বৈধ স্বাক্ষর যথেষ্ট নয়।
 4. ম্যানেজার প্রশাসনিক কাজ করেন। ভেন্ডর কেবল নিজের অর্ডার-লাইন pack করতে পারেন। প্রতিনিধির বরাদ্দ ও manager role যাচাইয়ের পরেই ব্যক্তিগত কথোপকথন পড়া যায়। অতিথির রসিদ বা chat token কর্মীর JWT নয়।
-5. Logout-এ একটি সেশন বাতিল হয়। অ্যাকাউন্টের অনুমতি/পাসওয়ার্ড বদলের transaction commit হলে সংশ্লিষ্ট সেশনগুলি বাতিল হয়। অন্যথায় সর্বোচ্চ মেয়াদ **৮ ঘণ্টা**। `STATELESS` কেবল servlet-এর cookie session-এর জন্য; FruitPop-এর server session বাদ যায়নি।
+5. Logout-এ একটি সেশন বাতিল হয়। অ্যাকাউন্টের অনুমতি/পাসওয়ার্ড বদলের transaction commit হলে সংশ্লিষ্ট সেশনগুলি বাতিল হয়। অন্যথায় সর্বোচ্চ মেয়াদ **৮ ঘণ্টা**। `STATELESS` কেবল servlet-এর cookie session-এর জন্য; Z Commerce-এর server session বাদ যায়নি।
 
 **একটি ব্যাকএন্ড ইনস্ট্যান্সের জন্য:** সচল সেশন মেমরিতে, DB বা backup-এ নয়। আপগ্রেড বা restart-এর পরে পুনরায় login লাগে, একই signing key রাখলেও। একাধিক instance-এর আগে অভিন্ন session store/revocation দরকার। `JWT_SECRET` ঐচ্ছিক Base64 মান (decode করলে অন্তত ৩২ random byte)। স্থায়ী চাবির জন্য private terminal-এ `openssl rand -base64 32` দিয়ে **আলাদা** মান বানিয়ে private environment-এ দিন। ফাঁকা রাখলে প্রতি startup-এ নতুন key; ভুল বিন্যাস/ছোট key-তে startup থামে। এটি `BACKUP_KEY` বা `ADMIN_PASSWORD` নয়।
 

@@ -4,7 +4,7 @@
 
 ## সহজ ভাষায় চারটি শব্দ
 
-- **Provider / সেবাদাতা:** যেমন পেমেন্ট নেয় SSLCommerz, parcel নেয় কুরিয়ার। FruitPop তাদের খাতায় টাকা বা parcel নিজে থেকে সত্য বলে ধরে নেয় না।
+- **Provider / সেবাদাতা:** যেমন পেমেন্ট নেয় SSLCommerz, parcel নেয় কুরিয়ার। Z Commerce তাদের খাতায় টাকা বা parcel নিজে থেকে সত্য বলে ধরে নেয় না।
 - **Sandbox / স্টেজিং:** প্রতিষ্ঠানের আসল নেটওয়ার্কে *পরীক্ষার* অ্যাকাউন্ট। **Production** মানে সত্যিকারের টাকা, ডাক বা ডেলিভারি। স্থানীয় অনুকরণ ও কোনো চাবি আছে কি না দেখা—কোনোটিই প্রতিষ্ঠানের যাচাই নয়।
 - **Callback / IPN:** পেমেন্টের পরে সেবাদাতা আমাদের সার্ভারে যে খবর পাঠায়। শুধু ক্রেতার ব্রাউজারে “success” লেখা টাকা পাওয়ার প্রমাণ নয়।
 - **Webhook / outbox:** দোকানে ঘটনা ঘটলে নির্দিষ্ট গ্রাহক-ব্যবস্থাপনা বা বিশ্লেষণ সার্ভারে খবর যায়। যাওয়ার আগে DB-র পাঠানোর খাতায় থাকে। সাময়িক ব্যর্থতায় একই ঘটনার দ্বিতীয় কপি যেন নতুন বিক্রি হিসেবে না ধরা হয় তারও পরিচয় থাকে।
@@ -15,7 +15,7 @@
 
 | কোন সেবা | কোন মান লাগে | কী ঘটে |
 |---|---|---|
-| SSLCommerz | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_PASSWORD`, বাহ্যিক HTTPS `PUBLIC_URL`, `SSLCOMMERZ_ENV=sandbox` বা `production` | সেবাদাতার নিজস্ব পেমেন্ট পাতা খোলে; কার্ডের তথ্য FruitPop নেয় না |
+| SSLCommerz | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_PASSWORD`, বাহ্যিক HTTPS `PUBLIC_URL`, `SSLCOMMERZ_ENV=sandbox` বা `production` | সেবাদাতার নিজস্ব পেমেন্ট পাতা খোলে; কার্ডের তথ্য Z Commerce নেয় না |
 | RedX | `REDX_TOKEN`, `COURIER_AREAS`; `COURIER_ENV=sandbox` বা `production` | সেবাদাতার area ID, পণ্যের ঘোষিত মূল্য, parcel weight ও আদায়যোগ্য COD দিয়ে parcel |
 | Pathao Courier | `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`, `PATHAO_USERNAME`, `PATHAO_PASSWORD`, `PATHAO_STORE_ID`, `COURIER_AREAS`; একই `COURIER_ENV` | merchant token নিয়ে নির্দিষ্ট দোকানের consignment তৈরি; তার রেফারেন্স রাখা হয় |
 | Steadfast | `STEADFAST_API_KEY`, `STEADFAST_SECRET`; শুধু অনুমোদিত **production**-এ `COURIER_ENV=production` | invoice, প্রাপক, COD দিয়ে consignment। এই adapter-এ নিরাপদ sandbox route নেই; পরীক্ষার জন্য production নয় |
@@ -31,7 +31,7 @@
 
 ## ওয়েবহুক গ্রহণকারীর চুক্তি (পরবর্তী রক্ষণাবেক্ষণ)
 
-নিজের HTTPS receiver-এ `POST` ও `Content-Type: application/json` নিন। `id`, `event`, `orderId`, `total` (পূর্ণ টাকা), `currency`; শুধু CRM-এ অতিরিক্ত `name`, `phone`। যেমন `order.created`, `payment.received`, `order.dispatched`, `order.delivered`। **মূল request body-র bytes** ও সংশ্লিষ্ট secret দিয়ে HMAC-SHA256 মেলান; `X-FruitPop-Signature` হল `sha256=`-এর পরে hex। তুলনায় constant-time পদ্ধতি ব্যবহার করুন। গ্রহণের পরে 2xx দিন, ধীর কাজ পরে করুন। `Idempotency-Key`/event `id` আগে নেওয়া হলে দ্বিতীয়বার কাজ নয়। Integration activity-তে ব্যর্থ বার্তা স্পষ্টভাবে Retry করা যায়; আগের স্থানীয় অনুকরণের ঘটনা পরে mode বদলালেও বাস্তবে পাঠানো হয় না। Receiver-র ঠিকানা server configuration থেকে, ক্রেতার input নয়।
+নিজের HTTPS receiver-এ `POST` ও `Content-Type: application/json` নিন। `id`, `event`, `orderId`, `total` (পূর্ণ টাকা), `currency`; শুধু CRM-এ অতিরিক্ত `name`, `phone`। যেমন `order.created`, `payment.received`, `order.dispatched`, `order.delivered`। **মূল request body-র bytes** ও সংশ্লিষ্ট secret দিয়ে HMAC-SHA256 মেলান; `X-ZCommerce-Signature` (পুরোনো receiver-এর জন্য একই মান `X-FruitPop-Signature`-এও পাঠানো হয়) হল `sha256=`-এর পরে hex। তুলনায় constant-time পদ্ধতি ব্যবহার করুন। গ্রহণের পরে 2xx দিন, ধীর কাজ পরে করুন। `Idempotency-Key`/event `id` আগে নেওয়া হলে দ্বিতীয়বার কাজ নয়। Integration activity-তে ব্যর্থ বার্তা স্পষ্টভাবে Retry করা যায়; আগের স্থানীয় অনুকরণের ঘটনা পরে mode বদলালেও বাস্তবে পাঠানো হয় না। Receiver-র ঠিকানা server configuration থেকে, ক্রেতার input নয়।
 
 ## API পড়ার নিয়ম
 

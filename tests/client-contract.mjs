@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError, api, downloadArchive, onSessionExpired } from '../frontend/src/api/client.js';
 import { saveProduct } from '../frontend/src/services/products.js';
+import { read, save } from '../frontend/src/storage.js';
 
 function reply(status, body) {
   return Response.json({ statusCode: status, ...body }, { status });
@@ -80,4 +81,46 @@ test('handles no-content and archive responses without unwrapping them as JSON',
     downloadArchive('/staff/studio/backups/id', 'staff'),
     /did not return an archive/,
   );
+});
+
+// A renamed app still runs on the store's existing origin. Move only its own keys.
+function browserStorage(t, name, initial = {}) {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+  const values = new Map(Object.entries(initial));
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: (key) => values.delete(key),
+  };
+  Object.defineProperty(globalThis, name, { configurable: true, value: storage });
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, name, previous);
+    else delete globalThis[name];
+  });
+  return storage;
+}
+
+test('rebranding preserves receipts, respects the new key and keeps staff state session-only', (t) => {
+  const local = browserStorage(t, 'localStorage', {
+    'fruitpop:receipts': '[{"id":"FP-000000000001"}]',
+    'fruitpop:cart': '{"mango":4}',
+    'zcommerce:cart': '{}',
+  });
+  const session = browserStorage(t, 'sessionStorage', { 'fruitpop:staff-session': '{"role":"Manager"}' });
+  assert.deepEqual(read('receipts', []), [{ id: 'FP-000000000001' }]);
+  assert.equal(local.getItem('fruitpop:receipts'), null);
+  assert.deepEqual(read('receipts', []), [{ id: 'FP-000000000001' }]);
+  assert.deepEqual(read('cart', {}), {});
+  assert.deepEqual(read('staff-session', null, true), { role: 'Manager' });
+  assert.equal(local.getItem('zcommerce:staff-session'), null);
+  save('staff-session', null, true);
+  assert.equal(read('staff-session', null, true), null);
+  assert.equal(session.getItem('fruitpop:staff-session'), null);
+});
+
+test('a failed storage migration leaves the original receipt available', (t) => {
+  const storage = browserStorage(t, 'localStorage', { 'fruitpop:receipts': '["previous"]' });
+  t.mock.method(storage, 'setItem', () => { throw new Error('quota exceeded'); });
+  assert.deepEqual(read('receipts', []), ['previous']);
+  assert.equal(storage.getItem('fruitpop:receipts'), '["previous"]');
 });

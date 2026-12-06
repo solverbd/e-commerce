@@ -186,7 +186,7 @@ test('employee attendance, payroll and customer to representative chat on separa
     await choose(page, 'Sign in to support');
     const sel = page.getByRole('combobox', { name: 'Conversation', exact: true });
     const id = await customer.evaluate(
-      () => JSON.parse(sessionStorage.getItem('fruitpop:conversation')).id,
+      () => JSON.parse(sessionStorage.getItem('zcommerce:conversation')).id,
     );
     await sel.selectOption(id);
     await page.getByLabel('Representative reply').fill('Welcome to the grower desk.');

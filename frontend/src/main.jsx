@@ -12,12 +12,12 @@ import {
   CheckCircle2,
   X,
   Menu,
-  Leaf,
   Box,
   LoaderCircle,
   MessageCircle,
 } from 'lucide-react';
 import { api, read, save, money, delivery } from './lib';
+import { companyName, defaultSupportEmail, productName } from './brand.js';
 import { Brand, Modal, Blank } from './ui';
 import { Hero, Catalog, MarketPerks, Vendors, Story } from './Storefront';
 import { Basket, Checkout, SearchPanel, Details, ReceiptView, Payment, Tracking } from './Shopping';
@@ -142,7 +142,7 @@ function Footer({ data, nav, info }) {
           <b>Help & delivery</b>
           <button onClick={() => nav('track')}>Track an order</button>
           <button onClick={info}>Delivery information</button>
-          <a href={`mailto:${data?.settings?.supportEmail || 'hello@fruitpop.example'}`}>
+          <a href={`mailto:${data?.settings?.supportEmail || defaultSupportEmail}`}>
             Contact the store
             <ArrowUpRight size={12} />
           </a>
@@ -163,11 +163,8 @@ function Footer({ data, nav, info }) {
         </div>
       </div>
       <div className="shell footer-bottom">
-        © {new Date().getFullYear()} {data?.settings?.name || 'FruitPop'} Market
-        <span>
-          <Leaf size={13} />
-          Fresh from the farm
-        </span>
+        © {new Date().getFullYear()} {data?.settings?.name || productName}
+        <span>Powered by {companyName}</span>
       </div>
     </footer>
   );
@@ -225,7 +222,7 @@ function App() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    document.title = `${{ shop: 'Marketplace', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || 'FruitPop'}`;
+    document.title = `${{ shop: 'Marketplace', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || productName}`;
   }, [page, data?.settings?.name]);
   useEffect(() => {
     const root = document.documentElement;

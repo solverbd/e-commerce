@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 scratch=$(mktemp -d); trap 'rm -rf "$scratch"' EXIT
 export DEPLOY_TRACE="$scratch/trace" COMPOSE_ENV_FILE="$scratch/fake.env" MARKET_COMPOSE_PROJECT=fixture
-export MARKET_IMAGE="ghcr.io/fixture/fruitpop@sha256:$(printf '%064d' 1)"
+export MARKET_IMAGE="ghcr.io/fixture/zcommerce@sha256:$(printf '%064d' 1)"
 touch "$COMPOSE_ENV_FILE"
 cat > "$scratch/docker" <<'STUB'
 #!/bin/sh
@@ -25,6 +25,6 @@ PROBE_DEMO=false bash scripts/deploy.sh
 grep -Fq 'pull market' "$DEPLOY_TRACE"
 if grep -q rollback "$DEPLOY_TRACE"; then exit 1; fi
 if PROBE_DEMO=true bash scripts/deploy.sh; then echo 'Demo deployment should have been rejected'; exit 1; fi
-grep -Fq 'tag sha256:previous fruitpop-market:rollback' "$DEPLOY_TRACE"
-grep -Eq '^fruitpop-market:rollback .*up -d --no-build --no-deps market' "$DEPLOY_TRACE"
+grep -Fq 'tag sha256:previous zcommerce:rollback' "$DEPLOY_TRACE"
+grep -Eq '^zcommerce:rollback .*up -d --no-build --no-deps market' "$DEPLOY_TRACE"
 echo 'Verified readiness gate and rollback behavior with isolated stubs.'

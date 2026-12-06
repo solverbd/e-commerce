@@ -122,7 +122,7 @@ def main():
         print('BLOCKED: no verified non-dispatching Steadfast sandbox endpoint. No request made.')
         return 2
     base = origin(args.origin)
-    pattern = r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}' if args.case in ('ai', 'mail') else r'FP-[0-9A-F]{12}'
+    pattern = r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}' if args.case in ('ai', 'mail') else r'(?:ZC|FP)-[0-9A-F]{12}'
     if not re.fullmatch(pattern, args.ref or '') or not args.since:
         raise ValueError('Supply the test record ID and the UTC start of this run.')
     since = time_value(args.since)

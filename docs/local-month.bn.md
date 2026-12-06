@@ -4,7 +4,7 @@
 
 ## দিন শূন্য — কোন দোকানটি পুরো মাস ব্যবহার করবেন?
 
-**প্রস্তাবিত:** [লোকাল সেটআপ](setup-local.bn.md) শেষ করে একই MySQL সার্ভার ও schema (`fruitpop` নতুন দোকানের উদাহরণ), DB ব্যবহারকারী, `FruitPop Local Month` configuration, `127.0.0.1:5173` ও ব্যাকআপ চাবি রাখুন। এটি আপনার **ব্যবহারকারীর গ্রহণযোগ্যতা পরীক্ষা** (UAT): ক্রেতা ও কর্মীর মতো পর্দা ব্যবহার করে প্রকৃত MySQL রেকর্ড পরীক্ষা। ডেটা ফেলে দিয়ে পরীক্ষার শুরু হয় না।
+**প্রস্তাবিত:** [লোকাল সেটআপ](setup-local.bn.md) শেষ করে একই MySQL সার্ভার ও schema (`zcommerce` নতুন দোকানের উদাহরণ), DB ব্যবহারকারী, `Z Commerce Local Month` configuration, `127.0.0.1:5173` ও ব্যাকআপ চাবি রাখুন। এটি আপনার **ব্যবহারকারীর গ্রহণযোগ্যতা পরীক্ষা** (UAT): ক্রেতা ও কর্মীর মতো পর্দা ব্যবহার করে প্রকৃত MySQL রেকর্ড পরীক্ষা। ডেটা ফেলে দিয়ে পরীক্ষার শুরু হয় না।
 
 PC প্রতিদিন বন্ধ করে পরদিন চালানো যায়। **স্থায়ী ডেটা আর ২৪ ঘণ্টা সেবা এক নয়:** ঘুমন্ত বা বন্ধ PC অর্ডার নেবে না; ব্যাকএন্ড বন্ধ থাকলে নির্ধারিত ব্যাকআপও চলবে না। চালু থাকার সময়, বন্ধ থাকার সময় ও কারণ লিখুন। নিরবচ্ছিন্ন সেবা চাইলে বিদ্যুৎ/ইউপিএস, নিরাপদ ডিস্ক, নির্ধারিত আপডেট, প্রয়োজনমতো sleep সেটিং, স্বয়ংক্রিয় service চালু হওয়া এবং পুনরায় চালুর পরীক্ষা দরকার। এই মাসে ইন্টারনেট থেকে আপনার দোকানে ঢোকার দরজা খোলার প্রয়োজন নেই।
 
@@ -15,15 +15,15 @@ PC প্রতিদিন বন্ধ করে পরদিন চালা�
 একেবারে নতুন installation-এ যদি Docker-কেই **একমাত্র** MySQL-এর দায়িত্ব দেন, শুধু তখন default `compose.yaml` ব্যবহার করুন। আগে থেকে Compose দিয়ে দোকান চললে সেই **বিদ্যমান project name**, volume, env ও key রাখুন। `.env.example` নতুন private `.env`-এ কপি করুন; পুরোনো `.env` ওভাররাইট নয়। `STORE_BIND=127.0.0.1`, `ENABLE_LIVE_INTEGRATIONS=false`, `ENABLE_LIVE_MAIL=false`, `COURIER_ENV=disabled` রাখুন। অন্য backend থামিয়ে প্রকল্পের মূলে (নতুন project-এর উদাহরণ):
 
 ```sh
-docker compose -p fruitpop config --quiet
-docker compose -p fruitpop config --services
+docker compose -p zcommerce config --quiet
+docker compose -p zcommerce config --services
 ```
 
 বিদ্যমান MySQL নিলে শুধু `market` দেখাবে। `db`-ও দেখালে **চালাবেন না**—আগে `COMPOSE_FILE` ঠিক করুন। নতুন managed installation বেছে নিলেই `db` প্রত্যাশিত। তারপর:
 
 ```sh
-docker compose -p fruitpop up -d --build
-docker compose -p fruitpop ps
+docker compose -p zcommerce up -d --build
+docker compose -p zcommerce ps
 ```
 
 `http://127.0.0.1:8080/api/store`-এ `"demo":false` ও আগের দোকানের data দেখুন। `http://127.0.0.1:8080`-এ UI ও API দুটোই; Vite লাগবে না। শুধু অ্যাপ নিলে `ps`-তে `market`; managed MySQL নিলেই `db`-ও থাকবে। পরের দিন একই project-এ `stop` / `start` যথেষ্ট। **`down -v` বা volume prune নয়।**
@@ -42,7 +42,7 @@ docker compose -p fruitpop ps
 
 ## প্রত্যেক পরীক্ষার দিনে ১০ মিনিটের রুটিন
 
-1. **চালু:** প্রস্তাবিত পথে MySQL service → IDEA-তে Run → VS Code-এ `npm run dev -- --host 127.0.0.1 --strictPort`। বিকল্প Compose নিলে শুধু `docker compose -p fruitpop start`।
+1. **চালু:** প্রস্তাবিত পথে MySQL service → IDEA-তে Run → VS Code-এ `npm run dev -- --host 127.0.0.1 --strictPort`। বিকল্প Compose নিলে শুধু `docker compose -p zcommerce start`।
 2. **আগের দিন আছে কি?** Track order-এ নিজের আগের পরীক্ষার নম্বর/মোবাইল দিয়ে খুঁজুন। Manager → Store health-এ MySQL এবং Orders-এ মোট/অবস্থা মিলান। রসিদ না পেলে **নতুন খাতা খুলবেন না**; সংযোগ, DB নাম, ব্রাউজারের ঠিকানা ও তারিখের ফিল্টার দেখুন।
 3. **আজকের একটি কাজ:** নিচের তালিকা থেকে একটি কাজ করুন। অর্ডার না করলেও চলবে; যেখানে পরিমাণ বদলাবেন সেখানে আগের মান লিখুন। নতুন তথ্য কোথায় দেখতে পেলেন লিখুন।
 4. **নিরাপত্তা ও ধারণক্ষমতা:** অচেনা booking/mail job নেই, ডিস্কে যথেষ্ট ফাঁকা আছে, ব্যাকএন্ড বারবার বন্ধ হয়নি। কোনো error হলে সময় ও ব্যক্তিগত তথ্যবিহীন বার্তাটি লিখুন। পাসওয়ার্ড, কোড, token, পুরো request/response নয়।

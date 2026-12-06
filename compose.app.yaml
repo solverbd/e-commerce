@@ -2,7 +2,7 @@
 services:
   market:
     build: .
-    image: ${MARKET_IMAGE:-fruitpop-market:local}
+    image: ${MARKET_IMAGE:-zcommerce:local}
     volumes:
       - market-backups:/app/backups
     restart: unless-stopped
