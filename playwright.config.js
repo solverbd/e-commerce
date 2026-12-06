@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: './tests',
   workers: 1,
   timeout: 35000,
-  reporter: 'list',
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : 'list',
   use: {
     baseURL,
     viewport: { width: 1440, height: 940 },

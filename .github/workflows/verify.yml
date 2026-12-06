@@ -79,6 +79,32 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome)"
           "$CHROME_BIN" --version
           npx playwright test
+      - name: Annotate failing Java tests without publishing response bodies
+        if: failure()
+        run: |
+          python3 - <<'PYTEST'
+          from pathlib import Path
+          import re, xml.etree.ElementTree as ET
+          for report in sorted(Path('backend/target/surefire-reports').glob('TEST-*.xml')):
+              for case in ET.parse(report).iter('testcase'):
+                  for failure in [*case.findall('failure'), *case.findall('error')]:
+                      cls = case.get('classname', '')
+                      test = case.get('name', '').split('(')[0]
+                      if not re.fullmatch(r'[\w.]+', cls) or not re.fullmatch(r'\w+', test):
+                          continue
+                      trace = failure.text or ''
+                      frames = re.findall(r'\b' + re.escape(cls) + r'\.\w+\(\w+\.java:(\d+)\)', trace)
+                      types = re.findall(r'(?:^|Caused by: )([\w.$]+(?:Error|Exception))(?:[:\s]|$)', trace, re.M)
+                      counts = re.search(r'expected: <(\d+|true|false)> but was: <(\d+|true|false)>', trace)
+                      status = re.search(r' returned (\d{3}):', trace)
+                      detail = ' -> '.join(dict.fromkeys(t.rsplit('.', 1)[-1] for t in types))
+                      if counts:
+                          detail += f' (expected {counts[1]}, got {counts[2]})'
+                      if status:
+                          detail += f' (HTTP {status[1]})'
+                      path = 'backend/src/test/java/' + cls.replace('.', '/') + '.java'
+                      print(f'::error file={path},line={frames[0] if frames else 1}::{test}: {detail}. See the Surefire report for details.')
+          PYTEST
       - name: Test artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4
