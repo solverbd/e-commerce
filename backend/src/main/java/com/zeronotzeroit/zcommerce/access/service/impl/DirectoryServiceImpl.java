@@ -1,5 +1,6 @@
 package com.zeronotzeroit.zcommerce.access.service.impl;
 
+import com.zeronotzeroit.zcommerce.access.service.RolePolicies;
 import static com.zeronotzeroit.zcommerce.utility.Inputs.*;
 
 import com.zeronotzeroit.zcommerce.access.dto.UserDtos.*;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 class DirectoryServiceImpl implements DirectoryService {
 
+    private final RolePolicies roles;
     private final AccessUserRepository users;
     private final StaffAccountRepository legacy;
     private final BootstrapAdmin bootstrap;
@@ -30,11 +32,12 @@ class DirectoryServiceImpl implements DirectoryService {
         AccessUserRepository users,
         StaffAccountRepository legacy,
         BootstrapAdmin bootstrap,
-        ApplicationEventPublisher events
+        ApplicationEventPublisher events, RolePolicies roles
     ) {
         this.users = users;
         this.legacy = legacy;
         this.bootstrap = bootstrap;
+        this.roles = roles;
         this.events = events;
     }
 
@@ -121,7 +124,8 @@ class DirectoryServiceImpl implements DirectoryService {
     @Override
     @Transactional(readOnly = true)
     public Detail me(StaffPrincipal actor) {
-        return Detail.from(users.findById(actor.userId()).orElseThrow(DirectoryServiceImpl::missing));
+        var u=users.findById(actor.userId()).orElseThrow(DirectoryServiceImpl::missing);
+        return new Detail(User.from(u),u.revision(),actor.permissions(),roles.get(u.role()).permissions());
     }
 
     @Override
@@ -146,7 +150,7 @@ class DirectoryServiceImpl implements DirectoryService {
     public Detail create(StaffPrincipal actor, Create b) {
         actor.requireManages(b.role());
         require(
-            b.role() == StaffRole.MANAGER || b.role() == StaffRole.SUPER_MANAGEMENT,
+            b.role().storeStaff() && b.role()!=StaffRole.SUPER_ADMIN,
             "Choose a management role. Shops and representatives use their existing onboarding."
         );
         String name = canonical(b.username()),
@@ -156,6 +160,7 @@ class DirectoryServiceImpl implements DirectoryService {
             "Reserved username."
         );
         allowed(b.role(), b.permissions());
+        require(roles.get(b.role()).permissions().containsAll(b.permissions()),"Permission disabled for this role.");
         b.permissions().forEach(actor::require);
         return manageable(
             actor,
@@ -179,7 +184,7 @@ class DirectoryServiceImpl implements DirectoryService {
     }
 
     private Detail manageable(StaffPrincipal actor, AccessUser u) {
-        var assignable = new HashSet<>(Features.ceiling(u.role()));
+        var assignable = new HashSet<>(roles.get(u.role()).permissions());
         assignable.retainAll(actor.permissions());
         return new Detail(User.from(u), u.revision(), u.permissions(), Set.copyOf(assignable));
     }
@@ -194,11 +199,46 @@ class DirectoryServiceImpl implements DirectoryService {
         var current = u.permissions();
         boolean reactivating = !u.getIsActive() && b.active();
         // Retaining or explicitly revoking is not granting. Reactivation grants effective access anew.
-        for (String key : b.permissions()) if (reactivating || !current.contains(key)) actor.require(key);
+        var roleFeatures=roles.get(u.role()).permissions();
+        for (String key : b.permissions()) if (reactivating || !current.contains(key)) {
+            actor.require(key);
+            require(roleFeatures.contains(key),"Permission disabled for this role.");
+        }
         if (current.equals(b.permissions()) && u.getIsActive().equals(b.active())) return manageable(actor, u);
         u.setPolicy(b.permissions(), b.active());
         users.flush();
         events.publishEvent(new AccountAccessChanged(u.role(), u.subject()));
+        return manageable(actor, u);
+    }
+
+    @Override
+    public Detail reassign(StaffPrincipal actor, String id, RoleChange b) {
+        if (actor.role() != StaffRole.SUPER_ADMIN) throw new ResponseStatusException(
+            HttpStatus.FORBIDDEN,
+            "Super admin only."
+        );
+        var u = editable(actor, id);
+        var previous = u.role();
+        require(
+            previous.storeStaff() &&
+                !u.subject().equals("manager") &&
+                b.role().storeStaff() &&
+                b.role() != StaffRole.SUPER_ADMIN,
+            "Only named store staff can change job roles. Shop, desk and bootstrap identities are fixed."
+        );
+        if (u.revision() != b.expectedRevision()) throw new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "Account changed. Reload before assigning a role."
+        );
+        if (previous != b.role()) {
+            // A job change never implicitly grants extra features and never replaces the login identity.
+            var retained = new HashSet<>(u.permissions());
+            retained.retainAll(roles.get(previous).permissions());
+            retained.retainAll(roles.get(b.role()).permissions());
+            u.reassign(b.role(), retained);
+            users.flush();
+            events.publishEvent(new AccountAccessChanged(previous, u.subject()));
+        }
         return manageable(actor, u);
     }
 

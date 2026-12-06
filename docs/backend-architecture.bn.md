@@ -74,3 +74,18 @@ Z Commerce-এর API ও React ক্লায়েন্ট [Standard-Rest-API-a
 `schema.sql` পুরোনো দোকান বা অর্ডারের primary key বদলায় না। `audit_actors` পুরোনো string পরিচয় ও ভূমিকার জোড়াকে স্থায়ী সংখ্যায় মেলায়; `inventory_edits` প্রতি পণ্যের প্রথম ও সর্বশেষ কর্মী, সময় ও revision রাখে। এটি **সম্পূর্ণ পরিবর্তন-ইতিহাস নয়**, আর stock reservation-কে staff edit হিসেবে দেখায় না। পুরোনো সারির জন্য কাল্পনিক সম্পাদক বানানো হয় না। JDBC ও JPA একই datasource/transaction manager ব্যবহার করে; Hibernate-কে পুরোনো টেবিল পুনর্গঠনের অনুমতি দেওয়া নেই।
 
 আপগ্রেডের আগে [ব্যাকআপ নিয়ে DB ছাড়াই ফাইল যাচাই করুন](backup-restore.bn.md)। নতুন backup-এ দুটি অডিট টেবিল থাকে, JWT বা সচল সেশন থাকে না। আগের flat package থেকে আপগ্রেড করলে অ্যাপ বন্ধ করে পুরোনো compiled class সরিয়ে **clean build** নিন; MySQL বা `.data` মুছবেন না। প্রকল্পের মূলে `mvn -f backend/pom.xml clean`, তারপর `npm run build` (backup-এর source bundle আবার বানায়) ও `mvn -f backend/pom.xml package`। IntelliJ-তে Maven project reload করুন এবং Lombok annotation processing সক্রিয় রাখুন। পরীক্ষার জন্য [এক MySQL-এ নিরাপদ যাচাইয়ের নির্দেশনা](verification.md) অনুসরণ করুন; মাসের দোকানের DB-তে টেস্ট চালাবেন না।
+
+## Marketplace API (`/api/v1`)
+
+| পথ | অনুমতি ও আচরণ |
+|---|---|
+| `POST /account/register`, `/account/login` | Customer realm: নাম/ইমেইল/password দিয়ে registration; email/password দিয়ে আলাদা opaque ৮ ঘণ্টার bearer। কেবল hash রাখা হয়; staff JWT নয়। |
+| `GET /account/me`, `POST /account/logout` | শুধু ক্রেতার bearer; logout-এ 204। |
+| `GET /account/orders`, `POST /account/orders`, `GET /account/orders/{id}` | নিজের paged history, account-bound checkout, receipt। Owner server principal থেকে; guest credentials বা body-র `buyerId` থেকে নয়। |
+| `GET/POST /account/chats`, `GET/POST /account/chats/{id}` | নিজের সাম্প্রতিক thread, তৈরি, পড়া ও message/handoff। Staff desk-এর পৃথক authentication লাগে। |
+| `POST /auth/staff-login`, `/auth/vendor-login` | একই username/password DTO, কিন্তু অন্য portal-এর account গ্রহণ করে না। Vendor কেবল Multi-তে। পুরোনো `/auth/login` এবং legacy API-তেও resource scope প্রযোজ্য। |
+| `GET /access/roles`, `PUT /access/roles/{role}` | Super Admin; `expectedRevision` ও `permissions`। Root policy immutable, stale edit 409। |
+| `PUT /access/users/{id}/role` | কেবল Super Admin। `expectedRevision`, `role`। শুধু named store staff-এর job বদলানো যায়; user ID/credential থাকে, অমিল grant বাদ যায়। |
+| `GET /staff/workspace?view=pulse` | `overview` grant। Scoped metrics, সাত দিন, প্রয়োজনীয় grant থাকলে সাম্প্রতিক order ও stock warning। Customer/connection directory ফেরায় না। |
+| `POST /staff/reports/{id}/generate?from=YYYY-MM-DD&to=YYYY-MM-DD` | `reports` এবং report-এর data feature; JSON `requestKey` (৩২–৬৪ alphanumeric/hyphen)। স্পষ্ট generate-এ operation notification; `GET /staff/reports/{id}` read-only। |
+| `POST /staff/events/deliveries/{id}/retry` | `integrations`; শুধু নিশ্চিত প্রত্যাখ্যান, live settings/recipient আবার যাচাই ও একই delivery ID। |

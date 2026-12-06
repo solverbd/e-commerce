@@ -18,7 +18,7 @@
 
 **নাম বদলের পর:** ডাউনলোডের নাম `zcommerce-…` হলেও `.fpop` আর্কাইভের format বদলায়নি। আগের কপি, তার আসল চাবি ও storage path রাখুন; নতুন নামে ফাইল বা ডেটাবেজ বানানোর দরকার নেই।
 
-**কী থাকে?** `.fpop`-এ AES-256-GCM দিয়ে সুরক্ষিত সোর্স প্যাকেট, টেবিলের কাঠামো (`schema.sql`), একই সময়ের সারিগুলি, এবং *manifest* অর্থাৎ কোন টেবিলে কত সারি ছিল তার তালিকা। কোডের এই সংস্করণে ৩৬টি টেবিল; `audit_actors`, `inventory_edits`, `access_users` ও `access_grants`-ও থাকে। কর্মীর JWT, signing key ও সচল সেশন থাকে না। ছবি, অনুমোদিত কোড ও লকের ফাইল থাকে; `.git`, `.env`, সার্ভারের গোপন environment, MySQL-এর পুরো volume, পুরোনো archive বা TLS certificate থাকে না। ভেতরে কিন্তু গ্রাহকের তথ্য, ব্যক্তিগত কুপন ও পাসওয়ার্ডের hash থাকে—এটি প্রকাশ্য ফাইল নয়। অনলাইনের “unzip” সাইটে দেবেন না।
+**কী থাকে?** `.fpop`-এ AES-256-GCM দিয়ে সুরক্ষিত সোর্স প্যাকেট, টেবিলের কাঠামো (`schema.sql`), একই সময়ের সারিগুলি, এবং *manifest* অর্থাৎ কোন টেবিলে কত সারি ছিল তার তালিকা। কোডের এই সংস্করণে ৪২টি টেবিল; customer account/order/chat সংযোগ, role policy, order mail consent ও event outbox সহ `audit_actors`, `inventory_edits`, `access_users` ও `access_grants`-ও থাকে। কর্মীর JWT, signing key ও সচল সেশন থাকে না। ছবি, অনুমোদিত কোড ও লকের ফাইল থাকে; `.git`, `.env`, সার্ভারের গোপন environment, MySQL-এর পুরো volume, পুরোনো archive বা TLS certificate থাকে না। ভেতরে কিন্তু গ্রাহকের তথ্য, ব্যক্তিগত কুপন ও পাসওয়ার্ডের hash থাকে—এটি প্রকাশ্য ফাইল নয়। অনলাইনের “unzip” সাইটে দেবেন না।
 
 **কপির অখণ্ডতা:** উৎস ও বাহ্যিক ডিস্কের ফাইলের SHA-256 (ফাইলের আঙুলের ছাপ) মেলান। Windows: `Get-FileHash "$HOME\ZCommercePrivate\week1.fpop" -Algorithm SHA256`; Linux: `sha256sum "$HOME/ZCommercePrivate/week1.fpop"`; Mac: `shasum -a 256 "$HOME/ZCommercePrivate/week1.fpop"`। প্রয়োজনে মাসের DB-তে শুধু পড়ুন: `SELECT id, sha256 FROM backup_runs WHERE state_name='Ready' ORDER BY created_at DESC;`। ডাউনলোডের UUID-র সঙ্গে `id` মিলিয়ে নেবেন। হ্যাশ মিললেও চাবি ঠিক কি না নিচের ধাপে পরীক্ষা করতে হবে।
 
@@ -48,7 +48,7 @@ py="$HOME/ZCommercePrivate/restore-tools/bin/python"
 
 Ubuntu-তে `venv` অনুপস্থিত হলে `sudo apt install python3-venv` দিয়ে আবার করুন। পরের সপ্তাহে tools আবার বসাবেন না; নতুন terminal হলে শুধু `$py = ...` বা `py=...`-এর লাইনটি দিন।
 
-`Backup key:` প্রম্পটে archive নেওয়ার সময়কার চাবি দিন (লেখা দেখাবে না)। আগে থেকে `BACKUP_KEY` set থাকলে প্রোগ্রাম সেটি নেয়; ভুল চাবি set করে রাখবেন না। নতুন কপিতে `Verified 36 tables and project sources, snapshot …` চাই। পুরোনো archive তার নিজের manifest ও schema ব্যবহার করে, তাই সেখানে আগের সংখ্যা (যেমন ৩২) স্বাভাবিক। এতে GCM যাচাই, ZIP পরীক্ষা, সোর্সের schema ও manifest-এর সারি গোনা হয়। `--project-zip` শুধু **নতুন** ফাইল বানায়; আবার চালালে নতুন নাম দিন বা এই অপশন বাদ দিন। এতে এনক্রিপশনবিহীন প্রকল্পের সোর্স থাকে; ব্যক্তিগত রিপোজিটরির মতোই সুরক্ষিত রাখুন।
+`Backup key:` প্রম্পটে archive নেওয়ার সময়কার চাবি দিন (লেখা দেখাবে না)। আগে থেকে `BACKUP_KEY` set থাকলে প্রোগ্রাম সেটি নেয়; ভুল চাবি set করে রাখবেন না। নতুন কপিতে `Verified 42 tables and project sources, snapshot …` চাই। পুরোনো archive তার নিজের manifest ও schema ব্যবহার করে, তাই সেখানে আগের সংখ্যা (যেমন ৩২ বা ৩৬) স্বাভাবিক। এতে GCM ও ZIP যাচাই হয়। সোর্সের schema, manifest-এ প্রতিটি টেবিল ঠিক একবার আছে কি না, এবং টেবিল অনুযায়ী সারির সংখ্যা মেলে কি না দেখা হয়। `--project-zip` শুধু **নতুন** ফাইল বানায়; আবার চালালে নতুন নাম দিন বা এই অপশন বাদ দিন। এতে এনক্রিপশনবিহীন প্রকল্পের সোর্স থাকে; ব্যক্তিগত রিপোজিটরির মতোই সুরক্ষিত রাখুন।
 
 ## ৪. কেবল বিপর্যয়ে: একই নামের খালি MySQL-এ পুনরুদ্ধার
 
@@ -84,3 +84,5 @@ SELECT backup_auto FROM market_policy;
 ব্যক্তিগত খাতায় ফাইলের তারিখ/আঙুলের ছাপ, ফেরাতে কত সময় লেগেছে, নির্বাচিত অঙ্ক এবং ফল লিখুন। এটি বিক্রি চালুর অনুমতি নয়। কপির সময়ের পরের লেনদেন মেলান, private environment ও backup key ফিরিয়ে দিন। দায়িত্বপ্রাপ্ত ব্যক্তি যাচাই করার পরেই একটিমাত্র backend চালান ও প্রয়োজনীয় সংযোগ খুলুন।
 
 [এক মাসের খাতায় ফিরুন](local-month.bn.md) · [সফটওয়্যারের আলাদা পরীক্ষার নিয়ম](verification.md)
+
+নতুন `commerce_deliveries`-এ pending/sending ইমেইল ও চ্যাট webhook recovery-তে `Skipped` হয়। Account ও staff session ফেরে না। পুরোনো ৩৬-table archive-এ এই queue না থাকলেও আগের recovery শর্ত অপরিবর্তিত।

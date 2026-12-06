@@ -2,6 +2,18 @@ import React, { useEffect, useState } from 'react';
 import { envelope, request } from '../../api/client.js';
 import { ErrorNote, Field, Kicker, Modal, Status } from '../../ui';
 
+import RolePolicies from './RolePolicies';
+
+const jobs = [
+  'MANAGER',
+  'SUPER_MANAGEMENT',
+  'ADMIN',
+  'ACCOUNTANT',
+  'DIGITAL_MARKETER',
+  'PRODUCT_MANAGER',
+  'CUSTOMER_SERVICE',
+  'SALESPERSON',
+];
 const users = '/access/users';
 const title = (s) => s.toLowerCase().replaceAll('_', ' ');
 
@@ -45,6 +57,7 @@ export default function Directory({ token, role }) {
           </button>
         )}
       </div>
+      {role === 'Super Admin' && <RolePolicies token={token} />}
       <div className="work-panel padded">
         <form
           className="studio-actions"
@@ -128,7 +141,14 @@ export default function Directory({ token, role }) {
         )}
       </div>
       {editing && (
-        <Account key={editing} id={editing} token={token} close={() => edit(null)} saved={saved} />
+        <Account
+          root={role === 'Super Admin'}
+          key={editing}
+          id={editing}
+          token={token}
+          close={() => edit(null)}
+          saved={saved}
+        />
       )}
       {creating && (
         <NewAccount
@@ -144,7 +164,7 @@ export default function Directory({ token, role }) {
     </>
   );
 }
-function Account({ id, token, close, saved }) {
+function Account({ id, token, close, saved, root }) {
   const path = users + '/' + encodeURIComponent(id);
   const [d, setD] = useState(null),
     [error, fail] = useState(''),
@@ -173,7 +193,7 @@ function Account({ id, token, close, saved }) {
       await request(path + '/' + route, { method: 'PUT', token, body });
       saved();
     } catch (e) {
-      if (route === 'permissions' && e.status === 409) {
+      if (['permissions', 'role'].includes(route) && e.status === 409) {
         // Never replay a stale draft. Fetch the committed policy before allowing another edit.
         setD(null);
         reload((n) => n + 1);
@@ -206,6 +226,33 @@ function Account({ id, token, close, saved }) {
             <br />
             User ID: {d.user.userId}
           </p>
+          {root && jobs.includes(d.user.role) && d.user.username !== 'manager' && (
+            <form
+              className="stack-form"
+              onSubmit={(e) =>
+                submit(e, 'role', {
+                  role: e.currentTarget.elements.job.value,
+                  expectedRevision: d.revision,
+                })
+              }
+            >
+              <Field label="Assigned job role">
+                <select name="job" defaultValue={d.user.role}>
+                  {jobs.map((j) => (
+                    <option key={j} value={j}>
+                      {title(j)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <small>
+                Changing the job retains only compatible grants. Assign any new features separately.
+              </small>
+              <button disabled={busy} className="button light small">
+                Change job role
+              </button>
+            </form>
+          )}
           {d.user.role !== 'REPRESENTATIVE' && (
             <form className="stack-form" onSubmit={(e) => submit(e, 'email', { email })}>
               <Field label="Account email">
@@ -343,6 +390,14 @@ function NewAccount({ role, token, close, saved }) {
         <Field label="Role">
           <select name="role">
             <option value="MANAGER">Management</option>
+            {role === 'Super Admin' &&
+              jobs
+                .filter((j) => !['SUPER_MANAGEMENT', 'MANAGER'].includes(j))
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {title(r)}
+                  </option>
+                ))}
             {role === 'Super Admin' && <option value="SUPER_MANAGEMENT">Super management</option>}
           </select>
         </Field>

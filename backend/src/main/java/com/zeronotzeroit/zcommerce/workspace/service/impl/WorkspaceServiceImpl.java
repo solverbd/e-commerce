@@ -2,6 +2,7 @@ package com.zeronotzeroit.zcommerce.workspace.service.impl;
 
 import static com.zeronotzeroit.zcommerce.utility.Inputs.*;
 
+import com.zeronotzeroit.zcommerce.notifications.CommerceEvents;
 import com.zeronotzeroit.zcommerce.access.service.DirectoryService;
 import com.zeronotzeroit.zcommerce.authentication.AccountAccessChanged;
 import com.zeronotzeroit.zcommerce.authentication.Credentials;
@@ -24,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class WorkspaceServiceImpl implements WorkspaceService {
+    private final CommerceEvents notices;
+    private final SalesPulse pulse;
 
     final MarketRepository db;
     private final ApplicationEventPublisher events;
@@ -48,7 +51,7 @@ class WorkspaceServiceImpl implements WorkspaceService {
         Studio studio,
         Coupons coupons,
         CollectionService lists,
-        CatalogRepository catalog
+        CatalogRepository catalog, CommerceEvents notices, SalesPulse pulse
     ) {
         this.directory = directory;
         this.db = db;
@@ -61,6 +64,8 @@ class WorkspaceServiceImpl implements WorkspaceService {
         this.coupons = coupons;
         this.lists = lists;
         this.catalog = catalog;
+        this.notices = notices;
+        this.pulse = pulse;
     }
 
     @Override
@@ -88,6 +93,12 @@ class WorkspaceServiceImpl implements WorkspaceService {
         var s = actor.workspace();
         boolean admin = s.admin();
         String vendor = s.vendor();
+        if (view.equals("pulse")) {
+            s.require("overview");
+            var metrics=metrics(s,true);
+            if (s.can("orders")) metrics.put("orders",lists.orders(s,Map.of("size","5")).content());
+            return metrics;
+        }
         var out = new LinkedHashMap<String, Object>();
         out.put("demo", demo);
         out.put("role", s.role().label());
@@ -110,19 +121,7 @@ class WorkspaceServiceImpl implements WorkspaceService {
                 Map.of("id",row.get("id"), "name",row.get("name"), "active",row.get("active"))).toList());
             out.put("vendorsTotal", shops.totalElements());
         }
-        if (s.can("overview")) {
-            var stats = admin
-                ? db.one(
-                      "SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN status NOT IN ('Cancelled','Awaiting payment') THEN total ELSE 0 END),0) AS order_value FROM market_orders"
-                  )
-                : db.one(
-                      "SELECT COUNT(DISTINCT o.id) AS orders,COALESCE(SUM(CASE WHEN o.status NOT IN ('Cancelled','Awaiting payment') THEN l.price*l.quantity ELSE 0 END),0) AS order_value FROM market_orders o JOIN order_lines l ON o.id=l.order_id WHERE l.vendor_id=?",
-                      vendor
-                  );
-            stats.putAll(catalog.stockSummary(admin ? null : vendor));
-            out.put("stats", stats);
-            if (s.can("inventory")) out.put("stockWarnings",lists.inventory(s, Map.of("status","Low stock","size","4")).content());
-        }
+        if (s.can("overview")) out.putAll(metrics(s,view.isEmpty() || view.equals("overview")));
         if (s.can("orders")) {
             var orders = lists.orders(s, view.equals("orders") ? params : empty);
             out.put("orders", orders.content()); out.put("ordersTotal", orders.totalElements());
@@ -164,6 +163,7 @@ class WorkspaceServiceImpl implements WorkspaceService {
                 c.put("requiredKeys", Connections.KEYS.get(code));
             }
             out.put("integrations", connections);
+            out.put("deliveryActivity", notices.activity());
             out.put("events", db.rows("SELECT * FROM integration_events ORDER BY created_at DESC LIMIT 30"));
         } else if (admin && s.can("orders")) {
             out.put("couriers", db.rows("SELECT code,name FROM integrations WHERE enabled=true AND kind='Shipping' ORDER BY name"));
@@ -190,11 +190,34 @@ class WorkspaceServiceImpl implements WorkspaceService {
         return out;
     }
 
+    private Map<String, Object> metrics(StaffPrincipal s, boolean includeWeek) {
+        boolean admin = s.admin();
+        String vendor = s.vendor();
+        var out = new HashMap<String, Object>();
+        var stats = admin
+            ? db.one(
+                  "SELECT COUNT(*) AS orders,COALESCE(SUM(CASE WHEN status NOT IN ('Cancelled','Awaiting payment') THEN total ELSE 0 END),0) AS order_value FROM market_orders"
+              )
+            : db.one(
+                  "SELECT COUNT(DISTINCT o.id) AS orders,COALESCE(SUM(CASE WHEN o.status NOT IN ('Cancelled','Awaiting payment') THEN l.price*l.quantity ELSE 0 END),0) AS order_value FROM market_orders o JOIN order_lines l ON o.id=l.order_id WHERE l.vendor_id=?",
+                  vendor
+              );
+        stats.putAll(catalog.stockSummary(admin ? null : vendor));
+        out.put("stats", stats);
+        if (includeWeek) out.put("salesPulse", pulse.week(s));
+        if (s.can("inventory")) out.put(
+            "stockWarnings",
+            lists.inventory(s, Map.of("status", "Low stock", "size", "4")).content()
+        );
+        return out;
+    }
+
     @Override
     @Transactional
     public Map<String, String> saveVendor(Map<String, Object> b, StaffPrincipal actor) {
         var user = actor.workspace();
         var locked = studio.lockPolicy();
+        if (!user.admin()) require("Multi".equals(locked.get("vendorMode")),"Shop portal is closed in single-vendor mode.");
         String id = val(b, "id");
         user.requireShop(id);
         String name = field(b, "name", 2, 90),
@@ -267,6 +290,7 @@ class WorkspaceServiceImpl implements WorkspaceService {
     public Map<String, Boolean> pack(String id, StaffPrincipal actor) {
         var s = actor.workspace();
         require(!s.admin(), "Use the order status menu instead.");
+        db.one("SELECT id FROM market_policy WHERE id=1 AND vendor_mode='Multi' FOR SHARE");
         // Check ownership in the locking query, before reading state or returning any order-specific message.
         var order = db.one("""
             SELECT o.status FROM market_orders o WHERE o.id=? AND EXISTS
@@ -298,7 +322,10 @@ class WorkspaceServiceImpl implements WorkspaceService {
     @Transactional
     public Map<String, Boolean> settings(Map<String, Object> b, StaffPrincipal actor) {
         actor.requireManager();
-        if (b.containsKey("vendorMode")) studio.savePolicy(b);
+        if (b.containsKey("vendorMode") && studio.savePolicy(b)) {
+            // Even an idle owner's token must not revive after Single -> Multi. Roll back together on an invalid settings save.
+            db.write("UPDATE access_users SET revision=revision+1,update_at=UTC_TIMESTAMP(6),update_by=? WHERE role_name='VENDOR'",actor.actorId());
+        }
         String name = field(b, "name", 2, 40),
             email = field(b, "supportEmail", 4, 120),
             courier = val(b, "preferredCourier");

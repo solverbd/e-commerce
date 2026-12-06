@@ -8,6 +8,7 @@ import com.zeronotzeroit.zcommerce.testing.MysqlFixture;
 import com.zeronotzeroit.zcommerce.bootstrap.MarketSeed;
 import com.zeronotzeroit.zcommerce.repository.MarketRepository;
 import com.zeronotzeroit.zcommerce.testing.FixtureTime;
+import com.zeronotzeroit.zcommerce.studio.service.impl.Studio;
 import java.net.URI;
 import java.net.http.*;
 import java.time.Duration;
@@ -54,7 +55,8 @@ abstract class MarketHttpFixture {
             "--app.admin-password=" + managerPassword,
             "--SUPER_ADMIN_EMAIL=" + (directoryFixture() ? "root@example.test" : ""),
             "--SUPER_ADMIN_PASSWORD=" + (directoryFixture() ? rootPassword : ""),
-            "--app.live=false", "--ENABLE_LIVE_MAIL=false",
+            "--app.live=false", "--ENABLE_LIVE_MAIL=false", "--ENABLE_COMMERCE_MAIL=false",
+            "--NEWSLETTER_TEST_RECIPIENT=", "--COMMERCE_OPERATIONS_EMAIL=ops@example.test",
             "--server.port=0",
             "--server.address=127.0.0.1",
             "--spring.datasource.url=" + mysql.url(),
@@ -83,6 +85,32 @@ abstract class MarketHttpFixture {
     @AfterAll
     void stop() {
         if (context != null) context.close();
+    }
+
+    Map<String, Object> basket(String method, List<Map<String, Object>> items) {
+        var b = new LinkedHashMap<String, Object>();
+        b.put("requestKey", UUID.randomUUID().toString());
+        b.put("name", "Sample Buyer");
+        b.put("phone", "01700000000");
+        b.put("address", "House 12, Test Road");
+        b.put("area", "Dhanmondi");
+        b.put("paymentMethod", method);
+        b.put("items", items);
+        return b;
+    }
+
+    Map<String, Object> item(String id, int quantity) {
+        return Map.of("productId", id, "quantity", quantity);
+    }
+
+    JsonNode order(String method) throws Exception {
+        return ok("/orders", basket(method, List.of(item("mango", 2), item("strawberry", 1))), null);
+    }
+
+    Map<String, Object> config() {
+        var c = db.settings();
+        c.putAll(context.getBean(Studio.class).policy());
+        return c;
     }
 
     HttpResponse<String> call(String path, Object body, String token) throws Exception {

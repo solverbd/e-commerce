@@ -14,9 +14,9 @@ public record StaffPrincipal(StaffRole role, String subject, int actorId, String
     public java.util.Set<StaffRole> managedRoles() {
         require("access");
         return switch (role) {
-            case SUPER_ADMIN -> java.util.Set.of(StaffRole.SUPER_MANAGEMENT, StaffRole.MANAGER, StaffRole.VENDOR, StaffRole.REPRESENTATIVE);
+            case SUPER_ADMIN -> java.util.EnumSet.complementOf(java.util.EnumSet.of(StaffRole.SUPER_ADMIN));
             case SUPER_MANAGEMENT -> java.util.Set.of(StaffRole.MANAGER, StaffRole.VENDOR, StaffRole.REPRESENTATIVE);
-            case MANAGER -> java.util.Set.of(StaffRole.VENDOR, StaffRole.REPRESENTATIVE);
+            case MANAGER, ADMIN -> java.util.Set.of(StaffRole.VENDOR, StaffRole.REPRESENTATIVE);
             default -> throw new ResponseStatusException(FORBIDDEN, "Directory management is not allowed.");
         };
     }
@@ -25,7 +25,7 @@ public record StaffPrincipal(StaffRole role, String subject, int actorId, String
     }
     @Override public String getName() { return subject; }
 
-    public boolean admin() { return role == StaffRole.MANAGER || role == StaffRole.SUPER_MANAGEMENT || role == StaffRole.SUPER_ADMIN; }
+    public boolean admin() { return role.storeStaff(); }
     public String vendor() { return role == StaffRole.VENDOR ? subject : ""; }
 
     public StaffPrincipal workspace() {

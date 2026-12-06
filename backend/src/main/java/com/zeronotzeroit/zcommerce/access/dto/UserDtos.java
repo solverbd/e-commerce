@@ -48,5 +48,7 @@ public final class UserDtos {
         @NotNull @Size(max = 32) Set<@NotBlank @Size(max = 32) String> permissions
     ) {}
 
+    public record RoleChange(@NotNull @PositiveOrZero Integer expectedRevision, @NotNull StaffRole role) {}
+
     public record EmailChange(@Email @NotBlank @Size(max = 120) String email) {}
 }

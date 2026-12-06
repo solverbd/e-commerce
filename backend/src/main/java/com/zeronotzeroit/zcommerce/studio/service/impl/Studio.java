@@ -93,8 +93,8 @@ public class Studio {
         }
     }
 
-    public void savePolicy(Map<String, Object> b) {
-        lockPolicy();
+    public boolean savePolicy(Map<String, Object> b) {
+        var old = lockPolicy();
         if (b.containsKey("defaultTemplateId")) {
             String template = field(b, "defaultTemplateId", 0, 42);
             if (!template.isEmpty()) db.one("SELECT id FROM stationery_templates WHERE id=?", template);
@@ -132,6 +132,7 @@ public class Studio {
             layout,
             field(b, "invoiceFooter", 0, 300)
         );
+        return !mode.equals(old.get("vendorMode"));
     }
 
     public List<Map<String, Object>> catalog(Map<String, Object> cfg) {

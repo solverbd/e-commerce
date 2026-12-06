@@ -4,7 +4,7 @@
 
 **লক্ষ্য:** Z Commerce এখন ঢাকায় পণ্য কেনাবেচার সাধারণ মার্কেটপ্লেস। ফল একটি নমুনা ক্যাটালগ, পণ্যের ধরন নয়। একই দোকানে খাতা, পোশাক বা ইলেকট্রনিকসও তালিকাভুক্ত করা যায়। একাধিক দোকানের পণ্য এক কার্টে যায়; মজুত, মূল্য, ডেলিভারি ও বিক্রির হিসাব সার্ভারে নির্ধারিত হয়। **Settings → Vendor mode** থেকে Single ও Multi দুদিকেই ফেরা যায়।
 
-**সংস্করণ ও পরিসর:** [PR #৯](https://github.com/solverbd/e-commerce/pull/9) পর্যন্ত মার্জ হওয়া কাজ এবং তার পরের এই শাখায় নাম ও প্যাকেজ পরিবর্তন একই নথিতে আছে। শাখার পরীক্ষা আর `main`-এর release এক নয়। এই সংস্করণের checkout মজুতযোগ্য, পাঠানো যায় এমন পণ্য এবং BDT/ঢাকা ডেলিভারির জন্য। ডিজিটাল ফাইল সরবরাহ, subscription billing, service booking, SKU variant বা দেশভেদে করের পৃথক workflow এখনও নেই।
+**সংস্করণ ও পরিসর:** [PR #১০](https://github.com/solverbd/e-commerce/pull/10) পর্যন্ত মার্জ হওয়া কাজ এবং এই শাখার marketplace সম্প্রসারণ একই নথিতে আছে। শাখার পরীক্ষা আর `main`-এর release এক নয়। এই সংস্করণের checkout মজুতযোগ্য, পাঠানো যায় এমন পণ্য এবং BDT/ঢাকা ডেলিভারির জন্য। ডিজিটাল ফাইল সরবরাহ, subscription billing, service booking, SKU variant বা দেশভেদে করের পৃথক workflow এখনও নেই।
 
 **সূচি:** [কাজের ইতিহাস](#history) · [আর্কিটেকচার](#architecture) · [ভূমিকা](#access) · [ফিচার ও মানদণ্ড](#features) · [API](#api) · [ডেটা ও অডিট](#data) · [পরিচালনা](#operations) · [বাইরের সেবা](#integrations) · [যাচাইয়ের ফল](#verification)
 
@@ -23,6 +23,7 @@
 | [PR #7 — রিকোয়ারমেন্ট ও আর্কিটেকচার](https://github.com/solverbd/e-commerce/pull/7) | প্রয়োজন, architecture ও যাচাইয়ের প্রমাণের মূল বাংলা নথি। |
 | [PR #8 — সাধারণ পণ্য ও user directory](https://github.com/solverbd/e-commerce/pull/8) | পণ্যনিরপেক্ষ storefront, feature package, user identity ও delegated permission। |
 | [PR #9 — permission ও একই MySQL](https://github.com/solverbd/e-commerce/pull/9) | অর্পিত অনুমতির সীমা ও desk account সংশোধন; দোকানের তথ্য না বদলে CI-তে পূর্ণ পরীক্ষা। |
+| [PR #10 — Z Commerce](https://github.com/solverbd/e-commerce/pull/10) | নতুন পণ্য ও Java প্যাকেজের নাম; আগের MySQL, Compose volume ও রসিদের সামঞ্জস্য। |
 
 **PR #৮-এ:** ক্যাটাগরি/ছবি/সম্পাদনা ও storefront পণ্যনিরপেক্ষ; feature-ভিত্তিক Java প্যাকেজ; কর্মীর একক পরিচয়, অধস্তনকে permission দেওয়া, প্রত্যাহার, workspace projection ও মেনু; additive DB upgrade ও সংশ্লিষ্ট পরীক্ষা। আগের ৪ দোকান, ১০ ফল, ID, রসিদ এবং settings toggle রাখা হয়েছে।
 
@@ -35,7 +36,7 @@
 এটি **ফিচারভিত্তিক মডিউলে সাজানো একটি Spring Boot অ্যাপ্লিকেশন**, আলাদা microservice-এর সমষ্টি নয়। দাম, মজুত, অর্ডার, অনুমতি ও হিসাবের চূড়ান্ত সিদ্ধান্ত সার্ভারের। ব্রাউজারের কার্ট বা তার গণনা বিক্রির রেকর্ড নয়।
 
 ```text
-Guest / Super Admin / Super Management / Management / Vendor / Representative
+Guest / Customer / Store staff / Super Admin / Vendor / Representative
                     |
               React storefront & workspaces
                     |  relative /api/v1 (older clients: /api)
@@ -82,9 +83,11 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 
 | ব্যবহারকারী | অনুমোদিত কাজ | যে সীমানাটি জরুরি |
 |---|---|---|
-| ক্রেতা / অতিথি | প্রকাশ্য ক্যাটালগ, কার্ট, checkout, নিজের রসিদ ও tracking, কেনা পণ্যের review, ব্যক্তিগত chat | কর্মীর অ্যাকাউন্ট লাগে না। Order ID + একই delivery mobile বা private receipt token দিয়ে tracking; সব অর্ডার বা সব কুপনের প্রকাশ্য তালিকা নেই। মোবাইল নম্বর এখানে OTP-যাচাইকৃত পরিচয় নয়। |
+| অতিথি | প্রকাশ্য ক্যাটালগ, কার্ট, checkout, নিজের রসিদ ও tracking, কেনা পণ্যের review, ব্যক্তিগত chat | কর্মীর অ্যাকাউন্ট লাগে না। Order ID + একই delivery mobile বা private receipt token দিয়ে tracking; সব অর্ডার বা সব কুপনের প্রকাশ্য তালিকা নেই। মোবাইল নম্বর এখানে OTP-যাচাইকৃত পরিচয় নয়। |
 | Management (`MANAGER`) · `/#manage` | বরাদ্দ থাকলে: সব দোকানের পণ্য/অর্ডার, গ্রাহক-কুপন, কর্মী, হিসাব, রিপোর্ট, সাপোর্ট, সংযোগ, সেটিংস ও ব্যাকআপ | শুধু UI নয়, server-এ feature ও resource scope দুটোই যাচাই হয়। সার্ভারের গোপন চাবি frontend-এ পাঠানোর প্রয়োজন নেই। |
-| ভেন্ডর · `/#vendor-portal` | নিজের দোকানের প্রোফাইল, পণ্য/স্টক, অর্ডারের নিজের লাইন pack, নিজের রিপোর্ট ও পোস্টার | বহু দোকানের অর্ডারে নিজের অংশ ও subtotal দেখেন; অন্য দোকানের মজুত, পূর্ণ অর্ডারের অঙ্ক, গ্রাহকের কুপন, payroll বা backup নয়। |
+| নিবন্ধিত ক্রেতা · `/#account` | নিজের paged order history, receipt, payment ও সহায়তা | লগইন করে checkout-এ owner link হয়; legacy phone/email দিয়ে claim নয়। |
+| চাকরিভিত্তিক কর্মী · `/#manage` | Admin, Accountant, Digital Marketer, Product Manager, Customer Service, Salesperson | Role ceiling, root policy ও ব্যক্তির grant-এর ছেদ। Role বদলে নতুন feature নিজে থেকে নয়। |
+| ভেন্ডর (শুধু Multi) · `/#vendor-portal` | নিজের দোকানের প্রোফাইল, পণ্য/স্টক, অর্ডারের নিজের লাইন pack, নিজের রিপোর্ট ও পোস্টার | বহু দোকানের অর্ডারে নিজের অংশ ও subtotal দেখেন; অন্য দোকানের মজুত, পূর্ণ অর্ডারের অঙ্ক, গ্রাহকের কুপন, payroll বা backup নয়। |
 | প্রতিনিধি · `/#desk` | সক্রিয় ও support-enabled কর্মী email/password দিয়ে handoff queue, কথোপকথন নেওয়া, উত্তর ও close | নিজের বরাদ্দের সীমা প্রযোজ্য; অন্য প্রতিনিধির বরাদ্দ, inventory, ledger বা ম্যানেজারের অধিকার পান না। |
 
 **স্থায়ী পরিচয়:** যাঁরা staff login করেন তাঁদের প্রত্যেকের আলাদা `userId` (UUID), `userCode` (`U-` + UUID), canonical username ও email। চারটিতেই DB uniqueness; username ও email ছোট হাতের অক্ষরে সংরক্ষণ। আগের ম্যানেজারের username `manager`, দোকানের username পুরোনো shop ID, প্রতিনিধির directory username `desk.<employeeId>`; প্রতিনিধির sign-in আগের employee email দিয়েই। যাঁর পুরোনো রেকর্ডে email ছিল না, তাঁকে অনন্য `@accounts.invalid` ঠিকানা দেওয়া হয়। এটি যোগাযোগের ঠিকানা বা যাচাইকৃত inbox নয়: directory-তে আসল ঠিকানা দিন; প্রতিনিধির email বদলাতে Employee record ব্যবহার করুন। Guest checkout, subscriber ও employee মাত্রই login account নয়।
@@ -93,7 +96,7 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 
 | দাতা (`access` থাকতে হবে) | কাদের পরিচালনা করতে পারেন |
 |---|---|
-| Super Admin (`superadmin`, `SUPER_ADMIN`) | Super Management, Management, Vendor, Representative। নিজেকে সম্পাদনা বা আরেকটি bootstrap admin তৈরি নয়। |
+| Super Admin (`superadmin`, `SUPER_ADMIN`) | সকল non-root ভূমিকা ও অনুমতি; named staff-এর job role। নিজেকে সম্পাদনা বা আরেকটি bootstrap admin তৈরি নয়। |
 | Super Management (`SUPER_MANAGEMENT`) | Management, Vendor ও Representative; সমপদস্থ বা ঊর্ধ্বতন নয়। |
 | Management (`MANAGER`) | Vendor ও Representative। নিজের/অন্য manager-এর policy নয়। |
 | Vendor / Representative | কাউকেই নয়। Vendor-এর সর্বোচ্চ পরিসর নিজের shop; প্রতিনিধিরটি support desk। |
@@ -141,10 +144,12 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 | F09 · কোটেশন ও ইনভয়েস | Catalog বা custom line, একক/ওজন/দাম, validity, PDF। মেয়াদের মধ্যে quotation একবার invoice হয়; মাঝখানে catalog বদলালেও আগের দাম, delivery ও নকশা থাকে। Standalone invoice issue/collection/যোগ্য void এবং delivered order-এর invoice আলাদা। স্বতন্ত্র নথি checkout stock বা ব্যক্তিগত কুপন কাটে না। Harvest/Classic/Minimal ও পুনর্ব্যবহারযোগ্য custom stationery আছে। |
 | F10 · দ্বৈত হিসাব ও নিষ্পত্তি | প্রতিটি posting-এ debit = credit; দুই দশমিক BDT, manual journal, reversal ও period close। যাচাইকৃত অগ্রিম payment আর delivered sale এক ঘটনা নয়। Multi-তে commission/vendor payable, Single-এ sale ও cost; গ্রাহকের ছাড় আলাদা ব্যয়। Invoice receivable/collection ও vendor payout নথিভুক্ত হয়; পাওনার বেশি payout নয়। এটি নিজে ব্যাংক transfer বা VAT return করে না। |
 | F11 · কর্মী ও বেতন | Employee profile, বিভাগ/পদ, যোগদানের দিন, active/support-agent অনুমতি, তারিখভিত্তিক attendance ও মাসিক payroll। একই কর্মী-মাসের বেতন দুবার লেখা যাবে না; payroll খাতায় তোলা মানে ব্যাংকে টাকা পাঠানো নয়। |
-| F12 · রিপোর্ট ও রপ্তানি | ম্যানেজারের ২৫ ধরনের রিপোর্ট: বিক্রি/পণ্য/পেমেন্ট/কুরিয়ার, stock, হিসাব, trial balance, লাভ-ক্ষতি, balance sheet, settlement, নথি, কর্মী ও অন্যান্য কার্যক্রম। ভেন্ডরের চারটি: নিজের product sales, inventory, stock warning ও settlement। তারিখ/ভূমিকা মেনে PDF ও Excel (`.xlsx`); numeric cell সংখ্যা থাকে। পর্দার preview ছোট হলেও ফাইল matching rows নেয়; ২০,০০০ পেরোলে ফল ছেঁটে সফল দেখানোর বদলে পরিসর কমাতে হয়। |
+| F12 · রিপোর্ট ও রপ্তানি | ম্যানেজারের ২৬ ধরনের রিপোর্ট (মানি রসিদসহ): বিক্রি/পণ্য/পেমেন্ট/কুরিয়ার, stock, হিসাব, trial balance, লাভ-ক্ষতি, balance sheet, settlement, নথি, কর্মী ও অন্যান্য কার্যক্রম। ভেন্ডরের চারটি: নিজের product sales, inventory, stock warning ও settlement। তারিখ/ভূমিকা মেনে PDF ও Excel (`.xlsx`); numeric cell সংখ্যা থাকে। পর্দার preview ছোট হলেও ফাইল matching rows নেয়; ২০,০০০ পেরোলে ফল ছেঁটে সফল দেখানোর বদলে পরিসর কমাতে হয়। |
 | F13 · রিভিউ ও পোস্টার | Delivered order-এর private রসিদ দিয়ে কেনা পণ্য প্রতি অর্ডারে একবার review; ম্যানেজারের publish/hide-এর পর প্রকাশ্য score বদলায়। নিজের পণ্য দিয়ে square ১০৮০×১০৮০ বা story ১০৮০×১৯২০ PNG বানানো যায়; সামাজিক মাধ্যমে নিজে থেকে প্রকাশ নয়। |
 | F14 · ক্রেতা সহায়তা | আলাদা private thread, বাংলা/ইংরেজি প্রশ্নের স্থানীয় intent/FAQ, প্রয়োজনে মানব প্রতিনিধির কাছে handoff, reply ও close। বাইরের AI ঐচ্ছিক; ক্রেতার সম্মতিতে বর্তমান প্রশ্ন ও প্রকাশ্য বাজারের প্রাসঙ্গিক তথ্য যায়, পুরোনো private history নয়। সেবা না পেলে স্থানীয় উত্তর। |
 | F15 · নিউজলেটার | Double opt-in: সম্মতি → confirmation link → active subscriber। Campaign draft/schedule, outbox, পাঠানোর আগে consent পরীক্ষা ও unsubscribe। স্টেজিংয়ে পরীক্ষকের নির্দিষ্ট inbox-এ সীমিত করা যায়। Provider-এর `Accepted` মানে inbox-এ পৌঁছানোর প্রমাণ নয়। |
+
+**Marketplace সম্প্রসারণ:** হেডারের Departments থেকে category filter; account-bound checkout ও Support inbox; Multi-only owner portal; root-এর role-wide policy ও job assignment; scoped ১৫-সেকেন্ডের overview; sales memo/order receipt/GL-ভিত্তিক money receipt; বাংলা ও ইংরেজি marketing copy। Order ধাপ, payment, report run, accounting/document, account registration, role policy ও human chat-এর outbox আলাদা। Signed webhook-এ chat transcript নেই। [ব্যবহার](../user-guide.bn.md), [event ও server gates](../integrations.md), [API](../backend-architecture.bn.md)।
 
 ### এই পরিবর্তনের যাচাইযোগ্য শর্ত
 
@@ -190,7 +195,7 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 
 ## ৬. ডেটা মডেল, লেনদেন ও অডিট
 
-মোট **৩৬টি টেবিল**। `schema.sql` স্থায়ী কাঠামো নির্ধারণ করে; Hibernate-এর `ddl-auto=none`। Seed নতুন বাজার শুরু করে, প্রতিদিন চালুর সময় আগের অর্ডার মুছে নতুন বাজার বানায় না।
+মোট **৪২টি টেবিল**। `schema.sql` স্থায়ী কাঠামো নির্ধারণ করে; Hibernate-এর `ddl-auto=none`। Seed নতুন বাজার শুরু করে, প্রতিদিন চালুর সময় আগের অর্ডার মুছে নতুন বাজার বানায় না।
 
 | তথ্যের দল | টেবিল |
 |---|---|
@@ -203,6 +208,7 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 | কর্মী | `employees`, `attendance`, `payroll` |
 | রিভিউ ও সহায়তা | `fruit_reviews`, `conversations`, `chat_messages` |
 | ইমেইল | `subscribers`, `campaigns`, `mail_outbox` |
+| Marketplace সম্প্রসারণ | `buyer_accounts`, `buyer_orders`, `buyer_threads`, `staff_role_policies`, `order_notice_contacts`, `commerce_deliveries` |
 | Login পরিচয় ও অনুমতি | `access_users` (UUID এবং role+subject unique), `access_grants` (user ID + feature key যৌথ PK) |
 | ব্যাকআপ ও সম্পাদনার পরিচয় | `backup_runs`, `audit_actors`, `inventory_edits` |
 
@@ -223,7 +229,7 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 
 `audit_actors` role + পুরোনো string পরিচয়কে স্থায়ী numeric actor ID-তে মেলায়। `AccessUser` ও `InventoryEdit`—দুটি JPA entity-ই এই base class ব্যবহার করে; inventory-তে প্রতি পণ্যে প্রথম/সর্বশেষ সম্পাদক, সময় ও revision থাকে। এটি **প্রতি পরিবর্তনের পূর্ণ event log নয়**। Checkout-এর stock reservation-ও staff edit নয়। পুরোনো business ID/foreign key-কে UUID-তে পুনর্লিখন করা হয়নি।
 
-**Migration / compatibility:** `schema.sql` দুই নতুন table additive ভাবে তৈরি করে। `MarketSeed` অনুপস্থিত account-ই backfill করে; আগের shop/employee ID, সচল কর্মীর hash, audit actor ID ও পুরোনো লেনদেন অক্ষত। আগে প্রতিনিধিত্ব হারানো কর্মীর অচল hash ও directory-তে আটকে থাকা email মেরামত হয়। DB-তে `fruits`, `fruit_rules`, `fruit_reviews` নামগুলি compatibility-র জন্য রয়ে গেছে; এগুলি category restriction নয়। Source-সহ নতুন backup-এ ৩৬টি table ও access grants থাকে। প্রকৃত recovery-তে archive-এর নিজস্ব schema দিয়ে খালি প্রতিস্থাপন store ফেরানোর পরে নতুন app দিয়ে upgrade করুন। আগে private backup নিন। প্যাকেজ সরেছে: app বন্ধ করে compiled classes পরিষ্কার করে build করুন, **MySQL বা `.data` নয়**। পুরোনো binary নতুন grants বোঝে না; access প্রত্যাহারের পর যাচাই ছাড়া পুরোনো image জনসাধারণের জন্য খুলবেন না।
+**Migration / compatibility:** `schema.sql` নতুন table additive ভাবে তৈরি করে; এই ধাপে ছয়টি, নতুন database নয়। `MarketSeed` অনুপস্থিত account-ই backfill করে; আগের shop/employee ID, সচল কর্মীর hash, audit actor ID ও পুরোনো লেনদেন অক্ষত। আগে প্রতিনিধিত্ব হারানো কর্মীর অচল hash ও directory-তে আটকে থাকা email মেরামত হয়। DB-তে `fruits`, `fruit_rules`, `fruit_reviews` নামগুলি compatibility-র জন্য রয়ে গেছে; এগুলি category restriction নয়। Source-সহ নতুন backup-এ ৪২টি table ও access grants থাকে। প্রকৃত recovery-তে archive-এর নিজস্ব schema দিয়ে খালি প্রতিস্থাপন store ফেরানোর পরে নতুন app দিয়ে upgrade করুন। আগে private backup নিন। প্যাকেজ সরেছে: app বন্ধ করে compiled classes পরিষ্কার করে build করুন, **MySQL বা `.data` নয়**। পুরোনো binary নতুন grants বোঝে না; access প্রত্যাহারের পর যাচাই ছাড়া পুরোনো image জনসাধারণের জন্য খুলবেন না।
 
 <a id="operations"></a>
 
@@ -253,6 +259,8 @@ Guest / Super Admin / Super Management / Management / Vendor / Representative
 <a id="verification"></a>
 
 ## ৯. SQA: কোন দাবির কী প্রমাণ আছে
+
+Marketplace সম্প্রসারণের জন্য নিচের ঐতিহাসিক ফল পুনর্ব্যবহার করা হয়নি। বর্তমান স্থানীয় যাচাই ও বাকি MySQL/CI ধাপ [যাচাইয়ের নথিতে](../verification.md)।
 
 **নাম পরিবর্তনের আগের স্থানীয় ফল (PR #৯):** সাধারণ Java **১০/১০** কোনো DB ছাড়াই। Runner-এর এক MySQL 8.0.29-এ পূর্ণ Java **৬৭/৬৭** (JPA audit-ও MySQL), Chromium **১৬/১৬**, Node **৪/৪**, UI build সফল। নতুন পরীক্ষা HR বনাম credential অধিকার, পুরোনো desk email/hash-এর idempotent মেরামত, stale policy `409` ও UI reload, grant retention/reactivation এবং ২৪ category-তে ১২৮০/৭৬৮/৩৯০px layout দেখেছে। Python staging/restore **৯/৯**, deployment stub সফল। তৎকালীন ভরা `fruitpop` schema অক্ষত রেখে restore প্রত্যাখ্যান ও একই নামের খালি প্রতিস্থাপনে **৩৬/৩৬** টেবিল যাচাই হয়েছে। [পদ্ধতি ও সীমা](../verification.md)।
 

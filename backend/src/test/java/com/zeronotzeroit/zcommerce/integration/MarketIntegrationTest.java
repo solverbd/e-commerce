@@ -14,7 +14,6 @@ import com.zeronotzeroit.zcommerce.bootstrap.MarketSeed;
 import com.zeronotzeroit.zcommerce.config.ProviderRoutes;
 import com.zeronotzeroit.zcommerce.integrations.Connections;
 import com.zeronotzeroit.zcommerce.newsletter.service.impl.NewsletterServiceImpl;
-import com.zeronotzeroit.zcommerce.studio.service.impl.Studio;
 import com.zeronotzeroit.zcommerce.testing.FixtureTime;
 import com.zeronotzeroit.zcommerce.utility.Inputs;
 import com.zeronotzeroit.zcommerce.utility.MarketRules;
@@ -31,28 +30,8 @@ import org.springframework.web.server.ResponseStatusException;
 /** Real HTTP tests; use only the runner-owned, verified MySQL fixture. */
 class MarketIntegrationTest extends MarketHttpFixture {
 
-    Map<String, Object> basket(String method, List<Map<String, Object>> items) {
-        var b = new LinkedHashMap<String, Object>();
-        b.put("requestKey", UUID.randomUUID().toString());
-        b.put("name", "Sample Buyer");
-        b.put("phone", "01700000000");
-        b.put("address", "House 12, Test Road");
-        b.put("area", "Dhanmondi");
-        b.put("paymentMethod", method);
-        b.put("items", items);
-        return b;
-    }
-
-    Map<String, Object> item(String id, int quantity) {
-        return Map.of("productId", id, "quantity", quantity);
-    }
-
     int stock(String id) {
         return db.count("SELECT stock FROM fruits WHERE id=?", id);
-    }
-
-    JsonNode order(String method) throws Exception {
-        return ok("/orders", basket(method, List.of(item("mango", 2), item("strawberry", 1))), null);
     }
 
     @Test
@@ -274,12 +253,6 @@ class MarketIntegrationTest extends MarketHttpFixture {
     }
 
     static final String ST = "/staff/studio/";
-
-    Map<String, Object> config() {
-        var c = db.settings();
-        c.putAll(context.getBean(Studio.class).policy());
-        return c;
-    }
 
     void deliver(String id) throws Exception {
         ok("/staff/orders/" + id + "/status", Map.of("status", "Confirmed"), admin);
@@ -782,7 +755,7 @@ class MarketIntegrationTest extends MarketHttpFixture {
         order("COD");
         String vendor = ok("/staff/login", Map.of("vendorId", "padma", "password", shopPassword), null).get("token").asText();
         var list = ok("/staff/reports", null, admin);
-        assertEquals(25, list.size());
+        assertEquals(26, list.size());
         for (var s : list) {
             String report = "/staff/reports/" + s.path("id").asText();
             var r = ok(report, null, admin);

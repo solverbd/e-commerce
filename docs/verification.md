@@ -33,6 +33,20 @@ bash tests/deploy-smoke.sh
 
 রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও `zcommerce_ci` নেয়; অ্যাপের `DB_URL`/`DB_PASSWORD` নেয় না। Schema init/seed-এর **আগে** এবং reset করার **একই connection-এ** marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। `-Pmysql-fixture test` ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।
 
+## এই শাখার marketplace সম্প্রসারণ
+
+**এই শাখায় স্থানীয়ভাবে পাস করেছে:**
+
+| যাচাই | ফল ও তার সীমা |
+|---|---|
+| ক্লায়েন্ট ও চালানোর প্রস্তুতি | production React build, Node client/content **৮/৮**, Python staging/restore **১২/১২**, deployment rollback stub। দুই Compose configuration-এ mail/webhook বন্ধ থাকার defaults মিলেছে; কোনো live deployment নয়। |
+| ব্রাউজার | Chromium-এ নিয়ন্ত্রিত API উত্তর দিয়ে category → account checkout → নতুন login-এ order/PDF, chat/handoff; role-policy editor, ১৫ সেকেন্ডের dashboard refresh, বাংলা campaign copy ও Single portal gate। Demo/sandbox money receipt-এর পর্দা ও PDF ফাইলের নাম store-recorded receipt থেকে আলাদা। Storefront-এর ২১টি প্রস্থে নাম/লেআউট পরীক্ষা। **এগুলি আসল backend/DB-সহ end-to-end ফল নয়।** |
+| আর্কাইভ | আগের ৩৬ ও বর্তমান ৪২ টেবিলের schema দিয়ে বানানো নমুনা encrypted archive থেকে schema/manifest যাচাই এবং `--project-zip` দিয়ে হুবহু সোর্স উদ্ধার, **DB সংযোগ ছাড়াই**। বর্তমান bundle-এ source, schema এবং হালনাগাদ guide আছে; দোকানের ডেটা ফেরানোর দাবি নয়। |
+
+**CI-তে চালানোর জন্য যোগ করা হয়েছে:** `BuyerSessionsTest` ও `DeliveryTransportTest` (কোনো DB/provider নয়); `MarketplaceIntegrationTest`-এ account/guest/অন্য ক্রেতার সীমানা, checkout retry, private chat, Single/Multi, রসিদ/reversal, report, ব্যর্থ posting-এ outbox rollback ও কেবল `Failed` delivery retry; `DirectoryApiIntegrationTest`-এ role policy ও role change। Browser fixture-এ `superadmin` ও manager-এর আলাদা ক্ষণস্থায়ী password; root-পর্দা থেকে role কমানোর পরে পুরোনো staff session বাতিল ও নতুন login-এর সীমা পরীক্ষার case আছে।
+
+**এখনও বাকি:** Playwright **১৮টি** test শনাক্ত করেছে; তা পাসের সংখ্যা নয়। এই sandbox-এ JDK/Maven ও disposable MySQL নেই: Java source/package পরীক্ষা হয়েছে, Maven compile বা Java/MySQL/Chromium পূর্ণ স্যুট চালানো হয়নি। খালি প্রতিস্থাপন MySQL-এ তথ্যসহ **৪২-টেবিল recovery** এবং অনুমোদিত staging-এ বাস্তব provider acceptance-ও এই শাখায় যাচাই হয়নি। নিচের পুরোনো PR-এর ফলকে এই সম্প্রসারণের release ছাড়পত্র হিসেবে ব্যবহার করবেন না।
+
 ## নাম ও আপগ্রেডের পরীক্ষা
 
 নতুন build-এ npm পরিচয় `@zeronotzeroit/zcommerce`; executable JAR `zcommerce-1.0.0.jar`-এর `Start-Class` হবে `com.zeronotzeroit.zcommerce.ZCommerceApplication`। CI দুটো Compose configuration দেখে: নতুন `DB_NAME=zcommerce` এবং পুরোনো `.env`-তে `DB_NAME` না থাকা। MySQL regression-এ পুরোনো factory name ও email বদলালেও দোকানদারের নিজস্ব নাম/ঠিকানা ও ইস্যু করা নথির brand অক্ষত থাকতে হবে। `FP-` ও `ZC-` দুই প্রজন্মের রসিদ দিয়েই payment return পরীক্ষা হয়।

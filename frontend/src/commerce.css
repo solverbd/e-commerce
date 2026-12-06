@@ -1,0 +1,259 @@
+/* Shopper navigation stays usable for long catalogs; staff and buyer workspaces are distinct. */
+.department-band {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.department-shell {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 44px;
+}
+.department-nav {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  overflow-x: auto;
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.department-nav > span,
+.buyer-link,
+.account-intro > span,
+.customer-home h2,
+.pulse-heading span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.department-nav > span {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.department-nav a,
+.buyer-link {
+  padding: 9px 2px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.department-nav a[aria-current='true'] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.buyer-link {
+  flex: none;
+  color: var(--deep);
+  border-left: 1px solid var(--line);
+  padding-left: 16px;
+}
+.account-gate,
+.customer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(16px, 4vw, 62px);
+  margin: 36px 0;
+}
+.account-intro {
+  background: var(--deep);
+  border-radius: 20px;
+  color: white;
+  padding: clamp(28px, 5vw, 72px);
+}
+.account-intro .kicker,
+.account-intro .kicker svg,
+.account-intro > span {
+  color: var(--gold);
+}
+.account-intro h1,
+.account-welcome h1 {
+  font: 600 clamp(38px, 5vw, 74px) / 1 var(--serif);
+  margin: 20px 0;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+.account-intro h1 em {
+  color: var(--gold);
+}
+.account-intro p {
+  max-width: 38ch;
+  margin: 1.5em 0;
+}
+.account-form {
+  align-self: center;
+}
+.account-switch {
+  display: flex;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.account-switch button {
+  padding: 8px 0;
+}
+.account-switch [aria-pressed='true'] {
+  font-weight: bold;
+  border-bottom: 2px solid var(--accent);
+}
+.customer-home {
+  padding: 32px 0;
+}
+.account-welcome,
+.pulse-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.account-welcome h1 {
+  font-size: clamp(32px, 4vw, 58px);
+}
+.customer-grid {
+  gap: 18px;
+}
+.customer-grid .panel p {
+  margin: 12px 0;
+}
+.buyer-order,
+.buyer-thread {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  flex-wrap: wrap;
+}
+.buyer-order small,
+.collection-receipt small {
+  display: block;
+  color: #58665e;
+  font-size: 12px;
+}
+.sales-pulse {
+  margin: 12px 0 18px;
+  border-radius: 15px;
+  padding: 20px 24px;
+  color: white;
+  background: linear-gradient(125deg, #143e32, #285348);
+}
+.sales-pulse h2 {
+  font: 500 27px/1.15 var(--serif);
+  color: white;
+  margin: 6px 0 14px;
+}
+.sales-pulse small {
+  font-size: 11px;
+  color: #cfdece;
+}
+.pulse-heading span {
+  color: #e7eccc;
+  font-size: 12px;
+}
+.pulse-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: end;
+  gap: 24px;
+}
+.pulse-layout strong {
+  display: block;
+  font-size: 34px;
+}
+.pulse-layout p {
+  font-size: 13px;
+  margin: 4px 0;
+}
+.pulse-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 4px;
+}
+.pulse-bars > div {
+  flex: 1;
+  text-align: center;
+}
+.pulse-bars i {
+  display: block;
+  background: #dbbf79;
+  border-radius: 3px;
+  min-width: 2px;
+}
+.role-policies {
+  margin: 12px 0;
+}
+.role-policies summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+.collection-receipt,
+.campaign-kit {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 12px 0;
+  min-width: 0;
+}
+.collection-receipt small {
+  margin: 6px 0;
+}
+@media (max-width: 700px) {
+  .account-gate,
+  .customer-grid {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 18px 0;
+  }
+  .account-intro {
+    padding: 22px;
+  }
+  .department-shell {
+    gap: 8px;
+  }
+  .department-nav > span {
+    display: none;
+  }
+  .buyer-link {
+    padding-left: 8px;
+    font-size: 11px;
+  }
+  .department-nav {
+    gap: 12px;
+  }
+  .pulse-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .sales-pulse {
+    padding: 16px;
+  }
+  .buyer-order > svg {
+    display: none;
+  }
+}
+.notice-preview {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 45ch;
+  font-size: 12px;
+}
+.customer-home .pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  font-size: 12px;
+}
+.account-form .field input {
+  width: 100%;
+  min-width: 0;
+}

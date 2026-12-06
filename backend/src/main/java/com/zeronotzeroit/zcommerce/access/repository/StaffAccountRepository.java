@@ -18,7 +18,7 @@ public class StaffAccountRepository {
     public StaffAccountRepository(MarketRepository db) { this.db = db; }
 
     public Optional<Account> vendor(String id) {
-        return account("SELECT id,name,password_hash FROM shops WHERE id=? AND active=true", id);
+        return account("SELECT id,name,password_hash FROM shops WHERE id=? AND active=true AND EXISTS (SELECT 1 FROM market_policy WHERE id=1 AND vendor_mode='Multi')", id);
     }
 
     public Optional<Account> representativeByEmail(String email) {

@@ -35,6 +35,8 @@ def create_tables(schema, table_names):
     # USE, DROP, qualified destinations, or IF NOT EXISTS (which could reuse a table).
     ddl = '\n'.join(line for line in schema.splitlines() if not line.lstrip().startswith('--'))
     remaining, plan = set(table_names), []
+    if not remaining or len(remaining) != len(table_names):
+        raise ValueError('An archive must list every table exactly once')
     for statement in filter(str.strip, ddl.split(';')):
         match = re.fullmatch(r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z_]+)\s*(\(.*\))',
                              statement.strip(), flags=re.IGNORECASE | re.DOTALL)
@@ -45,6 +47,19 @@ def create_tables(schema, table_names):
     if remaining:
         raise ValueError('Missing table definition in backup schema')
     return plan
+
+
+def quarantine(c, tables):
+    # Never replay payments, shipments, email, or exports when verifying a restored snapshot.
+    c.execute('UPDATE site_settings SET maintenance=true,auto_dispatch=false')
+    c.execute('UPDATE integrations SET enabled=false,live_mode=false')
+    c.execute('UPDATE market_policy SET backup_auto=false')
+    c.execute("UPDATE integration_events SET status='Needs review' WHERE status IN ('Pending','Sending')")
+    if 'commerce_deliveries' in tables:
+        c.execute("UPDATE commerce_deliveries SET state_name='Skipped' WHERE state_name IN ('Pending','Sending')")
+    c.execute("UPDATE mail_outbox SET state_name='Skipped' WHERE state_name IN ('Pending','Sending')")
+    c.execute("UPDATE campaigns SET state_name='Draft',scheduled_for=NULL WHERE state_name='Scheduled'")
+    c.execute("UPDATE backup_runs SET state_name='Expired',detail='Previous archive storage not restored' WHERE state_name IN ('Running','Ready')")
 
 
 def main():
@@ -78,6 +93,8 @@ def main():
     with zipfile.ZipFile(io.BytesIO(project)) as source:
         if source.testzip() or source.read('backend/src/main/resources/schema.sql') != z.read('schema.sql'):
             raise ValueError('Source bundle and database schema disagree')
+    # Verify schema coverage even for archive-only checks, before claiming the source copy is recoverable.
+    plan = create_tables(z.read('schema.sql').decode(), tables)
     for t in tables:
         if len(json.loads(z.read(f'tables/{t}.json'))) != manifest['rowCounts'][t]:
             raise ValueError('Row count mismatch: '+t)
@@ -87,7 +104,6 @@ def main():
             dest.write(project)
     if not args.database:
         return
-    plan = create_tables(z.read('schema.sql').decode(), tables)
     import pymysql
     conn = pymysql.connect(host=args.host, port=args.port, user=args.user, database=args.database,
                            password=os.getenv('RESTORE_DB_PASSWORD') or getpass.getpass('Recovery DB password: '),
@@ -111,14 +127,7 @@ def main():
                 sql = f'INSERT INTO `{t}` (' + ','.join('`'+k+'`' for k in cols) + ') VALUES (' + ','.join(['%s']*len(cols)) + ')'
                 for i in range(0, len(rows), 500):
                     c.executemany(sql, [tuple(value(r[k]) for k in cols) for r in rows[i:i+500]])
-            # Never replay payments, shipments, email, or exports when verifying a restored snapshot.
-            c.execute('UPDATE site_settings SET maintenance=true,auto_dispatch=false')
-            c.execute('UPDATE integrations SET enabled=false,live_mode=false')
-            c.execute('UPDATE market_policy SET backup_auto=false')
-            c.execute("UPDATE integration_events SET status='Needs review' WHERE status IN ('Pending','Sending')")
-            c.execute("UPDATE mail_outbox SET state_name='Skipped' WHERE state_name IN ('Pending','Sending')")
-            c.execute("UPDATE campaigns SET state_name='Draft',scheduled_for=NULL WHERE state_name='Scheduled'")
-            c.execute("UPDATE backup_runs SET state_name='Expired',detail='Previous archive storage not restored' WHERE state_name IN ('Running','Ready')")
+            quarantine(c, tables)
         conn.commit()
         print('Restored to the empty database in maintenance mode. Reconcile queues and balances before cutover.')
     finally:

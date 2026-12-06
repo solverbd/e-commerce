@@ -13,6 +13,7 @@ import com.zeronotzeroit.zcommerce.filter.SecurityErrors;
 import com.zeronotzeroit.zcommerce.testing.FixtureTime;
 import com.zeronotzeroit.zcommerce.utility.ResponseBuilder;
 import org.junit.jupiter.api.Test;
+import com.zeronotzeroit.zcommerce.customer.BuyerSessions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -24,6 +25,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(controllers = ProductController.class, excludeAutoConfiguration = UserDetailsServiceAutoConfiguration.class)
 @Import({SecurityConfig.class, SecurityErrors.class, ResponseBuilder.class, FixtureTime.class})
 class ApiWebContractTest {
+    @MockitoBean BuyerSessions buyers;
+
     @Autowired MockMvc mvc;
     @MockitoBean StaffSessions sessions;
     @MockitoBean InventoryService inventory;

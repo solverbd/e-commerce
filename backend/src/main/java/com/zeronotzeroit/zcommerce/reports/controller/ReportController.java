@@ -21,6 +21,12 @@ public class ReportController {
         return service.list(actor);
     }
 
+    @PostMapping("/{id}/generate")
+    Object generate(@PathVariable String id, @RequestParam Map<String,String> q,
+            @RequestBody Map<String,String> body, @AuthenticationPrincipal StaffPrincipal actor) {
+        return service.generate(id,q,com.zeronotzeroit.zcommerce.utility.Inputs.field(body,"requestKey",32,64),actor);
+    }
+
     @GetMapping("/{id}")
     Object report(
         @PathVariable String id,

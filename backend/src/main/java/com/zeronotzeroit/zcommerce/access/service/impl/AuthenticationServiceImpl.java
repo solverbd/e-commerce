@@ -46,12 +46,14 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (username.isEmpty()) username = shop.isEmpty() ? "manager" : shop;
         var user = users.findByUsername(username.toLowerCase(java.util.Locale.ROOT)).filter(u -> u.getIsActive())
             .orElseThrow(AuthenticationServiceImpl::invalidCredentials);
+        String portal = val(body,"portal");
+        if ((portal.equals("vendor") && user.role()!=StaffRole.VENDOR) || (portal.equals("staff") && !user.role().storeStaff())) throw invalidCredentials();
         return switch (user.role()) {
             case SUPER_ADMIN -> {
                 if (!bootstrap.matches(password)) throw invalidCredentials();
                 yield sessions.open(user.role(),user.subject(),user.username(),"");
             }
-            case SUPER_MANAGEMENT, MANAGER -> {
+            case SUPER_MANAGEMENT, MANAGER, ADMIN, ACCOUNTANT, DIGITAL_MARKETER, PRODUCT_MANAGER, CUSTOMER_SERVICE, SALESPERSON -> {
                 boolean valid = user.role()==StaffRole.MANAGER && user.subject().equals("manager")
                     ? Credentials.same(managerPassword,password) : Credentials.verify(password,user.credential());
                 if (!valid) throw invalidCredentials();

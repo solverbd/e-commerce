@@ -31,7 +31,12 @@ public final class Features {
 
     public static Set<String> ceiling(StaffRole role) {
         return switch (role) {
-            case SUPER_ADMIN, SUPER_MANAGEMENT, MANAGER -> BUSINESS;
+            case SUPER_ADMIN, SUPER_MANAGEMENT, MANAGER, ADMIN -> BUSINESS;
+            case ACCOUNTANT -> Set.of("overview","books","documents","reports");
+            case DIGITAL_MARKETER -> Set.of("overview","poster","news","reports");
+            case PRODUCT_MANAGER -> Set.of("overview","inventory","poster","reviews","reports");
+            case CUSTOMER_SERVICE -> Set.of("desk","reviews");
+            case SALESPERSON -> Set.of("overview","orders","documents","reports");
             case VENDOR -> Set.of("overview", "orders", "vendors", "inventory", "reports", "poster");
             case REPRESENTATIVE -> Set.of("desk");
         };

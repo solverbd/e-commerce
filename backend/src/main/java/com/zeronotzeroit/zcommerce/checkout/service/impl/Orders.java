@@ -3,11 +3,13 @@ package com.zeronotzeroit.zcommerce.checkout.service.impl;
 import static com.zeronotzeroit.zcommerce.utility.Inputs.*;
 import static org.springframework.http.HttpStatus.*;
 
+import com.zeronotzeroit.zcommerce.notifications.CommerceEvents;
 import com.zeronotzeroit.zcommerce.authentication.Credentials;
 import com.zeronotzeroit.zcommerce.checkout.model.OrderDraft;
 import com.zeronotzeroit.zcommerce.checkout.repository.OrderRepository;
 import com.zeronotzeroit.zcommerce.integrations.Connections;
 import com.zeronotzeroit.zcommerce.studio.service.impl.Documents;
+import com.zeronotzeroit.zcommerce.studio.service.impl.MoneyReceipts;
 import com.zeronotzeroit.zcommerce.studio.service.impl.Ledger;
 import com.zeronotzeroit.zcommerce.studio.service.impl.Studio;
 import com.zeronotzeroit.zcommerce.utility.MarketRules;
@@ -18,6 +20,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class Orders {
+    private final CommerceEvents notices;
+    private final MoneyReceipts moneyReceipts;
+
 
     private final OrderRepository repository;
 
@@ -28,8 +33,10 @@ public class Orders {
     final Coupons coupons;
     final Connections ports;
 
-    Orders(OrderRepository repository, Studio studio, Ledger ledger, Documents docs, Coupons coupons, Connections ports) {
+    Orders(OrderRepository repository, Studio studio, Ledger ledger, Documents docs, Coupons coupons, Connections ports, CommerceEvents notices, MoneyReceipts moneyReceipts) {
         this.ports = ports;
+        this.moneyReceipts = moneyReceipts;
+        this.notices = notices;
         this.coupons = coupons;
         this.studio = studio;
         this.ledger = ledger;
@@ -57,11 +64,13 @@ public class Orders {
         if (!includeToken) r.remove("receiptToken");
         r.put("items", repository.items(id));
         r.put("shipment", repository.shipment(id).orElse(null));
+        if (Set.of("Paid","Collected").contains(val(r,"paymentStatus"))) r.put("moneyReceipts",moneyReceipts.forOrder(id));
         repository.invoiceId(id).ifPresent(invoice -> r.put("invoice", docs.detail(invoice)));
         return r;
     }
 
     public void event(String event, String id) {
+        notices.order(event,id);
         for (var provider : List.of("analytics", "crm")) repository.enqueueIfEnabled(provider, event, id);
     }
 
@@ -120,8 +129,8 @@ public class Orders {
         return repository.discount(order);
     }
 
-    Optional<Map<String, Object>> checkoutReceipt(String key, String phone) {
-        return repository.checkout(key, phone).map(order -> receipt(order, true));
+    Optional<Map<String, Object>> checkoutReceipt(String key, String phone, String buyerId) {
+        return repository.checkout(key, phone, buyerId).map(order -> receipt(order, true));
     }
 
     @Transactional(readOnly = true)
@@ -143,13 +152,13 @@ public class Orders {
     }
 
     @Transactional
-    Map<String, Object> place(Map<String, Object> b) {
+    Map<String, Object> place(Map<String, Object> b, String buyerId) {
         String key = field(b, "requestKey", 32, 64),
             phone = phone(b);
         require(key.matches("[a-zA-Z0-9-]+"), "Invalid checkout key.");
         // Linearize checkout against a model switch, before taking the catalog snapshot.
         var terms = studio.lockPolicy();
-        var previous = checkoutReceipt(key, phone);
+        var previous = checkoutReceipt(key, phone, buyerId);
         if (previous.isPresent()) return previous.get();
         var cfg = studio.publicSettings();
         if (yes(cfg, "maintenance")) throw new ResponseStatusException(
@@ -171,11 +180,8 @@ public class Orders {
         );
         boolean external = online && yes(gateway, "liveMode");
         if (external) ports.ready("sslcommerz");
-        String email = field(b, "email", 0, 120);
-        if (external) require(
-            email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"),
-            "Enter a valid email for the gateway receipt."
-        );
+        boolean emailUpdates = yes(b,"emailUpdates");
+        String email = external || emailUpdates ? MarketRules.email(b) : "";
         var cart = price(b, cfg, true);
         var offer = coupons.offer(val(b, "couponCode"), phone, cart.subtotal(), true);
         int total = cart.subtotal() + cart.fee() - offer.discount();
@@ -189,6 +195,8 @@ public class Orders {
         repository.insert(new OrderDraft(id, Credentials.token(), key, buyer, note,
             online ? "Awaiting payment" : "Placed", pay, online ? "Pending" : "Due on delivery",
             online ? (external ? ports.routes().target("sslcommerz") : "demo") : "cod", cart.subtotal(), cart.fee(), total));
+        repository.attachBuyer(id, buyerId);
+        if (emailUpdates) repository.noticeEmail(id,email);
         coupons.redeem(offer, id);
         for (var product : cart.goods()) repository.reserveLine(id, product);
         repository.saveTerms(id, val(cfg, "vendorMode"), MarketRules.amount(terms.get("commissionPct")), cart.grams(), cart.cost());
@@ -245,9 +253,12 @@ public class Orders {
             ledger.voidDeposit(id, r.get("total"));
             repository.paymentStatus(id, "Voided");
         }
-        if (to.equals("Packed")) repository.packAll(id);
-        if (to.equals("Delivered") && "COD".equals(r.get("paymentMethod"))) repository.paymentStatus(id, "Collected");
         repository.status(id, to);
+        if (to.equals("Packed")) repository.packAll(id);
+        if (to.equals("Delivered") && "COD".equals(r.get("paymentMethod"))) {
+            repository.paymentStatus(id, "Collected");
+            if (((Number)r.get("total")).intValue()>0) notices.order("payment.collected",id);
+        }
         if (to.equals("Delivered")) {
             r.put("discount", discount(id));
             ledger.delivered(r);

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
+  UserRound,
+  Layers,
   Truck,
   ArrowUpRight,
   Search,
@@ -16,7 +18,7 @@ import {
   LoaderCircle,
   MessageCircle,
 } from 'lucide-react';
-import { api, read, save, money, delivery } from './lib';
+import { api, read, save, money, delivery, categoriesOf } from './lib';
 import { companyName, defaultSupportEmail, productName } from './brand.js';
 import { Brand, Modal, Blank } from './ui';
 import { Hero, Catalog, MarketPerks, Vendors, Story } from './Storefront';
@@ -24,9 +26,23 @@ import { Basket, Checkout, SearchPanel, Details, ReceiptView, Payment, Tracking 
 import { Chat, Newsletter, RepPortal, SubscriptionLink } from './Community';
 import './styles.css';
 import './harvest.css';
+import { onSessionExpired } from './api/client.js';
+import './commerce.css';
+const CustomerAccount = lazy(() => import('./features/account/CustomerAccount'));
 const Workspace = lazy(() => import('./Workspace'));
 const route = () => location.hash.slice(1).replace(/^\//, '') || 'shop';
-function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
+function Header({
+  data,
+  page,
+  cartCount,
+  savedCount,
+  open,
+  navigate,
+  reset,
+  browse,
+  category,
+  buyer,
+}) {
   const [menu, setMenu] = useState(false);
   const links = [
     ['shop', 'Marketplace'],
@@ -117,6 +133,35 @@ function Header({ data, page, cartCount, savedCount, open, navigate, reset }) {
           </div>
         </div>
       </div>
+      {data && !['manage', 'vendor-portal', 'desk'].includes(page) && (
+        <div className="department-band">
+          <div className="shell department-shell">
+            <nav aria-label="Shop by category" className="department-nav">
+              <span>
+                <Layers size={15} /> Departments
+              </span>
+              {['', ...categoriesOf(data.products)].map((c) => (
+                <a
+                  href="#shop"
+                  key={c}
+                  aria-current={page === 'shop' && category === c ? 'true' : undefined}
+                  aria-label={c ? 'Browse category ' + c : 'Browse all categories'}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    browse(c);
+                  }}
+                >
+                  {c || 'All categories'}
+                </a>
+              ))}
+            </nav>
+            <a className="buyer-link" href="#account">
+              <UserRound size={16} />
+              {buyer ? 'My account' : 'Customer account'}
+            </a>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -153,10 +198,12 @@ function Footer({ data, nav, info }) {
             Store manager
             <ArrowUpRight size={12} />
           </button>
-          <button onClick={() => nav('vendor-portal')}>
-            Vendor portal
-            <ArrowUpRight size={12} />
-          </button>
+          {data?.settings?.vendorMode === 'Multi' && (
+            <button onClick={() => nav('vendor-portal')}>
+              Vendor portal
+              <ArrowUpRight size={12} />
+            </button>
+          )}
           <button onClick={() => nav('desk')}>
             Representative desk <ArrowUpRight size={12} />
           </button>
@@ -179,6 +226,21 @@ function App() {
     [cart, setCart] = useState(() => read('cart', {})),
     [saved, setSaved] = useState(() => read('saved', [])),
     [recent, setRecent] = useState(() => read('receipts', []));
+  const [accountTick, refreshAccount] = useState(0);
+  const [buyer, setBuyer] = useState(() => read('buyer-session', null, true));
+  const buyerSession = useCallback((value) => {
+    save('buyer-session', value, true);
+    setBuyer(value);
+    setOverlay(null);
+  }, []);
+  useEffect(
+    () =>
+      onSessionExpired(buyer?.token, () => {
+        buyerSession(null);
+        setToast({ text: 'Your customer session ended. Please sign in again.', id: Date.now() });
+      }),
+    [buyer, buyerSession],
+  );
   const [catalogEpoch, resetCatalog] = useState(0);
   const [category, setCategory] = useState(''),
     [sort, setSort] = useState('featured'),
@@ -222,7 +284,7 @@ function App() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    document.title = `${{ shop: 'Marketplace', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || productName}`;
+    document.title = `${{ shop: 'Marketplace', account: 'Customer account', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || productName}`;
   }, [page, data?.settings?.name]);
   useEffect(() => {
     const root = document.documentElement;
@@ -299,9 +361,11 @@ function App() {
     weight = lines.reduce((a, { p, q }) => a + p.weightGrams * q, 0),
     fee = data ? delivery(data.settings, subtotal, weight) : 0;
   async function placed(o) {
-    setRecent((r) =>
-      [{ id: o.id, token: o.receiptToken }, ...r.filter((x) => x.id !== o.id)].slice(0, 20),
-    );
+    if (buyer) refreshAccount((n) => n + 1);
+    if (!buyer)
+      setRecent((r) =>
+        [{ id: o.id, token: o.receiptToken }, ...r.filter((x) => x.id !== o.id)].slice(0, 20),
+      );
     setCart({});
     setOverlay(
       o.status === 'Awaiting payment'
@@ -352,6 +416,9 @@ function App() {
           if (p === 'saved') clear();
           navigate(p);
         }}
+        buyer={buyer}
+        browse={shop}
+        category={category}
         reset={reset}
       />
       <main id="main-content" tabIndex="-1" className="shell">
@@ -383,6 +450,22 @@ function App() {
               </>
             )}
           </>
+        ) : page === 'account' ? (
+          <Suspense fallback={<div className="initial-load">Opening account…</div>}>
+            <CustomerAccount
+              key={buyer?.token || 'guest'}
+              buyer={buyer}
+              signedIn={buyerSession}
+              refreshKey={accountTick}
+              signedOut={(message) => {
+                buyerSession(null);
+                notify(message);
+              }}
+              browse={() => shop()}
+              chat={(thread) => open({ type: 'chat', thread })}
+              payment={(o) => open({ type: 'payment', o, token: o.receiptToken })}
+            />
+          </Suspense>
         ) : page === 'desk' ? (
           <RepPortal />
         ) : page === 'newsletter' ? (
@@ -397,6 +480,11 @@ function App() {
             startId={path.split('/')[1]}
             onPay={(o, token) => open({ type: 'payment', o, token })}
           />
+        ) : page === 'vendor-portal' && data.settings.vendorMode !== 'Multi' ? (
+          <Blank title="Single-store marketplace" label="Back to market" action={reset}>
+            Products are managed in the store admin workspace. The shop owner portal is available in
+            multi-vendor mode.
+          </Blank>
         ) : page === 'manage' || page === 'vendor-portal' ? (
           <Suspense fallback={<div className="initial-load">Opening workspace…</div>}>
             <Workspace
@@ -426,7 +514,16 @@ function App() {
           <span>Market help</span>
         </button>
       )}
-      {overlay?.type === 'chat' && <Chat close={close} />}
+      {overlay?.type === 'chat' && (
+        <Chat
+          close={() => {
+            close();
+            if (buyer) refreshAccount((n) => n + 1);
+          }}
+          buyer={buyer}
+          initialId={overlay.thread}
+        />
+      )}
       {data && overlay?.type === 'details' && (
         <Details
           key={overlay.p.id}
@@ -462,6 +559,8 @@ function App() {
       )}
       {overlay?.type === 'checkout' && (
         <Checkout
+          key={buyer?.id || 'guest'}
+          buyer={buyer}
           data={data}
           lines={lines}
           subtotal={subtotal}
@@ -479,6 +578,7 @@ function App() {
           onClose={close}
           done={(o) => {
             open({ type: 'receipt', o });
+            refreshAccount((n) => n + 1);
             refresh();
           }}
         />
@@ -495,7 +595,10 @@ function App() {
               : 'Your order is in. Save your order number to follow its progress.'}
           </p>
           <ReceiptView order={overlay.o} />
-          <button className="button dark block" onClick={() => navigate('track/' + overlay.o.id)}>
+          <button
+            className="button dark block"
+            onClick={() => navigate(buyer ? 'account' : 'track/' + overlay.o.id)}
+          >
             Track this order
             <ArrowRight size={16} />
           </button>

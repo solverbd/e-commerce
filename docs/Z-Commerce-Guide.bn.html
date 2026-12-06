@@ -46,6 +46,41 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <p><strong>আপনার লক্ষ্য:</strong> নিজের কম্পিউটারে পণ্যের দোকান চালাবেন, অর্ডার সত্যিই MySQL-এ জমা হবে, পরদিন কম্পিউটার চালু করেও গতকালের অর্ডার পাবেন। এভাবে <strong>এক মাস</strong> দোকানটি পরীক্ষা করবেন। এর জন্য ডোমেইন কিনতে, VPS ভাড়া নিতে, কার্ড দিতে বা কোনো কুরিয়ারের অ্যাকাউন্ট খুলতে হবে না।</p>
 <p><strong>প্রথম কাজ → <a href="#chapter-1">ধাপে ধাপে লোকাল সেটআপ খুলুন</a></strong> (<code>docs/setup-local.bn.md</code>)। শুরুতে শুধু এই পাতাটি অনুসরণ করুন। সম্পূর্ণ নতুন দোকানে তারপর <a href="#chapter-2">প্রথম অর্ডার দিন</a> এবং <a href="#chapter-3">এক মাসের খাতা</a> খুলুন। এখানে প্রদর্শনী নয়; স্বাভাবিক পাসওয়ার্ড-সুরক্ষিত অ্যাপ ও ডিস্কে রাখা MySQL ব্যবহার করবেন।</p>
 <p><strong>এক ফাইলে পড়তে চাইলে:</strong> <a href="#contents">সম্পূর্ণ অফলাইন বাংলা সহায়িকা</a> (<code>docs/Z-Commerce-Guide.bn.html</code>) সংরক্ষণ করে ডাবল-ক্লিক করুন। সেটি ব্রাউজারে খুলবে; সূচি, বাংলা ফন্ট ও সব অধ্যায় ফাইলটির মধ্যেই আছে। পড়তে সাইন ইন বা কোনো অ্যাপ চালানোর প্রয়োজন নেই। Print → Save as PDF দিয়ে নিজের PDF-ও রাখতে পারেন।</p>
+<h3>মার্কেটপ্লেসের প্রবেশপথ</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>কাজ</th>
+<th>ব্রাউজারে কোথায় যাবেন</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>পণ্য খোঁজা</td>
+<td>হেডারে <strong>Departments</strong> দিয়ে ক্যাটেগরি বাছুন। Catalog-এ search, দাম, দোকান, একক, মজুত, rating ও sort একসঙ্গে মেলানো যায়।</td>
+</tr>
+<tr>
+<td>ক্রেতা</td>
+<td><strong>Customer account</strong> (<code>/#account</code>) → <strong>Create account</strong> বা sign in। লগইন করে দেওয়া অর্ডার, রসিদ ও সহায়তার চ্যাট পরের login-এও পাবেন। Guest checkout আগের মতো চলে।</td>
+</tr>
+<tr>
+<td>অ্যাডমিন ও কর্মী</td>
+<td><strong>Store manager</strong> (<code>/#manage</code>)। <code>manager</code> বা বরাদ্দ করা username। সুপার অ্যাডমিনের <strong>User permissions</strong> থেকে job role, role-wide সীমা ও ব্যক্তির grant সম্পাদনা করুন।</td>
+</tr>
+<tr>
+<td>শপ-ওনার</td>
+<td>শুধু Multi মোডে <strong>Vendor portal</strong> (<code>/#vendor-portal</code>)। মালিক নিজের দোকান ও পণ্যের কাজ করেন। Single-এ পণ্য ও অর্ডার অ্যাডমিন প্যানেল থেকেই চালান।</td>
+</tr>
+<tr>
+<td>হিসাব ও প্রচার</td>
+<td><strong>Business studio</strong> → <strong>Trade documents / Reports / Poster designer</strong>। মেমো, রসিদ ও মানি রসিদ আলাদা; ক্যাম্পেইনের বাংলা/ইংরেজি কপি তৈরি ও সম্পাদনা করা যায়।</td>
+</tr>
+<tr>
+<td>অর্ডার ইমেইল ও চ্যাট webhook</td>
+<td><strong>Integrations → Event delivery center</strong>। স্থানীয় Preview কোনো কিছু পাঠায় না। বাস্তবে পাঠানোর আগে <a href="#chapter-8">সার্ভারের শর্ত ও পরীক্ষার ধাপ</a> পড়ুন।</td>
+</tr>
+</tbody>
+</table></div>
 <h3>আগে চারটি জিনিস বুঝুন</h3>
 <p>একটি অর্ডারের পথ: <strong>ব্রাউজারে পণ্য বাছাই → Spring Boot দাম ও মজুত যাচাই → MySQL-এ অর্ডার লেখা → ব্রাউজারে রসিদ</strong>। মাঝখানে Java বন্ধ থাকলে শুধু সুন্দর পাতা খুললেও অর্ডার যাবে না।</p>
 <div class="table-wrap"><table>
@@ -419,9 +454,14 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </thead>
 <tbody>
 <tr>
-<td>ক্রেতা</td>
-<td>দোকানের প্রথম পাতা; আলাদা অ্যাকাউন্ট লাগে না</td>
-<td>ফল দেখা, কার্ট, অর্ডার, নিজের রসিদ দেখা</td>
+<td>অতিথি</td>
+<td>দোকানের প্রথম পাতা; অ্যাকাউন্ট লাগে না</td>
+<td>ক্যাটেগরি, search/filter, কার্ট, অর্ডার, নিজের রসিদ</td>
+</tr>
+<tr>
+<td>নিবন্ধিত ক্রেতা</td>
+<td><strong>Customer account</strong> → ইমেইল ও password</td>
+<td>নিজের অর্ডারের ইতিহাস, PDF রসিদ ও সহায়তার ইনবক্স</td>
 </tr>
 <tr>
 <td>ম্যানেজার / দোকানের মালিক</td>
@@ -430,7 +470,7 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </tr>
 <tr>
 <td>বিক্রেতা</td>
-<td>পাতার নিচে <strong>Vendor portal</strong> → নিজের দোকান ও তার পাসওয়ার্ড</td>
+<td><strong>Multi</strong> মোডে পাতার নিচে <strong>Vendor portal</strong> → নিজের দোকান ও তার পাসওয়ার্ড</td>
 <td>নিজের পণ্য/মজুত/প্রোফাইল, অর্ডারের নিজের অংশ, সীমিত রিপোর্ট ও পোস্টার</td>
 </tr>
 <tr>
@@ -441,6 +481,19 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </tbody>
 </table></div>
 <p>এক PC-তে আলাদা ব্যক্তি সেজে পরীক্ষা করতে ক্রেতার জন্য স্বাভাবিক জানালা, ম্যানেজারের জন্য আলাদা browser profile/private window খুলুন। ক্রেতার জানালাটি রসিদ সংরক্ষণের জন্য রাখুন। কাজ শেষে কর্মী <strong>Sign out</strong> করবেন। কর্মী-session ৮ ঘণ্টা; সার্ভার পুনরায় চালালে আবার প্রবেশ করতে হয়। এতে ডেটা মুছে যায় না।</p>
+<h3>অ্যাকাউন্ট দিয়ে কেনাকাটা ও সহায়তা</h3>
+<ol>
+<li><strong>Customer account → Create account</strong>। নিজের নাম, ইমেইল ও ১২–১৮০ অক্ষরের স্বতন্ত্র password দিন। এরপর <strong>Departments</strong>-এ একটি ক্যাটেগরি বেছে পণ্য খুঁজুন। Checkout-এ নাম আগে থেকেই বসবে।</li>
+<li>অর্ডারের ধাপের ইমেইল চাইলে <strong>Email me order and payment updates</strong> টিক দিয়ে প্রাপকের ঠিকানা মিলিয়ে নিন। গেটওয়ের রসিদের জন্য ইমেইল দেওয়া বা অ্যাকাউন্ট খোলা মানেই এই সম্মতি নয়। এটি newsletter-এর তালিকাও নয়।</li>
+<li><strong>My account → My orders</strong> থেকে অর্ডার খুলুন। <strong>Download order receipt</strong> অর্ডারের সারাংশ; সেটি টাকা আদায়ের প্রমাণ নয়। আদায় পোস্ট হলে <strong>Download money receipt</strong> এবং invoice ইস্যু হলে তার PDF/মেমো পাবেন। Demo/sandbox আদায়ে ফাইলে <strong>Test money receipt</strong> লেখা থাকবে—সেটি বাস্তব টাকা পাওয়ার দলিল নয়। Online payment বাকি থাকলে <strong>Resume payment</strong>।</li>
+<li><strong>Help inbox → New support chat → Start a chat → Request a representative</strong>। ম্যানেজার বা <code>desk</code>-অধিকারী কর্মী <strong>Business studio → Support inbox</strong> থেকে, আর অনুমোদিত প্রতিনিধি নিজের desk থেকে উত্তর দেবেন। পাতা বন্ধ করলেও দুই পক্ষের বার্তা থাকে। Account chat-এর জন্য অন্য কোনো ব্যক্তিকে token দেওয়ার দরকার নেই।</li>
+</ol>
+<p><strong>গোপনীয়তা:</strong> অ্যাকাউন্টের আগের অতিথি অর্ডার একই ফোন/ইমেইল হলেও অ্যাকাউন্টে জুড়ে যায় না। নিচের guest tracking পদ্ধতি কেবল অতিথির অর্ডারের জন্য; লগইন করে অর্ডার দিলে <strong>My account</strong> খুলুন।</p>
+<h3>সুপার অ্যাডমিন, চাকরির ভূমিকা ও লাইভ ড্যাশবোর্ড</h3>
+<p>IntelliJ-এর backend Run configuration-এ <code>SUPER_ADMIN_EMAIL</code> এবং <code>SUPER_ADMIN_PASSWORD</code> দুটিই দিন, অথবা দুটিই ফাঁকা রাখুন। Password ১২–১৮০ অক্ষরের, <code>ADMIN_PASSWORD</code> থেকে আলাদা। Backend পুনরায় চালিয়ে <strong>Store manager</strong>-এ username <code>superadmin</code> দিয়ে প্রবেশ করুন। নিজের secret কোড বা চ্যাটে লিখবেন না।</p>
+<p><strong>User permissions → Create management account</strong>-এ Admin, Accountant, Digital Marketer, Product Manager, Customer Service বা Salesperson বেছে কর্মী তৈরি করুন। প্রথমে কোনো feature দেওয়া হয় না। <strong>Manage … → Allowed features</strong> থেকে প্রয়োজনীয়গুলি দিন। পরে <strong>Assigned job role → Change job role</strong> দিয়ে একজন নামযুক্ত কর্মীর কাজ বদলানো যায়; আগের কাজের সঙ্গে না-মেলা অধিকার থাকে না। Bootstrap manager, vendor ও representative-কে এভাবে অন্য role করা যায় না।</p>
+<p><strong>Role permissions · Super admin</strong> দিয়ে গোটা role-এর অনুমোদিত feature কমান/ফেরান। কার্যকর অনুমতি = role-এর সর্বোচ্চ সীমা ∩ role policy ∩ ব্যক্তির grant। যেমন accountant-এর <code>books</code> তুললে তার পুরোনো session দিয়ে খাতা খোলা যাবে না। কোনো role policy দিয়েই ভেন্ডরকে অন্য দোকানের পণ্য দেওয়া যায় না। Single/Multi বদলালে পুরোনো vendor session দিয়ে আবার ঢোকা যায় না; Multi-তে নতুন login লাগবে।</p>
+<p><strong>Overview → This week at a glance</strong> ঢাকার সাত দিনের order value দেখায়। বাতিল ও অনাদায়ী online reservation অঙ্কে নেই; এটি হিসাবের নিট লাভ নয়। খোলা ও দৃশ্যমান overview প্রায় ১৫ সেকেন্ড অন্তর ছোট একটি অনুরোধে হালনাগাদ হয়। Shop owner শুধু নিজের লাইনগুলির অঙ্ক দেখেন।</p>
 <h3>ক. দশ মিনিটে প্রথম অর্ডার — কুপন ছাড়া</h3>
 <ol>
 <li><strong>পণ্য খুঁজুন।</strong> দোকানের ফলের তালিকায় <code>Himsagar Mango</code> খুঁজুন। <code>Padma Orchards</code>, দাম <code>৳180</code>, একক <code>kg</code> হলে নিচের অঙ্ক মিলবে। <code>Our growers</code> থেকে বিক্রেতাভিত্তিকও দেখতে পারবেন। হৃদয় চিহ্ন ব্যক্তিগত পছন্দের তালিকা; তাতে অর্ডার হয় না। পণ্যের ছবি/নাম চাপলে বিস্তারিত খুলবে।</li>
@@ -824,7 +877,7 @@ docker compose -p zcommerce ps
 <li>ইচ্ছা করলে Backup mode → <strong>Automatic</strong>, Interval (hours) <code>24</code>, Successful archives to keep <code>7</code>, <strong>Save backup plan</strong>। অনুমোদিত ব্যবধান ১–৭২০ ঘণ্টা, রাখা কপি ১–৬০। চালু ব্যাকএন্ড প্রায় প্রতি মিনিটে সময় হয়েছে কি না দেখে; নির্দিষ্ট রাত ১২টায় চলার নিশ্চয়তা নয়। নতুন সফল কপি এলে retention অনুযায়ী পুরোনো সফল স্থানীয় কপি <code>Expired</code> হয়। PC বন্ধ থাকলে scheduler চলে না। সকালেই শেষ <code>Ready</code> সময় দেখুন।</li>
 </ol>
 <p><strong>নাম বদলের পর:</strong> ডাউনলোডের নাম <code>zcommerce-…</code> হলেও <code>.fpop</code> আর্কাইভের format বদলায়নি। আগের কপি, তার আসল চাবি ও storage path রাখুন; নতুন নামে ফাইল বা ডেটাবেজ বানানোর দরকার নেই।</p>
-<p><strong>কী থাকে?</strong> <code>.fpop</code>-এ AES-256-GCM দিয়ে সুরক্ষিত সোর্স প্যাকেট, টেবিলের কাঠামো (<code>schema.sql</code>), একই সময়ের সারিগুলি, এবং <em>manifest</em> অর্থাৎ কোন টেবিলে কত সারি ছিল তার তালিকা। কোডের এই সংস্করণে ৩৬টি টেবিল; <code>audit_actors</code>, <code>inventory_edits</code>, <code>access_users</code> ও <code>access_grants</code>-ও থাকে। কর্মীর JWT, signing key ও সচল সেশন থাকে না। ছবি, অনুমোদিত কোড ও লকের ফাইল থাকে; <code>.git</code>, <code>.env</code>, সার্ভারের গোপন environment, MySQL-এর পুরো volume, পুরোনো archive বা TLS certificate থাকে না। ভেতরে কিন্তু গ্রাহকের তথ্য, ব্যক্তিগত কুপন ও পাসওয়ার্ডের hash থাকে—এটি প্রকাশ্য ফাইল নয়। অনলাইনের “unzip” সাইটে দেবেন না।</p>
+<p><strong>কী থাকে?</strong> <code>.fpop</code>-এ AES-256-GCM দিয়ে সুরক্ষিত সোর্স প্যাকেট, টেবিলের কাঠামো (<code>schema.sql</code>), একই সময়ের সারিগুলি, এবং <em>manifest</em> অর্থাৎ কোন টেবিলে কত সারি ছিল তার তালিকা। কোডের এই সংস্করণে ৪২টি টেবিল; customer account/order/chat সংযোগ, role policy, order mail consent ও event outbox সহ <code>audit_actors</code>, <code>inventory_edits</code>, <code>access_users</code> ও <code>access_grants</code>-ও থাকে। কর্মীর JWT, signing key ও সচল সেশন থাকে না। ছবি, অনুমোদিত কোড ও লকের ফাইল থাকে; <code>.git</code>, <code>.env</code>, সার্ভারের গোপন environment, MySQL-এর পুরো volume, পুরোনো archive বা TLS certificate থাকে না। ভেতরে কিন্তু গ্রাহকের তথ্য, ব্যক্তিগত কুপন ও পাসওয়ার্ডের hash থাকে—এটি প্রকাশ্য ফাইল নয়। অনলাইনের “unzip” সাইটে দেবেন না।</p>
 <p><strong>কপির অখণ্ডতা:</strong> উৎস ও বাহ্যিক ডিস্কের ফাইলের SHA-256 (ফাইলের আঙুলের ছাপ) মেলান। Windows: <code>Get-FileHash &quot;$HOME\ZCommercePrivate\week1.fpop&quot; -Algorithm SHA256</code>; Linux: <code>sha256sum &quot;$HOME/ZCommercePrivate/week1.fpop&quot;</code>; Mac: <code>shasum -a 256 &quot;$HOME/ZCommercePrivate/week1.fpop&quot;</code>। প্রয়োজনে মাসের DB-তে শুধু পড়ুন: <code>SELECT id, sha256 FROM backup_runs WHERE state_name='Ready' ORDER BY created_at DESC;</code>। ডাউনলোডের UUID-র সঙ্গে <code>id</code> মিলিয়ে নেবেন। হ্যাশ মিললেও চাবি ঠিক কি না নিচের ধাপে পরীক্ষা করতে হবে।</p>
 <h3>৩. ফাইল খুলে যাচাই — এখনো কোনো DB-তে লিখবে না</h3>
 <p>বিশ্বস্ত কম্পিউটারে Python 3.10 বা নতুন বসান (<a href="https://www.python.org/downloads/">Python ডাউনলোড</a>)। Windows-এ Python launcher/<code>py</code>, Linux/macOS-এ <code>python3</code> দিয়ে সংস্করণ দেখুন। প্রকল্পের মূল ফোল্ডারে terminal খুলুন। নিচে ধরে নিয়েছি <strong>কপি</strong>টির নাম <code>week1.fpop</code> ও জায়গা <code>ZCommercePrivate</code>। ফাইল বড় হলে পুরো decrypted payload রাখার মতো RAM-ও লাগবে। আলাদা Python পরিবেশের লাইব্রেরি আপনার সিস্টেমের অন্য প্রকল্প বদলাবে না।</p>
@@ -843,7 +896,7 @@ py=&quot;$HOME/ZCommercePrivate/restore-tools/bin/python&quot;
 &quot;$py&quot; scripts/restore.py &quot;$HOME/ZCommercePrivate/week1.fpop&quot; --project-zip &quot;$HOME/ZCommercePrivate/sources-w1.zip&quot;
 </code></pre>
 <p>Ubuntu-তে <code>venv</code> অনুপস্থিত হলে <code>sudo apt install python3-venv</code> দিয়ে আবার করুন। পরের সপ্তাহে tools আবার বসাবেন না; নতুন terminal হলে শুধু <code>$py = ...</code> বা <code>py=...</code>-এর লাইনটি দিন।</p>
-<p><code>Backup key:</code> প্রম্পটে archive নেওয়ার সময়কার চাবি দিন (লেখা দেখাবে না)। আগে থেকে <code>BACKUP_KEY</code> set থাকলে প্রোগ্রাম সেটি নেয়; ভুল চাবি set করে রাখবেন না। নতুন কপিতে <code>Verified 36 tables and project sources, snapshot …</code> চাই। পুরোনো archive তার নিজের manifest ও schema ব্যবহার করে, তাই সেখানে আগের সংখ্যা (যেমন ৩২) স্বাভাবিক। এতে GCM যাচাই, ZIP পরীক্ষা, সোর্সের schema ও manifest-এর সারি গোনা হয়। <code>--project-zip</code> শুধু <strong>নতুন</strong> ফাইল বানায়; আবার চালালে নতুন নাম দিন বা এই অপশন বাদ দিন। এতে এনক্রিপশনবিহীন প্রকল্পের সোর্স থাকে; ব্যক্তিগত রিপোজিটরির মতোই সুরক্ষিত রাখুন।</p>
+<p><code>Backup key:</code> প্রম্পটে archive নেওয়ার সময়কার চাবি দিন (লেখা দেখাবে না)। আগে থেকে <code>BACKUP_KEY</code> set থাকলে প্রোগ্রাম সেটি নেয়; ভুল চাবি set করে রাখবেন না। নতুন কপিতে <code>Verified 42 tables and project sources, snapshot …</code> চাই। পুরোনো archive তার নিজের manifest ও schema ব্যবহার করে, তাই সেখানে আগের সংখ্যা (যেমন ৩২ বা ৩৬) স্বাভাবিক। এতে GCM ও ZIP যাচাই হয়। সোর্সের schema, manifest-এ প্রতিটি টেবিল ঠিক একবার আছে কি না, এবং টেবিল অনুযায়ী সারির সংখ্যা মেলে কি না দেখা হয়। <code>--project-zip</code> শুধু <strong>নতুন</strong> ফাইল বানায়; আবার চালালে নতুন নাম দিন বা এই অপশন বাদ দিন। এতে এনক্রিপশনবিহীন প্রকল্পের সোর্স থাকে; ব্যক্তিগত রিপোজিটরির মতোই সুরক্ষিত রাখুন।</p>
 <h3>৪. কেবল বিপর্যয়ে: একই নামের খালি MySQL-এ পুনরুদ্ধার</h3>
 <p>যাচাই শেষ হলে সাধারণত এখানেই থামবেন। <strong>আপনার একমাত্র চালু DB-তে restore অনুশীলন করবেন না। কোনো table, schema বা volume মুছবেন না।</strong> নতুন DB চালু রাখাও লাগে না। ডেটা সত্যিই হারালে বা একমাত্র সার্ভার প্রতিস্থাপন করলে: app, scheduler ও অন্য writer বন্ধ রাখুন; প্রথমে অ্যাপ চালালে schema/seed তৈরি হয়ে যাবে। আগের archive, চাবি ও configuration নিরাপদ রাখুন।</p>
 <p>ব্যবহারকারী যেন ঐ schema-র সব টেবিল দেখতে পারেন; <code>SELECT DATABASE(), @@server_uuid, CURRENT_USER(); SHOW FULL TABLES;</code> দিয়ে নাম, সঠিক নতুন গন্তব্য ও <strong>একেবারে খালি</strong> ফল মেলান। সীমিত recovery user-কে SELECT, INSERT, UPDATE, CREATE, REFERENCES শুধু ঐ schema-তেই দিন। অ্যাপ চালুর সময় তার স্বাভাবিক app user/অনুমতি ব্যবহার করুন। সোর্স যাচাইয়ের পর লেখার অনুমতি দিতে গন্তব্যের নাম দুবার দিতে হয়। উদাহরণ (আগের ধাপের Python পরিবেশে):</p>
@@ -866,6 +919,7 @@ SELECT backup_auto FROM market_policy;
 <p>একই রসিদ, অঙ্ক, কুপন এবং stock ধাপ ১-এর সঙ্গে মিলবে। হিসাবের দুই দিক সমান (এখনও কোনো posting না হলে দুটোই শূন্য)। শেষ তিনটির প্রত্যাশা যথাক্রমে <code>1, 0</code>; <code>0</code>; <code>0</code>। উদ্ধারকৃত কপিতে নতুন checkout, স্বয়ংক্রিয় shipment ও backup বন্ধ থাকে, বাইরের সংযোগ নিষ্ক্রিয়, পাঠানোর অপেক্ষায় থাকা কাজ থামানো ও পুরোনো archive অপ্রাপ্য দেখানো হয়। এগুলি ইচ্ছাকৃত সুরক্ষা, অর্ডার হারানোর লক্ষণ নয়। ম্যানুয়াল SQL দিয়ে এগুলি চালু করবেন না।</p>
 <p>ব্যক্তিগত খাতায় ফাইলের তারিখ/আঙুলের ছাপ, ফেরাতে কত সময় লেগেছে, নির্বাচিত অঙ্ক এবং ফল লিখুন। এটি বিক্রি চালুর অনুমতি নয়। কপির সময়ের পরের লেনদেন মেলান, private environment ও backup key ফিরিয়ে দিন। দায়িত্বপ্রাপ্ত ব্যক্তি যাচাই করার পরেই একটিমাত্র backend চালান ও প্রয়োজনীয় সংযোগ খুলুন।</p>
 <p><a href="#chapter-3">এক মাসের খাতায় ফিরুন</a> · <a href="#chapter-6">সফটওয়্যারের আলাদা পরীক্ষার নিয়ম</a></p>
+<p>নতুন <code>commerce_deliveries</code>-এ pending/sending ইমেইল ও চ্যাট webhook recovery-তে <code>Skipped</code> হয়। Account ও staff session ফেরে না। পুরোনো ৩৬-table archive-এ এই queue না থাকলেও আগের recovery শর্ত অপরিবর্তিত।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-5">পরের অধ্যায় →</a></div></article><article id="chapter-5"><h2>৫ · ব্যবসা স্টুডিও: বিক্রির পাশাপাশি হিসাব রাখা</h2>
 <p><a href="#chapter-2">প্রথম অর্ডার</a> দিতে পেরেছেন? এবার ম্যানেজার হয়ে <strong>Business studio</strong> খুলুন। নিচের অনুশীলনগুলি এক মাসের স্থানীয় পরীক্ষার খাতায় করুন, কোনো চালু ব্যবসার প্রকৃত হিসাব অনুকরণ করে টাকা পাঠাবেন না। এই পাতায় ‘পোস্ট’ মানে খাতায় লেনদেন লেখা, সামাজিক মাধ্যমে পোস্ট নয়।</p>
 <h3>১. প্রথম কোটেশন, ইনভয়েস ও আদায়</h3>
@@ -935,7 +989,7 @@ SELECT backup_auto FROM market_policy;
 <li><strong>Reports</strong> → Report, <strong>From</strong> ও <strong>To</strong>-তে তারিখের সীমা → <strong>Run report</strong>। <code>Sales orders</code>-এ রসিদের ID খুঁজুন। <code>subtotal</code> = পণ্যমূল্য, <code>discount</code> = ছাড়, <code>delivery</code> = fee, <code>total</code> = net। <code>Product sales</code>-এ প্রতি লাইনের অঙ্ক <strong>ছাড়ের আগে</strong>, সেটিকে হাতে পাওয়া নগদ বলে যোগ করবেন না।</li>
 <li><strong>Invoice register</strong>-এ আগের কোটেশন থেকে বানানো invoice; <strong>Trial balance</strong>-এ দুই দিক; <strong>Profit &amp; loss</strong>-এ সময়কালের আয়/ব্যয়; <strong>Balance sheet</strong>-এ শেষ দিনের অবস্থা দেখুন। হিসাব না থাকলে বা ঐ তারিখে বিক্রি delivered না হলে শূন্য স্বাভাবিক। Dhaka business date ধরে রিপোর্ট হয়। stock/কর্মীর directory বর্তমান তালিকা, trial/balance sheet শেষ তারিখ পর্যন্ত, P&amp;L নির্বাচিত সময়ের।</li>
 <li><strong>Export PDF / Export Excel</strong> দিয়ে দুটো ফাইল খুলুন। ফাইল ও পর্দায় একই অনুমোদিত query, preview-তে সর্বোচ্চ ৫০ সারি হলেও ফাইলে সব matching সারি। ২০,০০০ ছাড়ালে তারিখ কমিয়ে দিন—অসম্পূর্ণ file দিয়ে শেষ দেখানো হয় না। <code>.xlsx</code>-এ সংখ্যাগুলি numeric cell; লেখাগুলি formula হিসেবে চালানো হয় না। রিপোর্টে ব্যক্তিগত তথ্য থাকতে পারে; বাইরে পাঠাতে আগে আড়াল করুন।</li>
-<li>ম্যানেজারের জন্য ২৫ ধরনের রিপোর্ট; ভেন্ডরের জন্য নিজের পণ্য বিক্রি, inventory, stock সতর্কতা ও settlement—এই চারটি। মজুত সতর্কতা পণ্যের সীমার সমান বা নিচে হলে আসে। <strong>Featured</strong> ম্যানেজারের পছন্দ, <strong>Trending</strong> গত ৩০ ঢাকার ক্যালেন্ডার দিনের <em>delivered units</em>, <strong>Reviewed</strong> প্রকাশিত review অনুযায়ী। কেবল COD order দিয়ে <code>Packed</code>-এ থামালে Trending খালি থাকতেই পারে।</li>
+<li>ম্যানেজারের জন্য ২৬ ধরনের রিপোর্ট; ভেন্ডরের জন্য নিজের পণ্য বিক্রি, inventory, stock সতর্কতা ও settlement—এই চারটি। মজুত সতর্কতা পণ্যের সীমার সমান বা নিচে হলে আসে। <strong>Featured</strong> ম্যানেজারের পছন্দ, <strong>Trending</strong> গত ৩০ ঢাকার ক্যালেন্ডার দিনের <em>delivered units</em>, <strong>Reviewed</strong> প্রকাশিত review অনুযায়ী। কেবল COD order দিয়ে <code>Packed</code>-এ থামালে Trending খালি থাকতেই পারে।</li>
 </ol>
 <h3>৪. কর্মী, সহায়তা ও প্রচার</h3>
 <ul>
@@ -945,6 +999,12 @@ SELECT backup_auto FROM market_policy;
 <li><strong>Newsletter:</strong> স্থানীয় মাসে <strong>New campaign → Draft → Save campaign</strong> পর্যন্ত অনুশীলন করুন, schedule নয়। Mail বন্ধ থাকলে নতুন subscription সম্পূর্ণ হবে না। পরে অনুমোদিত mail থাকলে প্রথমে সম্মতি, তারপর inbox-এ link দিয়ে নিশ্চিতকরণ, তারপর Active। কেবল সক্রিয় subscriber-কে পাঠানো হয়, পাঠানোর আগেও সম্মতি যাচাই হয়। নিজস্ব unsubscribe link থাকে। <code>Accepted</code> মানে provider বার্তা নিয়েছে, inbox-এ পড়েছে এমন নয়। অস্পষ্ট <code>Failed</code>-এ Retry-এর আগে provider মেলান। <a href="#chapter-9">নিজের inbox দিয়ে আলাদা যাচাই</a>।</li>
 </ul>
 <p><strong>পরের কাজ:</strong> ব্যাকআপকে শুধু studio-র একটি বোতাম ভাববেন না—<a href="#chapter-4">DB না ছুঁয়ে কপি যাচাই</a> করুন। <a href="#chapter-3">দিনপঞ্জিতে</a> অঙ্ক ও report মেলার ফল লিখুন। সার্ভারে প্রকাশ বা স্বয়ংক্রিয় রিলিজের বিষয় <a href="#chapter-7">VPS নির্দেশিকায়</a>।</p>
+<h3>মেমো, রসিদ, মানি রসিদ ও ক্যাম্পেইন কপি</h3>
+<ul>
+<li><strong>Download order receipt:</strong> অর্ডারের লাইনের দাম, delivery, ছাড় ও মোটসহ সারাংশ। Unpaid-ও হতে পারে। <strong>Trade documents → Invoice → Download sales memo</strong> একই ইস্যু-করা নথি থেকে মেমো দেয়; নতুন বিক্রি বা journal লিখে না।</li>
+<li><strong>Download money receipt:</strong> cash/bank-এ actual debit পোস্ট থেকে <code>MR-JE-…</code> নম্বর, তারিখ, প্রাপক ও আদায়ের অঙ্ক। একই আদায় থেকে বারবার নামালেও একই নম্বর। অগ্রিম আদায়, delivered COD ও standalone invoice-এর <strong>Record collection</strong> সমর্থিত। শূন্য টাকা বা বাকি invoice-কে আদায় দেখায় না। <strong>Reports → Money receipt register</strong>-এ From/Through দিন; demo advance ফেরত দিলে মূল এন্ট্রি <code>Reversed</code> হিসেবে চেনা যায়। পরীক্ষামূলক payment বা demo/sandbox কুরিয়ারে COD হলে PDF-এ <strong>Test money receipt</strong> ও register-এর <code>environment</code>-এ <code>demo</code>/<code>sandbox</code> থাকবে; এটি বাস্তবে টাকা পাওয়ার প্রমাণ নয়। অন্য আদায়ের অঙ্কও ব্যাংক/নগদের সঙ্গে মিলিয়ে নিন।</li>
+<li><strong>Poster designer → Campaign copy generator:</strong> একটি পণ্য, Social caption / Ad headline / Email introduction এবং বাংলা/English বেছে <strong>Generate copy</strong> করুন। নিজের মতো সম্পাদনা করে <code>.txt</code> নামান; Poster designer থেকে PNG আলাদা করে নামাতে পারবেন। কপি পণ্যের বর্তমান নাম/মূল্য/একক দিয়ে স্থানীয়ভাবে তৈরি হয়; নিজে থেকে বিজ্ঞাপন, social post বা mail পাঠায় না।</li>
+</ul>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-6">পরের অধ্যায় →</a></div></article><article id="chapter-6"><h2>৬ · দোকানের একটি MySQL নিরাপদে যাচাই</h2>
 <h3>চলমান দোকান: শুধু পড়ুন</h3>
 <p>লোকাল, হাতে টেস্ট ও প্রোডাকশন—তিনটিই একই MySQL। বিদ্যমান সার্ভার, schema ও ব্যবহারকারীর নাম বসিয়ে <code>mysql</code> client-এ ঢুকুন (পাসওয়ার্ড প্রম্পটে, কমান্ডে নয়)। প্রকল্পের মূল ফোল্ডার থেকে উদাহরণ:</p>
@@ -965,6 +1025,32 @@ bash tests/deploy-smoke.sh
 <h3>CI: ডেটা বদলানোর পূর্ণ স্যুট</h3>
 <p><code>.github/workflows/verify.yml</code> প্রতি job-এ নিজস্ব MySQL 8.4 service-এর <strong>একটি</strong> <code>zcommerce</code> schema পায়। Java API, JPA ও Chromium একই fixture ধারাবাহিকভাবে ব্যবহার করে; job শেষে service চলে যায়। এই MySQL আপনার দোকানেরটি নয়; <strong>আপনাকে দ্বিতীয় ডাটাবেজ রাখতে বা পরিষ্কার করতে হবে না</strong>।</p>
 <p>রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও <code>zcommerce_ci</code> নেয়; অ্যাপের <code>DB_URL</code>/<code>DB_PASSWORD</code> নেয় না। Schema init/seed-এর <strong>আগে</strong> এবং reset করার <strong>একই connection-এ</strong> marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। <code>-Pmysql-fixture test</code> ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।</p>
+<h3>এই শাখার marketplace সম্প্রসারণ</h3>
+<p><strong>এই শাখায় স্থানীয়ভাবে পাস করেছে:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>যাচাই</th>
+<th>ফল ও তার সীমা</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ক্লায়েন্ট ও চালানোর প্রস্তুতি</td>
+<td>production React build, Node client/content <strong>৮/৮</strong>, Python staging/restore <strong>১২/১২</strong>, deployment rollback stub। দুই Compose configuration-এ mail/webhook বন্ধ থাকার defaults মিলেছে; কোনো live deployment নয়।</td>
+</tr>
+<tr>
+<td>ব্রাউজার</td>
+<td>Chromium-এ নিয়ন্ত্রিত API উত্তর দিয়ে category → account checkout → নতুন login-এ order/PDF, chat/handoff; role-policy editor, ১৫ সেকেন্ডের dashboard refresh, বাংলা campaign copy ও Single portal gate। Demo/sandbox money receipt-এর পর্দা ও PDF ফাইলের নাম store-recorded receipt থেকে আলাদা। Storefront-এর ২১টি প্রস্থে নাম/লেআউট পরীক্ষা। <strong>এগুলি আসল backend/DB-সহ end-to-end ফল নয়।</strong></td>
+</tr>
+<tr>
+<td>আর্কাইভ</td>
+<td>আগের ৩৬ ও বর্তমান ৪২ টেবিলের schema দিয়ে বানানো নমুনা encrypted archive থেকে schema/manifest যাচাই এবং <code>--project-zip</code> দিয়ে হুবহু সোর্স উদ্ধার, <strong>DB সংযোগ ছাড়াই</strong>। বর্তমান bundle-এ source, schema এবং হালনাগাদ guide আছে; দোকানের ডেটা ফেরানোর দাবি নয়।</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>CI-তে চালানোর জন্য যোগ করা হয়েছে:</strong> <code>BuyerSessionsTest</code> ও <code>DeliveryTransportTest</code> (কোনো DB/provider নয়); <code>MarketplaceIntegrationTest</code>-এ account/guest/অন্য ক্রেতার সীমানা, checkout retry, private chat, Single/Multi, রসিদ/reversal, report, ব্যর্থ posting-এ outbox rollback ও কেবল <code>Failed</code> delivery retry; <code>DirectoryApiIntegrationTest</code>-এ role policy ও role change। Browser fixture-এ <code>superadmin</code> ও manager-এর আলাদা ক্ষণস্থায়ী password; root-পর্দা থেকে role কমানোর পরে পুরোনো staff session বাতিল ও নতুন login-এর সীমা পরীক্ষার case আছে।</p>
+<p><strong>এখনও বাকি:</strong> Playwright <strong>১৮টি</strong> test শনাক্ত করেছে; তা পাসের সংখ্যা নয়। এই sandbox-এ JDK/Maven ও disposable MySQL নেই: Java source/package পরীক্ষা হয়েছে, Maven compile বা Java/MySQL/Chromium পূর্ণ স্যুট চালানো হয়নি। খালি প্রতিস্থাপন MySQL-এ তথ্যসহ <strong>৪২-টেবিল recovery</strong> এবং অনুমোদিত staging-এ বাস্তব provider acceptance-ও এই শাখায় যাচাই হয়নি। নিচের পুরোনো PR-এর ফলকে এই সম্প্রসারণের release ছাড়পত্র হিসেবে ব্যবহার করবেন না।</p>
 <h3>নাম ও আপগ্রেডের পরীক্ষা</h3>
 <p>নতুন build-এ npm পরিচয় <code>@zeronotzeroit/zcommerce</code>; executable JAR <code>zcommerce-1.0.0.jar</code>-এর <code>Start-Class</code> হবে <code>com.zeronotzeroit.zcommerce.ZCommerceApplication</code>। CI দুটো Compose configuration দেখে: নতুন <code>DB_NAME=zcommerce</code> এবং পুরোনো <code>.env</code>-তে <code>DB_NAME</code> না থাকা। MySQL regression-এ পুরোনো factory name ও email বদলালেও দোকানদারের নিজস্ব নাম/ঠিকানা ও ইস্যু করা নথির brand অক্ষত থাকতে হবে। <code>FP-</code> ও <code>ZC-</code> দুই প্রজন্মের রসিদ দিয়েই payment return পরীক্ষা হয়।</p>
 <p>Node test-এ পুরোনো browser key থেকে রসিদ ও session data স্থানান্তর, নতুন key-র অগ্রাধিকার এবং storage পূর্ণ থাকলেও রসিদ পড়া যায় কি না দেখা হয়। মোবাইল থেকে ডেস্কটপ পর্যন্ত পুরো <strong>Z Commerce</strong> নামটি দেখানোর browser check-ও আছে।</p>
@@ -1325,6 +1411,37 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 </tbody>
 </table></div>
 <p>দৈনন্দিন কাজের জন্য এসব POST নিজে লেখার দরকার নেই। <a href="#chapter-2">ব্যবহারবিধি</a> ও <a href="#chapter-5">স্টুডিও</a>-র ফর্মই সঠিক অনুরোধ বানায়। বাইরের টাকা/পার্সেল/ইমেইল/মডেল যাচাই করতে হলে <a href="#chapter-9">স্টেজিংয়ের প্রমাণপত্র</a> অনুসরণ করুন।</p>
+<h3>অর্ডারের ইমেইল, রিপোর্ট ও অ্যাকাউন্ট চ্যাটের webhook</h3>
+<p>Newsletter-এর <code>mail_outbox</code> নয়: <code>commerce_deliveries</code>-এ ব্যবসায়িক পরিবর্তনের সঙ্গে একই transaction-এ ঘটনা লেখা হয়। <strong>Integrations → Event delivery center</strong>-এ ঘটনা খুললে তার টেক্সট ও অবস্থা দেখা যায়; গ্রাহকের ইমেইল, credentials বা chat transcript এই তালিকায় আসে না।</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ঘটনা</th>
+<th>প্রাপক ও বিষয়</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>অর্ডার তৈরি (COD Placed / online Awaiting payment), payment received, confirm, pack, dispatch, delivery, COD collection, cancellation</td>
+<td>Checkout-এ updates চাওয়া ঠিকানা; পৃথকভাবে operator-এর operations inbox। শুধু vendor-এর কিছু লাইন pack করা পুরো অর্ডারের Packed ধাপ নয়।</td>
+</tr>
+<tr>
+<td>ক্রেতা নিবন্ধন, role policy change, journal posted, quotation/invoice issue, conversion, collection ও void</td>
+<td>Operations inbox-এ সংক্ষিপ্ত রেফারেন্স; password, receipt token বা ব্যক্তিগত ledger line নয়।</td>
+</tr>
+<tr>
+<td><strong>Run report</strong></td>
+<td>রিপোর্টের নাম, period ও row count operations inbox-এ; export বা customer list সংযুক্ত হয় না। শুধু GET preview, dashboard refresh বা PDF আবার নামালে নতুন ইমেইল নয়। একই generate request key-র retry দ্বিতীয় notification করে না।</td>
+</tr>
+<tr>
+<td>অ্যাকাউন্টধারীর human handoff, message, desk reply ও close</td>
+<td>Operations inbox ও signed webhook। অতিথির কথোপকথন বা FAQ বার্তা বাইরে পাঠানো হয় না।</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>লোকালে কিছুই পাঠাতে হয় না।</strong> ইমেইল চালাতে স্বাভাবিক (non-demo) app, নিজের HTTPS <code>PUBLIC_URL</code>, যাচাইকৃত Resend sender <code>NEWSLETTER_FROM</code>, <code>NEWSLETTER_API_KEY</code>, এবং <strong>দুটি</strong> switch <code>ENABLE_LIVE_MAIL=true</code>, <code>ENABLE_COMMERCE_MAIL=true</code> লাগে। <code>COMMERCE_OPERATIONS_EMAIL</code> ফাঁকা থাকলে operations mail preview-তেই থাকবে। Staging-এ শুধু নিজের পরীক্ষার ঠিকানা <code>NEWSLETTER_TEST_RECIPIENT</code> দিন; অন্য ঠিকানায় পাঠানো হবে না। Sandbox/demo payment বা অনুকৃত shipment-যুক্ত order notice preview থাকে। পুরোনো Preview পরে switch চালালেও লাইভ হয় না।</p>
+<p><strong>চ্যাট সংযোগ:</strong> নিজের HTTPS <code>SUPPORT_WEBHOOK_URL</code>, আলাদা random <code>SUPPORT_WEBHOOK_SECRET</code> (অন্তত ৩২ অক্ষর), non-demo backend এবং <code>ENABLE_LIVE_INTEGRATIONS=true</code>। Receiver-এ raw POST body-র HMAC-SHA256 মিলিয়ে নিন: <code>X-ZCommerce-Signature: sha256=&lt;hex&gt;</code>। Body-তে কেবল <code>id</code>, <code>event</code>, <code>conversationId</code>, <code>messageId</code>, <code>createdAt</code>। Event হল <code>chat.handoff</code>, <code>chat.message</code>, <code>chat.reply</code> বা <code>chat.closed</code>। <code>Idempotency-Key</code>/<code>id</code> দিয়ে duplicate বাদ দিন। Webhook কোনো login বা বার্তা পড়া/লেখার credential নয়। প্রকৃত বার্তা ও উত্তর authenticated account/desk API-তেই থাকে; UI সেগুলি কয়েক সেকেন্ড অন্তর নেয়। AI আলাদা ও ঐচ্ছিক।</p>
+<p><strong>নিরাপদ যাচাই:</strong> (১) নিয়ন্ত্রিত inbox দিয়ে COD test order-এ consent দিন, (২) confirm করে event ও provider-এর sending log ও inbox মিলিয়ে দেখুন, (৩) account chat থেকে handoff ও desk reply করে receiver-এর signature ও event ID মেলান, (৪) একবার <strong>Run report</strong> করে operation email-এ শুধু সারাংশ আছে কি না দেখুন। কোনো বাস্তব টাকা বা পার্সেল দিয়ে এই যাচাই করবেন না। <code>Accepted</code> মানে provider-এর স্বীকৃতি, inbox delivery নয়। সরাসরি প্রত্যাখ্যাত <code>Failed</code> delivery-তে config ঠিক করে <strong>Retry delivery</strong> করা যায়। Timeout, অনিশ্চিত উত্তর বা interrupted send → <code>Needs review</code>; receiver/provider log না মিলিয়ে আবার পাঠাবেন না। Restore pending/sending notification skip করে।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-9">পরের অধ্যায় →</a></div></article><article id="chapter-9"><h2>৯ · নিজের অ্যাকাউন্ট দিয়ে বাইরের সেবার আলাদা পরীক্ষা</h2>
 <p><strong>আপনার এক মাসের লোকাল পরীক্ষার ধাপ নয়।</strong> লোকাল মাসে পেমেন্ট, কুরিয়ার, ইমেইল ও বাহ্যিক AI বন্ধ রাখুন। কোনো দ্বিতীয় DB, গ্রাহক তালিকার কপি বা production dump লাগবে না।</p>
 <p><strong>স্টেজিং</strong> মানে জনসাধারণের দোকান খোলার আগে একই দোকানের নিয়ন্ত্রিত pre-launch সময়। <strong>Sandbox</strong> এখানে সেবাদাতা প্রতিষ্ঠানের পরীক্ষার নেটওয়ার্ক/অ্যাকাউন্ট—আপনার PC-তে নকল উত্তর নয়। <strong>Acceptance</strong> মানে একই ঘটনার প্রমাণ <em>দুই জায়গায়</em> মেলা: Z Commerce-এ রসিদ এবং স্বাধীনভাবে provider-এর portal/inbox/model log-এ তার প্রমাণ।</p>
@@ -1562,6 +1679,57 @@ python3 scripts/staging-check.py --case ai --ref &quot;$THREAD_ID&quot; --since 
 <p><code>BaseModel</code> হল <code>@Data</code> ও <code>@MappedSuperclass</code>-সহ abstract ক্লাস; <code>@EntityListeners(AuditingEntityListener.class)</code> সক্রিয়। এর <code>String id</code> JPA-তে UUID, <code>createdBy</code> ও <code>updateBy</code> হল <code>Integer</code>, <code>createdAt</code> ও <code>updateAt</code> হল UTC <code>LocalDateTime</code>, <code>isActive</code> হল <code>Boolean</code>। insert-এ নতুন রেকর্ড active হয়; update-এ পরিবর্তনের সময় লেখা হয়। <code>AuditConfiguration</code>-এর <code>AuditorAware&lt;Integer&gt;</code> <strong>যাচাই করা</strong> কর্মী থেকে ID নেয়, request body থেকে নয়। <code>createdBy</code> ও <code>createdAt</code> অপরিবর্তনীয়। <code>updateBy</code>-তে ইচ্ছাকৃতভাবে <code>updatable=false</code> নেই: তা থাকলে দ্বিতীয় কর্মী সম্পাদনা করলেও JPA প্রথম কর্মীর ID-ই রেখে দিত।</p>
 <p><code>schema.sql</code> পুরোনো দোকান বা অর্ডারের primary key বদলায় না। <code>audit_actors</code> পুরোনো string পরিচয় ও ভূমিকার জোড়াকে স্থায়ী সংখ্যায় মেলায়; <code>inventory_edits</code> প্রতি পণ্যের প্রথম ও সর্বশেষ কর্মী, সময় ও revision রাখে। এটি <strong>সম্পূর্ণ পরিবর্তন-ইতিহাস নয়</strong>, আর stock reservation-কে staff edit হিসেবে দেখায় না। পুরোনো সারির জন্য কাল্পনিক সম্পাদক বানানো হয় না। JDBC ও JPA একই datasource/transaction manager ব্যবহার করে; Hibernate-কে পুরোনো টেবিল পুনর্গঠনের অনুমতি দেওয়া নেই।</p>
 <p>আপগ্রেডের আগে <a href="#chapter-4">ব্যাকআপ নিয়ে DB ছাড়াই ফাইল যাচাই করুন</a>। নতুন backup-এ দুটি অডিট টেবিল থাকে, JWT বা সচল সেশন থাকে না। আগের flat package থেকে আপগ্রেড করলে অ্যাপ বন্ধ করে পুরোনো compiled class সরিয়ে <strong>clean build</strong> নিন; MySQL বা <code>.data</code> মুছবেন না। প্রকল্পের মূলে <code>mvn -f backend/pom.xml clean</code>, তারপর <code>npm run build</code> (backup-এর source bundle আবার বানায়) ও <code>mvn -f backend/pom.xml package</code>। IntelliJ-তে Maven project reload করুন এবং Lombok annotation processing সক্রিয় রাখুন। পরীক্ষার জন্য <a href="#chapter-6">এক MySQL-এ নিরাপদ যাচাইয়ের নির্দেশনা</a> অনুসরণ করুন; মাসের দোকানের DB-তে টেস্ট চালাবেন না।</p>
+<h3>Marketplace API (<code>/api/v1</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>পথ</th>
+<th>অনুমতি ও আচরণ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /account/register</code>, <code>/account/login</code></td>
+<td>Customer realm: নাম/ইমেইল/password দিয়ে registration; email/password দিয়ে আলাদা opaque ৮ ঘণ্টার bearer। কেবল hash রাখা হয়; staff JWT নয়।</td>
+</tr>
+<tr>
+<td><code>GET /account/me</code>, <code>POST /account/logout</code></td>
+<td>শুধু ক্রেতার bearer; logout-এ 204।</td>
+</tr>
+<tr>
+<td><code>GET /account/orders</code>, <code>POST /account/orders</code>, <code>GET /account/orders/{id}</code></td>
+<td>নিজের paged history, account-bound checkout, receipt। Owner server principal থেকে; guest credentials বা body-র <code>buyerId</code> থেকে নয়।</td>
+</tr>
+<tr>
+<td><code>GET/POST /account/chats</code>, <code>GET/POST /account/chats/{id}</code></td>
+<td>নিজের সাম্প্রতিক thread, তৈরি, পড়া ও message/handoff। Staff desk-এর পৃথক authentication লাগে।</td>
+</tr>
+<tr>
+<td><code>POST /auth/staff-login</code>, <code>/auth/vendor-login</code></td>
+<td>একই username/password DTO, কিন্তু অন্য portal-এর account গ্রহণ করে না। Vendor কেবল Multi-তে। পুরোনো <code>/auth/login</code> এবং legacy API-তেও resource scope প্রযোজ্য।</td>
+</tr>
+<tr>
+<td><code>GET /access/roles</code>, <code>PUT /access/roles/{role}</code></td>
+<td>Super Admin; <code>expectedRevision</code> ও <code>permissions</code>। Root policy immutable, stale edit 409।</td>
+</tr>
+<tr>
+<td><code>PUT /access/users/{id}/role</code></td>
+<td>কেবল Super Admin। <code>expectedRevision</code>, <code>role</code>। শুধু named store staff-এর job বদলানো যায়; user ID/credential থাকে, অমিল grant বাদ যায়।</td>
+</tr>
+<tr>
+<td><code>GET /staff/workspace?view=pulse</code></td>
+<td><code>overview</code> grant। Scoped metrics, সাত দিন, প্রয়োজনীয় grant থাকলে সাম্প্রতিক order ও stock warning। Customer/connection directory ফেরায় না।</td>
+</tr>
+<tr>
+<td><code>POST /staff/reports/{id}/generate?from=YYYY-MM-DD&amp;to=YYYY-MM-DD</code></td>
+<td><code>reports</code> এবং report-এর data feature; JSON <code>requestKey</code> (৩২–৬৪ alphanumeric/hyphen)। স্পষ্ট generate-এ operation notification; <code>GET /staff/reports/{id}</code> read-only।</td>
+</tr>
+<tr>
+<td><code>POST /staff/events/deliveries/{id}/retry</code></td>
+<td><code>integrations</code>; শুধু নিশ্চিত প্রত্যাখ্যান, live settings/recipient আবার যাচাই ও একই delivery ID।</td>
+</tr>
+</tbody>
+</table></div>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a></div></article></main>
 <footer><details><summary>অন্তর্ভুক্ত বাংলা ফন্টের লাইসেন্স</summary><pre>Copyright 2025 The Noto Project Authors (https://github.com/notofonts/bengali)
 

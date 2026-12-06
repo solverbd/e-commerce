@@ -14,8 +14,15 @@ public class OrderRepository {
 
     public Map<String, Object> get(String id) { return db.one("SELECT * FROM market_orders WHERE id=?", id); }
     public Map<String, Object> lock(String id) { return db.one("SELECT * FROM market_orders WHERE id=? FOR UPDATE", id); }
-    public Optional<Map<String, Object>> checkout(String key, String phone) {
-        return db.rows("SELECT * FROM market_orders WHERE request_key=? AND phone=?", key, phone).stream().findFirst();
+    public Optional<Map<String, Object>> checkout(String key, String phone, String buyer) {
+        // An idempotent retry must belong to the same account (or both checkouts must be guests).
+        return db.rows("SELECT o.* FROM market_orders o LEFT JOIN buyer_orders b ON b.order_id=o.id WHERE o.request_key=? AND o.phone=? AND b.buyer_id <=> ?", key, phone, buyer).stream().findFirst();
+    }
+    public void attachBuyer(String order,String buyer) {
+        if (buyer != null) db.write("INSERT INTO buyer_orders(order_id,buyer_id) VALUES(?,?)",order,buyer);
+    }
+    public void noticeEmail(String order,String email) {
+        db.write("INSERT INTO order_notice_contacts(order_id,email) VALUES(?,?)",order,email);
     }
 
     public List<Map<String, Object>> items(String id) {

@@ -3,6 +3,7 @@ package com.zeronotzeroit.zcommerce.studio.service.impl;
 import static com.zeronotzeroit.zcommerce.utility.Inputs.*;
 import static com.zeronotzeroit.zcommerce.utility.MarketRules.*;
 
+import com.zeronotzeroit.zcommerce.notifications.CommerceEvents;
 import com.zeronotzeroit.zcommerce.repository.MarketRepository;
 import java.math.*;
 import java.time.*;
@@ -12,11 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class Ledger {
+    private final CommerceEvents notices;
 
     final MarketRepository db;
 
-    Ledger(MarketRepository d) {
+    Ledger(MarketRepository d, CommerceEvents notices) {
         db = d;
+        this.notices = notices;
     }
 
     record Leg(String code, BigDecimal dr, BigDecimal cr, String party) {}
@@ -59,6 +62,7 @@ public class Ledger {
         int n = 0;
         for (var l : nonzero)
             db.write("INSERT INTO gl_lines VALUES(?,?,?,?,?,?)", id, ++n, l.code, l.party, l.dr, l.cr);
+        notices.business("journal.posted",id,id);
         return id;
     }
 

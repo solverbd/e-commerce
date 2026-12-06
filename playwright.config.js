@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 // Mutating tests: the test-only Java launcher verifies the ephemeral MySQL owner before any writes.
 process.env.ZCOMMERCE_BROWSER_PASSWORD ??= randomUUID();
+process.env.ZCOMMERCE_BROWSER_ROOT_PASSWORD ??= randomUUID();
 const baseURL = 'http://127.0.0.1:18081';
 export default defineConfig({
   testDir: './tests',

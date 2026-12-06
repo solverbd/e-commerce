@@ -37,7 +37,7 @@ class StorefrontServiceImpl implements StorefrontService {
 
     @Override
     public Object directory() {
-        return db.rows("SELECT id,name FROM shops WHERE active=true ORDER BY name");
+        return db.rows("SELECT id,name FROM shops WHERE active=true AND EXISTS (SELECT 1 FROM market_policy WHERE id=1 AND vendor_mode='Multi') ORDER BY name");
     }
 
     @Override
@@ -123,13 +123,13 @@ class StorefrontServiceImpl implements StorefrontService {
     }
 
     @Override
-    public Map<String, Object> place(Map<String, Object> b, String clientAddress) {
+    public Map<String, Object> place(Map<String, Object> b, String clientAddress, String buyerId) {
         limiter.limit(clientAddress, "checkout", 25);
         try {
-            return orders.place(b);
+            return orders.place(b,buyerId);
         } catch (org.springframework.dao.DuplicateKeyException duplicate) {
             // A parallel retry can arrive after the first lookup but before the order commits.
-            var existing = orders.checkoutReceipt(val(b, "requestKey"), phone(b));
+            var existing = orders.checkoutReceipt(val(b, "requestKey"), phone(b), buyerId);
             if (existing.isPresent()) return existing.get();
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
@@ -147,7 +147,7 @@ class StorefrontServiceImpl implements StorefrontService {
             rows.isEmpty() ||
             !(
                 Credentials.same(val(rows.get(0), "receiptToken"), val(b, "token")) ||
-                Credentials.same(
+                db.count("SELECT COUNT(*) FROM buyer_orders WHERE order_id=?",id)==0 && Credentials.same(
                     val(rows.get(0), "phone"),
                     val(b, "phone").replaceAll("[\\s()-]", "").replaceFirst("^\\+?88", "")
                 )

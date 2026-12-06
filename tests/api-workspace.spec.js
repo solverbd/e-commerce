@@ -193,3 +193,70 @@ test('a stale permissions dialog reloads the committed policy without replaying 
     ).toBe(true);
   }
 });
+
+test('super admin limits a job role; an existing staff session is revoked and a new login respects the limit', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/#manage');
+  await page.getByLabel('Username', { exact: true }).fill('superadmin');
+  await page.getByLabel('Workspace password').fill(process.env.ZCOMMERCE_BROWSER_ROOT_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'User permissions', exact: true }).click();
+  const headers = { Authorization: 'Bearer ' + (await tokenFor(page, 'staff-session')) };
+  const group = page.locator('.role-policies');
+  await group.locator('summary').click();
+  await group.getByLabel('Staff role').selectOption('ACCOUNTANT');
+  const books = group.getByRole('checkbox', { name: 'books', exact: true });
+  await expect(books).toBeChecked();
+
+  const credentials = { username: 'finance-' + Date.now(), password: crypto.randomUUID() };
+  const created = await request.post('/api/v1/access/users', {
+    headers,
+    data: {
+      ...credentials,
+      email: credentials.username + '@example.test',
+      role: 'ACCOUNTANT',
+      permissions: ['books', 'reports'],
+    },
+  });
+  expect(created.ok()).toBe(true);
+  const signIn = async () => {
+    const login = await request.post('/api/v1/auth/staff-login', { data: credentials });
+    expect(login.ok()).toBe(true);
+    return { Authorization: 'Bearer ' + (await login.json()).content.token };
+  };
+  const staff = await signIn();
+  expect((await request.get('/api/v1/staff/studio/books', { headers: staff })).ok()).toBe(true);
+  const url = '/api/v1/access/roles';
+  const policy = async () =>
+    (await (await request.get(url, { headers })).json()).content.find(
+      (r) => r.role === 'ACCOUNTANT',
+    );
+  const original = await policy();
+  try {
+    await books.uncheck();
+    const saved = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === url + '/ACCOUNTANT' && r.request().method() === 'PUT',
+    );
+    await group.getByRole('button', { name: 'Save role policy' }).click();
+    expect((await saved).ok()).toBe(true);
+    expect((await request.get('/api/v1/auth/me', { headers: staff })).status()).toBe(401);
+    const fresh = await signIn();
+    expect((await request.get('/api/v1/staff/studio/books', { headers: fresh })).status()).toBe(
+      403,
+    );
+    expect((await request.get('/api/v1/access/roles', { headers: fresh })).status()).toBe(403);
+    const me = (await (await request.get('/api/v1/auth/me', { headers: fresh })).json()).content;
+    expect(me.permissions).toEqual(['reports']);
+  } finally {
+    const current = await policy();
+    if (current.revision !== original.revision) {
+      const restored = await request.put(url + '/ACCOUNTANT', {
+        headers,
+        data: { expectedRevision: current.revision, permissions: original.permissions },
+      });
+      expect(restored.ok()).toBe(true);
+    }
+  }
+});
