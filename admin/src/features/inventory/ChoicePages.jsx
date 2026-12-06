@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { envelope } from '../../api/client.js';
-import { ErrorNote } from '../../ui';
+import { envelope } from '#shared/api/client.js';
+import { ErrorNote } from '#shared/ui.jsx';
 
 // Preserve already selected options. Only fetch another page when the editor asks for it.
 export function useChoices(path, token, initialRows) {

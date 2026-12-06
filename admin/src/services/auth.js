@@ -1,5 +1,5 @@
-import { request } from '../api/client.js';
-import { routes } from '../api/routes.js';
+import { request } from '#shared/api/client.js';
+import { routes } from './routes.js';
 
 export const signIn = (username, password, vendorOnly) =>
   request(vendorOnly ? routes.auth.vendor : routes.auth.staff, {

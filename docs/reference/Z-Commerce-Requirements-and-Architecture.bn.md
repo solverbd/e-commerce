@@ -56,9 +56,9 @@ Guest / Customer / Store staff / Super Admin / Vendor / Representative
                     snapshot writer -> encrypted .fpop -> offline restore to a NEW database
 ```
 
-- **ফ্রন্টএন্ড:** React 19, Vite 7, Node 22। `Storefront.jsx` ও `Shopping.jsx` কেনাকাটা সামলায়; `Workspace.jsx` কর্মীর কাজ; `Business.jsx`, `Trade.jsx`, `Community.jsx` ও `CustomerCoupons.jsx` সংশ্লিষ্ট ব্যবসার পর্দা। `api/client.js` HTTP status, JSON, field error, 204 ও binary আলাদা করে; `api/routes.js` পথ নির্ধারণ করে। `services/auth.js`, `services/products.js` এবং `features/inventory/useInventoryPage.js` login ও inventory-কে পর্দা থেকে আলাদা রাখে। সব পথ `frontend/src/`-এর সাপেক্ষে।
+- **ফ্রন্টএন্ড:** React 19, Vite 7, Node 22। `frontend/src/` কেবল ক্রেতাদের; `admin/src/` স্টাফ, বিক্রেতা ও প্রতিনিধি। দুটি পৃথক HTML entry, dev origin, build ও JS/CSS bundle; বাজার থেকে admin code লোড হয় না। `frontend/shared/`-এ সাধারণ UI, রসিদ, HTTP ও storage helper; ক্রেতা ও কর্মীর token একে অন্যের API-তে পাঠানো হয় না। `npm run build:marketplace` ও `npm run build:admin` আলাদাভাবেও চালানো যায়।
 - **ব্যাকএন্ড:** Java 17 target, প্রস্তাবিত JDK 21, Maven 3.9.x, Spring Boot 3.5.16, Spring MVC/Security/Validation, JDBC ও Spring Data JPA। লোকাল, টেস্ট ও প্রোডাকশন অ্যাপ একই MySQL ব্যবহার করে; কোনো embedded driver বা environment-specific schema নেই। JDBC-তে পণ্য লেখা ও JPA-তে তার audit একই transaction-এ commit হয়।
-- **চালানোর ধরন:** স্থানীয় উন্নয়নে Vite `5173` থেকে `/api` backend `8080`-এ proxy করে। কনটেইনার build-এ React-এর static files Spring Boot JAR-এ থাকে। Compose-এ অ্যাপ ও MySQL 8.4 আলাদা service; MySQL port প্রকাশ করা হয় না। VPS-এ HTTPS proxy সামনে থাকে।
+- **চালানোর ধরন:** স্থানীয় উন্নয়নে বাজারের Vite `5173` এবং অ্যাডমিনের Vite `5174` থেকে `/api` একই backend `8080`-এ proxy করে। কনটেইনার build-এ React-এর static files Spring Boot JAR-এ থাকে। Compose-এ অ্যাপ ও MySQL 8.4 আলাদা service; MySQL port প্রকাশ করা হয় না। VPS-এ HTTPS proxy সামনে থাকে।
 
 ### ফিচারের সীমানা ও লেখার নিয়ম
 
@@ -84,11 +84,11 @@ Guest / Customer / Store staff / Super Admin / Vendor / Representative
 | ব্যবহারকারী | অনুমোদিত কাজ | যে সীমানাটি জরুরি |
 |---|---|---|
 | অতিথি | প্রকাশ্য ক্যাটালগ, কার্ট, checkout, নিজের রসিদ ও tracking, কেনা পণ্যের review, ব্যক্তিগত chat | কর্মীর অ্যাকাউন্ট লাগে না। Order ID + একই delivery mobile বা private receipt token দিয়ে tracking; সব অর্ডার বা সব কুপনের প্রকাশ্য তালিকা নেই। মোবাইল নম্বর এখানে OTP-যাচাইকৃত পরিচয় নয়। |
-| Management (`MANAGER`) · `/#manage` | বরাদ্দ থাকলে: সব দোকানের পণ্য/অর্ডার, গ্রাহক-কুপন, কর্মী, হিসাব, রিপোর্ট, সাপোর্ট, সংযোগ, সেটিংস ও ব্যাকআপ | শুধু UI নয়, server-এ feature ও resource scope দুটোই যাচাই হয়। সার্ভারের গোপন চাবি frontend-এ পাঠানোর প্রয়োজন নেই। |
+| Management (`MANAGER`) · `/admin/` | বরাদ্দ থাকলে: সব দোকানের পণ্য/অর্ডার, গ্রাহক-কুপন, কর্মী, হিসাব, রিপোর্ট, সাপোর্ট, সংযোগ, সেটিংস ও ব্যাকআপ | শুধু UI নয়, server-এ feature ও resource scope দুটোই যাচাই হয়। সার্ভারের গোপন চাবি frontend-এ পাঠানোর প্রয়োজন নেই। |
 | নিবন্ধিত ক্রেতা · `/#account` | নিজের paged order history, receipt, payment ও সহায়তা | লগইন করে checkout-এ owner link হয়; legacy phone/email দিয়ে claim নয়। |
-| চাকরিভিত্তিক কর্মী · `/#manage` | Admin, Accountant, Digital Marketer, Product Manager, Customer Service, Salesperson | Role ceiling, root policy ও ব্যক্তির grant-এর ছেদ। Role বদলে নতুন feature নিজে থেকে নয়। |
-| ভেন্ডর (শুধু Multi) · `/#vendor-portal` | নিজের দোকানের প্রোফাইল, পণ্য/স্টক, অর্ডারের নিজের লাইন pack, নিজের রিপোর্ট ও পোস্টার | বহু দোকানের অর্ডারে নিজের অংশ ও subtotal দেখেন; অন্য দোকানের মজুত, পূর্ণ অর্ডারের অঙ্ক, গ্রাহকের কুপন, payroll বা backup নয়। |
-| প্রতিনিধি · `/#desk` | সক্রিয় ও support-enabled কর্মী email/password দিয়ে handoff queue, কথোপকথন নেওয়া, উত্তর ও close | নিজের বরাদ্দের সীমা প্রযোজ্য; অন্য প্রতিনিধির বরাদ্দ, inventory, ledger বা ম্যানেজারের অধিকার পান না। |
+| চাকরিভিত্তিক কর্মী · `/admin/` | Admin, Accountant, Digital Marketer, Product Manager, Customer Service, Salesperson | Role ceiling, root policy ও ব্যক্তির grant-এর ছেদ। Role বদলে নতুন feature নিজে থেকে নয়। |
+| ভেন্ডর (শুধু Multi) · `/admin/#vendor` | নিজের দোকানের প্রোফাইল, পণ্য/স্টক, অর্ডারের নিজের লাইন pack, নিজের রিপোর্ট ও পোস্টার | বহু দোকানের অর্ডারে নিজের অংশ ও subtotal দেখেন; অন্য দোকানের মজুত, পূর্ণ অর্ডারের অঙ্ক, গ্রাহকের কুপন, payroll বা backup নয়। |
+| প্রতিনিধি · `/admin/#desk` | সক্রিয় ও support-enabled কর্মী email/password দিয়ে handoff queue, কথোপকথন নেওয়া, উত্তর ও close | নিজের বরাদ্দের সীমা প্রযোজ্য; অন্য প্রতিনিধির বরাদ্দ, inventory, ledger বা ম্যানেজারের অধিকার পান না। |
 
 **স্থায়ী পরিচয়:** যাঁরা staff login করেন তাঁদের প্রত্যেকের আলাদা `userId` (UUID), `userCode` (`U-` + UUID), canonical username ও email। চারটিতেই DB uniqueness; username ও email ছোট হাতের অক্ষরে সংরক্ষণ। আগের ম্যানেজারের username `manager`, দোকানের username পুরোনো shop ID, প্রতিনিধির directory username `desk.<employeeId>`; প্রতিনিধির sign-in আগের employee email দিয়েই। যাঁর পুরোনো রেকর্ডে email ছিল না, তাঁকে অনন্য `@accounts.invalid` ঠিকানা দেওয়া হয়। এটি যোগাযোগের ঠিকানা বা যাচাইকৃত inbox নয়: directory-তে আসল ঠিকানা দিন; প্রতিনিধির email বদলাতে Employee record ব্যবহার করুন। Guest checkout, subscriber ও employee মাত্রই login account নয়।
 
@@ -101,7 +101,7 @@ Guest / Customer / Store staff / Super Admin / Vendor / Representative
 | Management (`MANAGER`) | Vendor ও Representative। নিজের/অন্য manager-এর policy নয়। |
 | Vendor / Representative | কাউকেই নয়। Vendor-এর সর্বোচ্চ পরিসর নিজের shop; প্রতিনিধিরটি support desk। |
 
-- **চালু করা:** operator `SUPER_ADMIN_EMAIL` ও `SUPER_ADMIN_PASSWORD` দুটিই দিয়ে অ্যাপ চালান। password ১২–১৮০ অক্ষর এবং `ADMIN_PASSWORD` থেকে আলাদা; দুটিই খালি থাকলে bootstrap login বন্ধ। অনুকৃত provider থাকলেও password ছাড়া staff login নেই। `/#manage` → Username `superadmin` → **User permissions**। নতুন management account পর্দা থেকে তৈরি করলে প্রথমে শূন্য permission; পরের ধাপে checkbox বেছে save করুন। কোনো secret Git-এ নয়।
+- **চালু করা:** operator `SUPER_ADMIN_EMAIL` ও `SUPER_ADMIN_PASSWORD` দুটিই দিয়ে অ্যাপ চালান। password ১২–১৮০ অক্ষর এবং `ADMIN_PASSWORD` থেকে আলাদা; দুটিই খালি থাকলে bootstrap login বন্ধ। অনুকৃত provider থাকলেও password ছাড়া staff login নেই। `/admin/` → Username `superadmin` → **User permissions**। নতুন management account পর্দা থেকে তৈরি করলে প্রথমে শূন্য permission; পরের ধাপে checkbox বেছে save করুন। কোনো secret Git-এ নয়।
 - **নীতি:** কোনো দাতা নিজের নেই এমন **নতুন** feature দিতে পারেন না; আগে থেকেই থাকা grant রাখতে বা প্রত্যাহার করতে পারেন। স্থগিত account পুনরায় চালু করতে সব বহাল grant দেওয়ার ক্ষমতা চাই। কোনো grant role-এর সর্বোচ্চ সীমা বা দোকানের মালিকানা পেরোয় না। পরিবর্তন commit হলে আগের token দিয়ে পরের private call `401`; নতুন login-এ permission না থাকলে `403`। শূন্য grant মানে কোনো private feature নয়। সমষ্টিগত workspace-এ অন্য feature-এর orders/customers/costs/health ইত্যাদিও ফেরানো চলবে না। Reports-এর জন্য `reports` এবং সংশ্লিষ্ট data feature লাগে; vendor settlement কেবল নিজের scoped report। Backup দেওয়া মানে **সম্পূর্ণ encrypted store snapshot** নেওয়ার ক্ষমতা—শুধু বিশ্বস্ত operator-কে দিন।
 - **প্রতিনিধি:** HR metadata সম্পাদনা আর desk login বদল এক নয়। `team`-এর পাশাপাশি desk credential, login email বা যোগ্যতা বদলাতে `access`, `desk` ও অধস্তন পরিচালনার ক্ষমতা লাগে। Desk চালুর সময় নতুন password আবশ্যক; প্রতিনিধিত্ব সরালে hash ও directory-র contact email মুক্ত হয়। UUID, audit ও policy থাকে।
 - **Upgrade:** মূল manager আগের সব কাজ এবং অধস্তন পরিচালনা করতে পারেন; পুরোনো vendor/rep নিজেদের আগের বৈধ পরিসর পান। পরের startup-এ পরিবর্তিত grants আবার default-এ ফেরে না।
@@ -288,6 +288,6 @@ Marketplace সম্প্রসারণের জন্য নিচের �
 
 ### কোড ও বিস্তারিত নির্দেশিকা কোথায়
 
-- [Java প্যাকেজ](../../backend/src/main/java/com/zeronotzeroit/zcommerce/) · [ডেটাবেস schema](../../backend/src/main/resources/schema.sql) · [React client](../../frontend/src/) · [API ও অডিটের বাংলা উদাহরণ](../backend-architecture.bn.md)
+- [Java প্যাকেজ](../../backend/src/main/java/com/zeronotzeroit/zcommerce/) · [ডেটাবেস schema](../../backend/src/main/resources/schema.sql) · [ক্রেতার ক্লায়েন্ট](../../frontend/src/) · [অ্যাডমিন ক্লায়েন্ট](../../admin/src/) · [API ও অডিটের বাংলা উদাহরণ](../backend-architecture.bn.md)
 - [স্থানীয় সেটআপ](../setup-local.bn.md) · [ক্রেতা ও কর্মীর ব্যবহার](../user-guide.bn.md) · [ব্যবসা স্টুডিও](../studio.md) · [৩০ দিনের দিনপঞ্জি](../local-month.bn.md) · [এক ফাইলের অফলাইন ব্যবহারপুস্তক](../Z-Commerce-Guide.bn.html)
 - [ব্যাকআপ ও restore](../backup-restore.bn.md) · [VPS ও রিলিজ](../setup-vps.bn.md) · [সংযোগের চুক্তি](../integrations.md) · [provider acceptance](../staging.bn.md) · [পরীক্ষার পদ্ধতি ও আগের ফল](../verification.md)

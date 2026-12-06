@@ -65,7 +65,7 @@ Z Commerce-এর API ও React ক্লায়েন্ট [Standard-Rest-API-a
 
 ## React থেকে একটি inventory edit
 
-`frontend/src/api/routes.js`-এ version ও canonical পথ; `api/client.js` fetch, error, JSON ও binary আলাদা করে। `services/auth.js` ও `services/products.js` পর্দার input-কে wire DTO-তে নেয়। `features/inventory/useInventoryPage.js` নতুন page/search/filter চাইলে পুরোনো request বাতিল করে। Workspace details পড়ে form খোলে, PUT/DELETE-র ফল পেলে তালিকা আবার আনে। Storefront, checkout, private chat ও business studio-ও একই v1 transport ব্যবহার করে। সক্রিয় token-এর `401` শুধু সেই workspace-এর প্রবেশ সরায়; `403`, অতিথির token বা অন্য কর্মীর পুরোনো response দিয়ে সেটি হয় না।
+`frontend/shared/api/client.js` `/api/v1` ব্যবহার করে; fetch, error, JSON ও binary আলাদা করে। কর্মীদের canonical পথ `admin/src/services/routes.js`-এ। `admin/src/services/auth.js` ও `admin/src/services/products.js` পর্দার input-কে wire DTO-তে নেয়। `features/inventory/useInventoryPage.js` নতুন page/search/filter চাইলে পুরোনো request বাতিল করে। Workspace details পড়ে form খোলে, PUT/DELETE-র ফল পেলে তালিকা আবার আনে। Storefront, checkout, private chat ও business studio-ও একই v1 transport ব্যবহার করে। সক্রিয় token-এর `401` শুধু সেই workspace-এর প্রবেশ সরায়; `403`, অতিথির token বা অন্য কর্মীর পুরোনো response দিয়ে সেটি হয় না।
 
 ## অডিট ও পুরোনো ডেটা
 

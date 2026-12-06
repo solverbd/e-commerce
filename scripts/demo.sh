@@ -8,4 +8,4 @@ echo "Starting the normal store, not a disposable demo. Changes persist in your 
 npm ci --no-audit --no-fund
 npm run build
 exec mvn -f backend/pom.xml spring-boot:run \
-  "-Dspring-boot.run.arguments=--spring.web.resources.static-locations=file:$PWD/frontend/dist/"
+  "-Dspring-boot.run.arguments=--spring.web.resources.static-locations=file:$PWD/frontend/dist/ --app.admin-ui=file:$PWD/admin/dist/"

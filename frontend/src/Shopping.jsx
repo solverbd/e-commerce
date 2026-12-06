@@ -21,10 +21,20 @@ import {
   Info,
 } from 'lucide-react';
 import { Reviews, ReviewForm } from './Community';
-import { DocView, PaymentProof } from './Trade';
-import { pdf } from './exports';
-import { money, date, photo, api, uid } from './lib';
-import { Modal, Kicker, Qty, Blank, Field, ErrorNote, Totals, ProductBadge, Status } from './ui';
+import { DocView, PaymentProof } from '#shared/Documents.jsx';
+import { pdf } from '#shared/exports.js';
+import { money, date, photo, api, uid } from '#shared/lib.js';
+import {
+  Modal,
+  Kicker,
+  Qty,
+  Blank,
+  Field,
+  ErrorNote,
+  Totals,
+  ProductBadge,
+  Status,
+} from '#shared/ui.jsx';
 export function Details({ p, cart, toggle, saved, add, onClose, shop }) {
   const [q, setQ] = useState(1);
   const max = Math.min(99, p.stock) - (cart[p.id] || 0);

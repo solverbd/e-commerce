@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { TicketPercent, Copy } from 'lucide-react';
-import { Modal, Field, ErrorNote, Status } from './ui';
-import { api, money, todayBD } from './lib';
+import { Modal, Field, ErrorNote, Status } from '#shared/ui.jsx';
+import { api, money, todayBD } from '#shared/lib.js';
 
 export default function CustomerCoupons({ customer, token, close, notify }) {
   const path = '/staff/customers/' + encodeURIComponent(customer.phone) + '/coupons';

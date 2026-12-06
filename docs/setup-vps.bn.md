@@ -8,15 +8,15 @@
 
 **VPS** মানে ভাড়া নেওয়া এমন একটি কম্পিউটার যেটি আপনার ল্যাপটপ বন্ধ থাকলেও চালু থাকে। **ডোমেইন** তার মনে রাখার মতো নাম। **DNS** সেই নাম থেকে ঠিকানা খুঁজে দেয়। **SSH** দিয়ে আপনি দূরের কম্পিউটারের terminal ব্যবহার করবেন। **Docker image** হল চালানোর জন্য প্যাকেট; **container** তার চলমান রূপ; **volume** হল container বদলালেও অক্ষত থাকার পৃথক ডিস্কের জায়গা। **HTTPS** মানে ব্রাউজার ও সার্ভারের মধ্যের তথ্য এনক্রিপ্টেড।
 
-নিচের পথ **একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance** ধরে। ব্রাউজার → `https://shop.example.com` → সামনের দরজা Nginx → `127.0.0.1:8080`-এ Spring/React → আপনার private MySQL (শুধু নতুন managed installation-এ `db:3306`)। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। **`shop.example.com` আপনার কেনা নাম নয়**; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।
+নিচের পথ **একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance** ধরে। ব্রাউজার → বাজার `https://shop.example.com` বা কর্মীদের `https://admin.example.com/admin/` → সামনের দরজা Nginx → `127.0.0.1:8080`-এ Spring/React → আপনার private MySQL (শুধু নতুন managed installation-এ `db:3306`)। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। **`shop.example.com` ও `admin.example.com` নমুনা নাম**; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।
 
 ## ২. সার্ভার ভাড়া, প্রবেশ ও নাম বসানো
 
 1. VPS প্রদানকারীর control panel-এ Ubuntu 24.04 LTS নিন। disk-এ MySQL, build ও backup-এর জায়গা রাখুন। কোন region, খরচ, snapshot ও recovery console পাচ্ছেন নোট করুন। অন্য backend বা database পাশাপাশি চালাবেন না।
 2. নিজের PC-তে আগে SSH key না থাকলে `ssh-keygen -t ed25519` দিয়ে বানান। **পুরোনো key overwrite নয়**, passphrase রাখুন। provider-কে কেবল `.pub`-তে শেষ হওয়া *public* অংশ দিন; private ফাইল নয়। provider-এর নির্দেশ অনুযায়ী SSH key-সহ sudo ব্যবহারের অনুমতিপ্রাপ্ত account বানান। IP, account ও SSH port লিখে রাখুন।
 3. নিজের PC-র terminal-এ `ssh USER@SERVER_IP` (`USER`, `SERVER_IP` **বদলে** দিন; অন্য port হলে `ssh -p PORT USER@SERVER_IP`)। প্রথমবার host key fingerprint provider-এর console-এর সঙ্গে মিলিয়ে নিন। এবার `whoami` ও `hostname` দিন। ফল VPS-এর হলে পরের কমান্ডগুলি **VPS-এই**, নিজের PC-তে নয়। `sudo` প্রশাসকের অনুমতিতে একটি কমান্ড চালায়।
-4. ডোমেইনের DNS panel-এ দোকানের নামের **A record** VPS-এর public IPv4-তে দিন। সত্যিই কাজ করছে এমন IPv6 না থাকলে AAAA দেবেন না। DNS বদল ছড়াতে সময় লাগে; নিজের PC-তে `nslookup shop.example.com`-এ সঠিক IP আসে কি দেখুন।
-5. Provider-এর cloud firewall ও host firewall-এ **80/tcp, 443/tcp** এবং প্রশাসকের **সঠিক SSH port** (সম্ভব হলে কেবল আপনার IP থেকে) অনুমোদন করুন। `3306`, `5173`, `8080` public নয়। বিদ্যমান SSH সংযোগ রেখে **দ্বিতীয় terminal থেকে login পরীক্ষা করে** ও recovery console নিশ্চিত করে তবেই firewall নীতি প্রয়োগ করুন। SSH port অনুমোদনের আগে firewall চালু করে নিজেকে আটকে ফেলবেন না।
+4. ডোমেইনের DNS panel-এ দোকান ও কর্মীদের **দুই** নামের A record VPS-এর public IPv4-তে দিন। সত্যিই কাজ করছে এমন IPv6 না থাকলে AAAA দেবেন না। DNS বদল ছড়াতে সময় লাগে; নিজের PC-তে `nslookup shop.example.com` ও `nslookup admin.example.com`-এ সঠিক IP আসে কি দেখুন।
+5. Provider-এর cloud firewall ও host firewall-এ **80/tcp, 443/tcp** এবং প্রশাসকের **সঠিক SSH port** (সম্ভব হলে কেবল আপনার IP থেকে) অনুমোদন করুন। `3306`, `5173`, `5174`, `8080` public নয়। বিদ্যমান SSH সংযোগ রেখে **দ্বিতীয় terminal থেকে login পরীক্ষা করে** ও recovery console নিশ্চিত করে তবেই firewall নীতি প্রয়োগ করুন। SSH port অনুমোদনের আগে firewall চালু করে নিজেকে আটকে ফেলবেন না।
 
 ## ৩. VPS-এ সরঞ্জাম ও প্রকল্প রাখুন
 
@@ -59,6 +59,7 @@ sudoedit /etc/zcommerce/market.env
 | `JWT_SECRET` | কর্মীর JWT স্বাক্ষরের জন্য `openssl rand -base64 32` দিয়ে **আলাদা** চাবি। ফাঁকা রাখলে startup-এ নতুন চাবি হয়। restart-এ আগের session ফেরে না |
 | `BACKUP_KEY` | `openssl rand -base64 32`-এর পুরো এক লাইন; আলাদা গোপন কপি না থাকলে backup হারাতে পারেন |
 | `STORE_BIND`, `STORE_PORT` | যথাক্রমে `127.0.0.1`, `8080`। সামনের Nginx ছাড়া কেউ সরাসরি app port পাবে না |
+| `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` | দুটিই ফাঁকা থাকলে root login বন্ধ। চালু করতে নিজের ইমেইল ও `ADMIN_PASSWORD` থেকে পৃথক ১২–১৮০ অক্ষরের password দিন। লগইনের username `superadmin`। |
 | `PUBLIC_URL` | `https://shop.example.com`-এর বদলে নিজের সম্পূর্ণ HTTPS নাম, শেষে slash নয় |
 | বাহ্যিক সেবা | প্রথমে `ENABLE_LIVE_INTEGRATIONS=false`, `COURIER_ENV=disabled`, `ENABLE_LIVE_MAIL=false`। AI URL/model/key এবং provider চাবি খালি। স্বাভাবিক MySQL প্রোফাইলই রাখুন |
 
@@ -89,34 +90,59 @@ curl -fsS http://127.0.0.1:8080/api/store | python3 -c 'import json,sys; d=json.
 
 ## ৬. ডোমেইন দিয়ে HTTPS পাতা খোলা
 
-VPS-এ `sudoedit /etc/nginx/sites-available/zcommerce` → নিচে **নিজের** domain বসিয়ে সংরক্ষণ করুন। Nginx ব্রাউজারের `/` এবং `/api/`—দুটিই একই app-এ পাঠাবে।
+VPS-এ `sudoedit /etc/nginx/sites-available/zcommerce` → নিচে **আপনার নিয়ন্ত্রিত দুটি পৃথক hostname** বসান। ক্রেতার origin-এ শুধু বাজারের ফাইল ও ক্রেতার API; কর্মীর origin-এ `/admin/`-এর ফাইল এবং কর্মীর API। উভয়ের পেছনে একই backend ও DB। Browser staff session এভাবে ক্রেতার origin থেকে পড়া যায় না। শুধু একই hostname-এ দুটি path রাখলে ওই সুরক্ষা হয় না। সার্ভারের JWT, role ও feature যাচাই সব ক্ষেত্রেই প্রয়োজন।
 
 ```nginx
 server {
     listen 80;
     server_name shop.example.com;
-    location / {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_read_timeout 90s;
+    location = / { proxy_pass http://127.0.0.1:8080; }
+    location ~ ^/(?:index\.html$|(?:zcommerce|cherries)\.svg$|(?:assets|images)/) {
         proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_read_timeout 90s;
     }
+    location ~ ^/api/(?:v1/)?(?:store|products|fruits|visits|orders|coupons|payments|support|newsletter|account|vendor-directory)(?:/|$) {
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location / { return 404; }
+}
+server {
+    listen 80;
+    server_name admin.example.com;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_read_timeout 90s;
+    location = / { return 302 /admin/; }
+    location = /admin { return 301 /admin/; }
+    location /admin/ { proxy_pass http://127.0.0.1:8080; }
+    # Read-only readiness probe used by scripts/staging-check.py, not an HTML entry.
+    location = /api/store { proxy_pass http://127.0.0.1:8080; }
+    location ~ ^/api/(?:v1/)?(?:auth|access|staff|desk|product|vendor-directory)(?:/|$) {
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location / { return 404; }
 }
 ```
+
+`PUBLIC_URL` হবে **দোকানের** HTTPS নাম; payment return ও newsletter link অ্যাডমিনে পাঠাবেন না। দুটি proxy-তেই browser নিজের origin-এ `/api` ডাকে; cross-origin access খোলার প্রয়োজন নেই। আলাদা static hosting নিলেও `frontend/dist/` দোকানের `/`-এ ও `admin/dist/` কর্মীদের `/admin/`-এ বসবে, একটির HTML fallback অন্যটিতে নয়।
 
 ```sh
 sudo ln -s /etc/nginx/sites-available/zcommerce /etc/nginx/sites-enabled/zcommerce
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d shop.example.com --redirect
+sudo certbot --nginx -d shop.example.com -d admin.example.com --redirect
 sudo certbot renew --dry-run
 curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; assert json.load(sys.stdin)["demo"] is False; print("HTTPS OK")'
 ```
 
-প্রথম link কমান্ডটি একবার। `nginx -t` ব্যর্থ হলে reload নয়, ফাইল ও বানান ঠিক করুন। Certbot আপনার নিয়ন্ত্রিত নামের certificate নেয় ও renewal প্রস্তুত করে; prompts পড়ুন। নিজের PC-তে `https://নিজের-ডোমেইন`-এ নিরাপদ সংযোগ দেখুন, **Store manager**-এ password লাগে নিশ্চিত করুন। `502` হলে আগে VPS-এ `127.0.0.1:8080/api/store`; certificate না হলে DNS, A/AAAA ও 80/443 যাচাই করুন। Certificate সংক্রান্ত warning অগ্রাহ্য করে password দেবেন না।
+প্রথম link কমান্ডটি একবার। `nginx -t` ব্যর্থ হলে reload নয়, ফাইল ও বানান ঠিক করুন। Certbot আপনার নিয়ন্ত্রিত নামের certificate নেয় ও renewal প্রস্তুত করে; prompts পড়ুন। নিজের PC-তে `https://নিজের-ডোমেইন`-এ নিরাপদ সংযোগ দেখুন, কর্মীদের `https://admin.example.com/admin/`-এ **Admin sign in** আসে ও `https://shop.example.com/admin/`-এ `404` হয় নিশ্চিত করুন (নিজের hostname বসান)। `502` হলে আগে VPS-এ `127.0.0.1:8080/api/store`; certificate না হলে DNS, A/AAAA ও 80/443 যাচাই করুন। Certificate সংক্রান্ত warning অগ্রাহ্য করে password দেবেন না।
 
-Payment এলে `/api/payments/ipn` ও `/api/payments/return/{success,fail,cancel}`-তে provider-এর POST পৌঁছাতে হবে। এগুলি static page/cache নয়। `#manage`-এর মতো অংশ ব্রাউজারেই থাকে। Staging-এ access সীমিত রাখুন কিন্তু নির্দিষ্ট callback পথটি অনুমোদিত provider-এর জন্য সচল কি না পরীক্ষা করুন। Proxy-র পেছনে সব login একই IP-র rate-limit-এ পড়লে trusted proxy/client-IP নীতি দেখুন; ইন্টারনেটের যেকোনো forwarded header সত্য ধরবেন না।
+Payment এলে `/api/payments/ipn` ও `/api/payments/return/{success,fail,cancel}`-তে provider-এর POST পৌঁছাতে হবে। এগুলি static page/cache নয়। `#track`-এর মতো অংশ ব্রাউজারেই থাকে। Staging-এ access সীমিত রাখুন কিন্তু নির্দিষ্ট callback পথটি অনুমোদিত provider-এর জন্য সচল কি না পরীক্ষা করুন। Proxy-র পেছনে সব login একই IP-র rate-limit-এ পড়লে trusted proxy/client-IP নীতি দেখুন; ইন্টারনেটের যেকোনো forwarded header সত্য ধরবেন না।
 
 ## ৭. বন্ধ/চালু, রক্ষণাবেক্ষণ ও উদ্ধার
 

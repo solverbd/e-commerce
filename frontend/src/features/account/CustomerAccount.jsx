@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, MessageCircle, Package, ShieldCheck, ShoppingBag } from 'lucide-react';
-import { api, money, date } from '../../lib';
-import { envelope } from '../../api/client.js';
-import { ErrorNote, Field, Kicker, Modal, Status } from '../../ui';
+import { api, money, date } from '#shared/lib.js';
+import { envelope } from '#shared/api/client.js';
+import { ErrorNote, Field, Kicker, Modal, Status } from '#shared/ui.jsx';
 import { ReceiptView } from '../../Shopping';
-import { DocView } from '../../Trade';
+import { DocView } from '#shared/Documents.jsx';
 import { ReviewForm } from '../../Community';
 
 export default function CustomerAccount({

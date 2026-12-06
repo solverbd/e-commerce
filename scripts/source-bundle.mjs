@@ -26,6 +26,10 @@ function add(name, nested = false) {
 for (const p of [
   'backend/src',
   'backend/pom.xml',
+  'admin/index.html',
+  'admin/vite.config.js',
+  'admin/src',
+  'frontend/shared',
   'frontend/src',
   'frontend/public',
   'frontend/index.html',

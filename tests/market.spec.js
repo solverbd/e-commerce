@@ -65,7 +65,7 @@ test('mobile checkout persists a multi-vendor order; manager dispatches and cust
   await expect(page.locator('.receipt-top')).toContainText(id);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.setViewportSize({ width: 1440, height: 940 });
-  await page.getByRole('button', { name: 'Store manager', exact: true }).first().click();
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await page.getByRole('button', { name: 'Orders', exact: true }).click();
   await page.getByLabel('Manage ' + id).click();
@@ -85,7 +85,7 @@ test('mobile checkout persists a multi-vendor order; manager dispatches and cust
 test('inventory updates, integration settings, maintenance and vendor isolation', async ({
   page,
 }) => {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await page.getByRole('button', { name: 'Inventory', exact: true }).click();
   await page.getByLabel('Edit Royal Gala Apples').click();
@@ -108,7 +108,7 @@ test('inventory updates, integration settings, maintenance and vendor isolation'
   await page.getByRole('button', { name: 'Reopen checkout', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm change' }).click();
   await expect(page.locator('.maintenance-bar')).toHaveCount(0);
-  await page.goto('/#vendor-portal');
+  await page.goto('/admin/#vendor');
   await page.getByLabel('Choose your shop').selectOption('berry');
   await enterWorkspace(page);
   await page.getByRole('button', { name: 'Inventory', exact: true }).click();
@@ -139,7 +139,7 @@ test('manager issues a private coupon; the assigned customer previews and redeem
       })
     ).ok(),
   ).toBeTruthy();
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await page.getByRole('button', { name: 'Customers', exact: true }).click();
   await page.getByRole('button', { name: 'Coupons for ' + name }).click();

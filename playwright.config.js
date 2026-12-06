@@ -23,7 +23,10 @@ export default defineConfig({
   webServer: {
     command:
       'mvn -q -f backend/pom.xml test-compile spring-boot:test-run -Dspring-boot.run.main-class=com.zeronotzeroit.zcommerce.testing.BrowserFixture',
-    env: { ZCOMMERCE_UI_DIST: resolve('frontend/dist') },
+    env: {
+      ZCOMMERCE_UI_DIST: resolve('frontend/dist'),
+      ZCOMMERCE_ADMIN_DIST: resolve('admin/dist'),
+    },
     url: baseURL + '/fixture-ready.txt',
     timeout: 120000,
     reuseExistingServer: false,

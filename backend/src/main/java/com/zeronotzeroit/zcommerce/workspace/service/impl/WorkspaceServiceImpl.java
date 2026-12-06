@@ -150,6 +150,7 @@ class WorkspaceServiceImpl implements WorkspaceService {
             );
         }
         if (s.can("customers")) {
+            out.put("areas", AREAS);
             var customerPage = lists.customers(actor, view.equals("customers") ? params : Map.of());
             out.put("customers", customerPage.content());
             out.put("customersTotal", customerPage.totalElements());

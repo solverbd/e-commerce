@@ -46,7 +46,13 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <p><strong>আপনার লক্ষ্য:</strong> নিজের কম্পিউটারে পণ্যের দোকান চালাবেন, অর্ডার সত্যিই MySQL-এ জমা হবে, পরদিন কম্পিউটার চালু করেও গতকালের অর্ডার পাবেন। এভাবে <strong>এক মাস</strong> দোকানটি পরীক্ষা করবেন। এর জন্য ডোমেইন কিনতে, VPS ভাড়া নিতে, কার্ড দিতে বা কোনো কুরিয়ারের অ্যাকাউন্ট খুলতে হবে না।</p>
 <p><strong>প্রথম কাজ → <a href="#chapter-1">ধাপে ধাপে লোকাল সেটআপ খুলুন</a></strong> (<code>docs/setup-local.bn.md</code>)। শুরুতে শুধু এই পাতাটি অনুসরণ করুন। সম্পূর্ণ নতুন দোকানে তারপর <a href="#chapter-2">প্রথম অর্ডার দিন</a> এবং <a href="#chapter-3">এক মাসের খাতা</a> খুলুন। এখানে প্রদর্শনী নয়; স্বাভাবিক পাসওয়ার্ড-সুরক্ষিত অ্যাপ ও ডিস্কে রাখা MySQL ব্যবহার করবেন।</p>
 <p><strong>এক ফাইলে পড়তে চাইলে:</strong> <a href="#contents">সম্পূর্ণ অফলাইন বাংলা সহায়িকা</a> (<code>docs/Z-Commerce-Guide.bn.html</code>) সংরক্ষণ করে ডাবল-ক্লিক করুন। সেটি ব্রাউজারে খুলবে; সূচি, বাংলা ফন্ট ও সব অধ্যায় ফাইলটির মধ্যেই আছে। পড়তে সাইন ইন বা কোনো অ্যাপ চালানোর প্রয়োজন নেই। Print → Save as PDF দিয়ে নিজের PDF-ও রাখতে পারেন।</p>
-<h3>মার্কেটপ্লেসের প্রবেশপথ</h3>
+<h3>মার্কেটপ্লেস ও অ্যাডমিনের আলাদা ঠিকানা</h3>
+<p>মার্কেটপ্লেস আর অ্যাডমিন <strong>দুটি আলাদাভাবে চালানো ও প্রকাশযোগ্য ওয়েব অ্যাপ</strong>। ক্রেতার মেনুতে কর্মীদের লগইন নেই; অ্যাডমিনে কার্ট, ক্যাটালগ বা ক্রেতার চ্যাট নেই। পুরোনো <code>/#manage</code> বুকমার্কের বদলে অ্যাডমিনের ঠিকানা রাখুন। অর্ডার ও মজুত একই রাখতে দুটি অ্যাপের <code>/api</code> একই Spring Boot ও একই MySQL ব্যবহার করে।</p>
+<ul>
+<li><strong>IDE-তে:</strong> <code>npm run dev</code> → <code>http://127.0.0.1:5173/</code> (ক্রেতা)। আলাদা terminal-এ <code>npm run dev:admin</code> → <code>http://127.0.0.1:5174/admin/</code> (কর্মী)। Java backend একবারই চালাবেন।</li>
+<li><strong>লোকাল Docker-এ:</strong> ডিফল্ট পোর্টে <code>http://127.0.0.1:8080/</code> ও <code>http://127.0.0.1:8080/admin/</code>। অনলাইনে <strong>আলাদা hostname</strong> দিয়ে browser session ও প্রকাশ্য পথও পৃথক রাখার <a href="#chapter-7">Nginx উদাহরণ</a> আছে। একই hostname-এ শুধু পথ আলাদা রাখা browser security boundary নয়।</li>
+<li><strong>সুপার অ্যাডমিন:</strong> ব্যাকএন্ডে <code>SUPER_ADMIN_EMAIL</code> ও <code>SUPER_ADMIN_PASSWORD</code> সেট করুন। দুইটিই ফাঁকা থাকলে এই login বন্ধ। পাসওয়ার্ড ১২–১৮০ অক্ষরের ও <code>ADMIN_PASSWORD</code> থেকে আলাদা। নতুন environment নিয়ে backend চালিয়ে <code>/admin/</code> → <strong>Username</strong> <code>superadmin</code> → <strong>Workspace password</strong>-এ <code>SUPER_ADMIN_PASSWORD</code> দিন। কোনো ডিফল্ট পাসওয়ার্ড নেই।</li>
+</ul>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -65,11 +71,15 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 </tr>
 <tr>
 <td>অ্যাডমিন ও কর্মী</td>
-<td><strong>Store manager</strong> (<code>/#manage</code>)। <code>manager</code> বা বরাদ্দ করা username। সুপার অ্যাডমিনের <strong>User permissions</strong> থেকে job role, role-wide সীমা ও ব্যক্তির grant সম্পাদনা করুন।</td>
+<td><strong>Admin sign in</strong> (<code>/admin/</code>); <code>manager</code> ও <code>ADMIN_PASSWORD</code>, <code>superadmin</code> ও তার পৃথক password, অথবা কর্মীর নিজের username/password। সুপার অ্যাডমিনের <strong>User permissions</strong> থেকে job role, role-wide সীমা ও ব্যক্তির grant সম্পাদনা করুন।</td>
 </tr>
 <tr>
 <td>শপ-ওনার</td>
-<td>শুধু Multi মোডে <strong>Vendor portal</strong> (<code>/#vendor-portal</code>)। মালিক নিজের দোকান ও পণ্যের কাজ করেন। Single-এ পণ্য ও অর্ডার অ্যাডমিন প্যানেল থেকেই চালান।</td>
+<td>শুধু Multi মোডে অ্যাডমিন হোস্টে <code>/admin/#vendor</code>। মালিক নিজের দোকান ও পণ্যের কাজ করেন। Single-এ পণ্য ও অর্ডার অ্যাডমিন প্যানেল থেকেই চালান।</td>
+</tr>
+<tr>
+<td>সহায়তা প্রতিনিধি</td>
+<td>অ্যাডমিন হোস্টে <code>/admin/#desk</code>; অনুমোদিত কর্মীর email ও desk password।</td>
 </tr>
 <tr>
 <td>হিসাব ও প্রচার</td>
@@ -95,7 +105,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <tr>
 <td>React (ফ্রন্টএন্ড)</td>
 <td>ক্রেতা বা ম্যানেজার যে পর্দায় ক্লিক করেন</td>
-<td><code>frontend/</code>; VS Code-এ সম্পাদনা, Vite দিয়ে চালানো</td>
+<td><code>frontend/</code> বাজার, <code>admin/</code> কর্মীদের অ্যাপ; VS Code-এ সম্পাদনা, Vite দিয়ে চালানো</td>
 </tr>
 <tr>
 <td>Spring Boot (ব্যাকএন্ড)</td>
@@ -114,7 +124,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 </tr>
 </tbody>
 </table></div>
-<p><code>127.0.0.1</code> মানে <strong>যে কম্পিউটারে বসে ব্রাউজার খুলেছেন, সেই কম্পিউটার</strong>। কোলনের পরের সংখ্যা দরজার নম্বর বা <em>পোর্ট</em>: <code>5173</code> দোকানের পর্দা, <code>8080</code> ব্যাকএন্ড, <code>3306</code> MySQL। MySQL-এর দরজা ব্রাউজারে খুলতে হয় না। IDE মানে কোড খোলা ও চালানোর সফটওয়্যার; টার্মিনাল মানে যেখানে কমান্ড লিখে Enter চাপেন।</p>
+<p><code>127.0.0.1</code> মানে <strong>যে কম্পিউটারে বসে ব্রাউজার খুলেছেন, সেই কম্পিউটার</strong>। কোলনের পরের সংখ্যা দরজার নম্বর বা <em>পোর্ট</em>: <code>5173</code> দোকানের পর্দা, <code>5174</code> অ্যাডমিন, <code>8080</code> ব্যাকএন্ড, <code>3306</code> MySQL। MySQL-এর দরজা ব্রাউজারে খুলতে হয় না। IDE মানে কোড খোলা ও চালানোর সফটওয়্যার; টার্মিনাল মানে যেখানে কমান্ড লিখে Enter চাপেন।</p>
 <h3>কোন পর্যায়ে কোন পাতা পড়বেন</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -179,7 +189,7 @@ nav ul{display:block}h2,h3,h4{break-after:avoid}.pager,.screen{display:none}tr{b
 <p>শুরুতে নমুনা হিসেবে ৪টি দোকান ও ১০টি ফল অ্যাপ নিজে বসায়। ফল ছাড়াও অন্য ক্যাটাগরির পণ্য যোগ করা যায়; Settings থেকে Single/Multi-vendor বদলানো যায়। সম্পন্ন কাজ, গ্রহণের শর্ত ও বর্তমান আর্কিটেকচার একসঙ্গে পড়ুন: <code>docs/reference/Z-Commerce-Requirements-and-Architecture.bn.md</code>। এগুলি সম্পাদনা করা যায়; প্রথমবার টেবিল বানানো আর প্রতিদিন ডেটা রিসেট এক জিনিস নয়। প্রকল্প একবারে একটি ব্যাকএন্ড চালানোর জন্য তৈরি। কার্ট ও পছন্দের তালিকা ব্রাউজারে থাকে; চূড়ান্ত দাম, মজুত, অর্ডার ও হিসাবের কর্তৃত্ব MySQL-সহ ব্যাকএন্ডের।</p>
 <p><strong>এই মাসের সীমা:</strong> সম্মত পরীক্ষার তথ্য ব্যবহার করুন। ক্যাশ অন ডেলিভারি বেছে রসিদ বানানো মানে টাকা আদায় নয়। পেমেন্ট, কুরিয়ার, ইমেইল, বাহ্যিক AI ও স্বয়ংক্রিয় পাঠানো বন্ধ রাখুন। পাসওয়ার্ড, ব্যাকআপের চাবি, রসিদের গোপন টোকেন বা ব্যক্তিগত কুপন Git-এ, রিপোর্টের স্ক্রিনশটে বা চ্যাটে রাখবেন না।</p>
 <h3>ফোল্ডারগুলির কাজ (কোনোটিই আপনার অর্ডারের খাতা নয়)</h3>
-<p><code>frontend/</code>-এ পর্দা, ছবি ও নকশা; <code>backend/</code>-এ Java ও টেবিলের কাঠামো; <code>tests/</code>-এ ব্রাউজারের পরীক্ষা; <code>scripts/</code>-এ backup ফেরানো ও release-এর সহায়ক নির্দেশ; <code>docs/</code>-এ এই বইয়ের অধ্যায়। <code>Dockerfile</code>, <code>compose.yaml</code> ও <code>.env.example</code> কেবল প্যাকেট/সার্ভার তৈরির পথে দরকার। <strong>কোডের ZIP নামানো আর MySQL-এর অর্ডার বাঁচিয়ে রাখা আলাদা কাজ।</strong></p>
+<p><code>frontend/src/</code>-এ ক্রেতার অ্যাপ, <code>admin/src/</code>-এ কর্মীদের অ্যাপ, <code>frontend/shared/</code>-এ সাধারণ form/HTTP/রসিদের অংশ; <code>backend/</code>-এ Java ও টেবিলের কাঠামো; <code>tests/</code>-এ ব্রাউজারের পরীক্ষা; <code>scripts/</code>-এ backup ফেরানো ও release-এর সহায়ক নির্দেশ; <code>docs/</code>-এ এই বইয়ের অধ্যায়। <code>Dockerfile</code>, <code>compose.yaml</code> ও <code>.env.example</code> কেবল প্যাকেট/সার্ভার তৈরির পথে দরকার। <strong>কোডের ZIP নামানো আর MySQL-এর অর্ডার বাঁচিয়ে রাখা আলাদা কাজ।</strong></p>
 <p><strong>API ও ফ্রন্টএন্ড ডেভেলপারের জন্য:</strong> <a href="#chapter-10">১০. <code>/api/v1</code> login ও product API, response/validation, পেজিনেশন, JWT + সেশন, অডিট এবং React ক্লায়েন্ট</a>।</p>
 <p>রক্ষণাবেক্ষণকারীর জন্য: লেখা বদলালে প্রথমে সংশ্লিষ্ট <code>.md</code> ফাইল সম্পাদনা করুন। <code>npm ci</code> দিয়ে প্রকল্পের বাংলা ফন্ট বসিয়ে, আলাদা Python পরিবেশে <code>python -m pip install markdown-it-py==4.0.0</code> ও প্রকল্পের মূলে <code>python scripts/export-guide.py</code> চালালে এক ফাইলের সহায়িকা নতুন লেখায় তৈরি হবে। এগুলি <strong>পাঠকের করার কাজ নয়</strong>।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-1">পরের অধ্যায় →</a></div></article><article id="chapter-1"><h2>১ · নিজের কম্পিউটারে প্রথমবার Z Commerce চালানো</h2>
@@ -297,7 +307,7 @@ ls
 <pre><code class="language-sh">npm ci
 npm run build
 </code></pre>
-<p>প্রথম কমান্ড <code>package-lock.json</code> দেখে নির্দিষ্ট সংস্করণের লাইব্রেরি <code>node_modules</code>-এ নামায়। শেষ না হওয়া পর্যন্ত দ্বিতীয়টি নয়। দ্বিতীয়টি React-এর তৈরি পর্দা <code>frontend/dist/</code>-এ এবং ব্যাকআপের জন্য সোর্সের প্যাকেট <code>backend/target/backup-resources/backup/project.zip</code>-এ রাখে। <strong>এটি এখনো দোকান চালু করেনি</strong>। IDE পদ্ধতিতেও ব্যাকআপ নেওয়ার আগে এই build দরকার। <code>mvn clean</code> দিয়ে <code>target</code> মুছে ফেললে আবার build করুন।</p>
+<p>প্রথম কমান্ড <code>package-lock.json</code> দেখে নির্দিষ্ট সংস্করণের লাইব্রেরি <code>node_modules</code>-এ নামায়। শেষ না হওয়া পর্যন্ত দ্বিতীয়টি নয়। দ্বিতীয়টি তৈরি মার্কেটপ্লেস <code>frontend/dist/</code>-এ, স্বতন্ত্র অ্যাডমিন <code>admin/dist/</code>-এ এবং ব্যাকআপের জন্য সোর্সের প্যাকেট <code>backend/target/backup-resources/backup/project.zip</code>-এ রাখে। <strong>এটি এখনো দোকান চালু করেনি</strong>। IDE পদ্ধতিতেও ব্যাকআপ নেওয়ার আগে এই build দরকার। <code>mvn clean</code> দিয়ে <code>target</code> মুছে ফেললে আবার build করুন।</p>
 <h3>ধাপ ৬ — IntelliJ IDEA-তে Spring Boot-এর স্থায়ী চালানোর সেটিং</h3>
 <ol>
 <li>IDEA-র Welcome → <strong>Open</strong> (অথবা File → Open) → <code>e-commerce/backend/pom.xml</code> → <strong>Open as Project</strong>। <code>pom.xml</code> হল Maven-এর Java লাইব্রেরির তালিকা। নিচে download/indexing শেষ হতে দিন। Maven প্যানেলে প্রয়োজনে <strong>Reload All Maven Projects</strong> চাপুন।</li>
@@ -328,6 +338,10 @@ npm run build
 <tr>
 <td><code>ADMIN_PASSWORD</code></td>
 <td>ম্যানেজারের জন্য <strong>অন্য</strong> নতুন পাসওয়ার্ড, অন্তত ১২ অক্ষর (সীমা ১৮০)। স্থানীয় টার্মিনালে <code>node -p &quot;require('node:crypto').randomBytes(24).toString('hex')&quot;</code> দিয়ে তৈরি করতে পারেন</td>
+</tr>
+<tr>
+<td><code>SUPER_ADMIN_EMAIL</code> ও <code>SUPER_ADMIN_PASSWORD</code></td>
+<td>ঐচ্ছিক Super Admin-এর নিজের ইমেইল ও ১২–১৮০ অক্ষরের পৃথক পাসওয়ার্ড। <code>ADMIN_PASSWORD</code> নয়। বন্ধ রাখতে দুটিই ফাঁকা।</td>
 </tr>
 <tr>
 <td><code>JWT_SECRET</code></td>
@@ -374,9 +388,13 @@ npm run build
 <pre><code class="language-sh">npm run dev -- --host 127.0.0.1 --strictPort
 </code></pre>
 <p>টার্মিনাল চালু রাখুন। <strong><code>http://127.0.0.1:5173</code></strong> খুলুন। <code>5173</code> থেকে <code>/api</code>-র অনুরোধ Vite নিজেই <code>8080</code>-এ পাঠায়। JavaScript ফাইলে DB password বা API address বসাবেন না। সবসময় একই ঠিকানা ও ব্রাউজার ব্যবহার করলে সেই ডিভাইসের কার্ট/সাম্প্রতিক রসিদ পাওয়া সহজ হবে।</p>
+<p>কর্মীদের অ্যাপ চালাতে <strong>দ্বিতীয়</strong> VS Code terminal-এ একই প্রকল্পের মূলে দিন:</p>
+<pre><code class="language-sh">npm run dev:admin -- --host 127.0.0.1 --strictPort
+</code></pre>
+<p><strong><code>http://127.0.0.1:5174/admin/</code></strong> খুলুন। এটি <code>5173</code>-এর বাজার নয়; ক্রেতার ব্রাউজারেও এই আলাদা পোর্টের session থাকে না। দুটো Vite-ই একই <code>8080</code>-এ <code>/api</code> পাঠায়। Compose পদ্ধতিতে Vite লাগে না; অ্যাডমিনের ঠিকানা <code>http://127.0.0.1:8080/admin/</code> (অন্য <code>STORE_PORT</code> হলে সেটি দিন)।</p>
 <p><strong>প্রথম সাফল্যের পরীক্ষা:</strong></p>
 <ol>
-<li>উপরে <strong>Store manager → Sign in</strong>। <code>ADMIN_PASSWORD</code> লাগে কি দেখুন। <strong>Store health</strong>-এ database engine <code>MySQL</code>; <strong>Integrations</strong>-এ সব সংযোগ বন্ধ; <strong>Site settings</strong>-এ <code>Automatic delivery booking</code> বন্ধ।</li>
+<li>অ্যাডমিনে <strong>Username</strong> <code>manager</code> ও <strong>Workspace password</strong>-এ <code>ADMIN_PASSWORD</code> দিয়ে <strong>Sign in</strong>। <code>superadmin</code>-এর জন্য <a href="#chapter-2">পৃথক সেটআপ</a> লাগবে। <strong>Store health</strong>-এ database engine <code>MySQL</code>; <strong>Integrations</strong>-এ সব সংযোগ বন্ধ; <strong>Site settings</strong>-এ <code>Automatic delivery booking</code> বন্ধ।</li>
 <li><a href="#chapter-2">ব্যবহারবিধির প্রথম অর্ডার</a> অনুসরণ করে একটি COD অর্ডার দিন। <code>ZC-…</code> রসিদ নম্বর ও মোট লিখে রাখুন। Orders-এ একই নম্বর খুঁজুন।</li>
 <li>ধাপ ৩-এর মতো <code>zcommerce</code> দিয়ে <code>zcommerce</code>-এ ঢুকে <strong>শুধু পড়ার</strong> এই পরীক্ষা করুন:</li>
 </ol>
@@ -385,7 +403,7 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </code></pre>
 <p>নতুন <code>ZC-…</code> ও মোট মিলে গেলে ব্রাউজার নয়, MySQL-এ সত্যিই অর্ডারটি রয়েছে। <strong>আজই <a href="#chapter-4">প্রথম ব্যাকআপ</a> নিন।</strong></p>
 <h3>বন্ধ করে পরের দিন ফের চালানো</h3>
-<p>অসমাপ্ত ফর্ম আগে সংরক্ষণ করুন। React terminal-এ <code>Ctrl+C</code>, IDEA-তে Stop। MySQL service চালু থাকলেও সমস্যা নেই। PC বন্ধ করলে দোকান চলবে না, কিন্তু ডিস্কের DB মুছে যায় না। পরদিন <strong>MySQL service → একই IDEA configuration Run → একই ফোল্ডারে VS Code-এ ধাপ ৭-এর কমান্ড</strong>। আবার clone, <code>CREATE DATABASE</code> বা নতুন চাবি তৈরি নয়। ম্যানেজারকে আবার প্রবেশ করতে হতে পারে; গতকালের <code>ZC-…</code> খুঁজে পাওয়াই স্থায়িত্বের পরীক্ষা। এবার <a href="#chapter-3">এক মাসের দিনপঞ্জি</a> অনুসরণ করুন।</p>
+<p>অসমাপ্ত ফর্ম আগে সংরক্ষণ করুন। দুই React terminal-এ <code>Ctrl+C</code>, IDEA-তে Stop। MySQL service চালু থাকলেও সমস্যা নেই। PC বন্ধ করলে দোকান চলবে না, কিন্তু ডিস্কের DB মুছে যায় না। পরদিন <strong>MySQL service → একই IDEA configuration Run → একই ফোল্ডারে VS Code-এ ধাপ ৭-এর কমান্ড</strong>। আবার clone, <code>CREATE DATABASE</code> বা নতুন চাবি তৈরি নয়। ম্যানেজারকে আবার প্রবেশ করতে হতে পারে; গতকালের <code>ZC-…</code> খুঁজে পাওয়াই স্থায়িত্বের পরীক্ষা। এবার <a href="#chapter-3">এক মাসের দিনপঞ্জি</a> অনুসরণ করুন।</p>
 <h3>আটকে গেলে — লক্ষণ থেকে কারণ খুঁজুন</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -465,21 +483,22 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </tr>
 <tr>
 <td>ম্যানেজার / দোকানের মালিক</td>
-<td>উপরের <strong>Store manager</strong> বা <code>/#manage</code> → <strong>Workspace password → Sign in</strong></td>
+<td>কর্মীদের <code>/admin/</code> ঠিকানা → <strong>Username</strong> <code>manager</code> → <strong>Workspace password</strong>-এ <code>ADMIN_PASSWORD</code> → <strong>Sign in</strong></td>
 <td>সব দোকানের অর্ডার, গ্রাহক, কুপন, সেটিংস, হিসাব ও ব্যাকআপ</td>
 </tr>
 <tr>
 <td>বিক্রেতা</td>
-<td><strong>Multi</strong> মোডে পাতার নিচে <strong>Vendor portal</strong> → নিজের দোকান ও তার পাসওয়ার্ড</td>
+<td>শুধু <strong>Multi</strong> মোডে কর্মীদের <code>/admin/#vendor</code> → নিজের দোকান ও তার পাসওয়ার্ড</td>
 <td>নিজের পণ্য/মজুত/প্রোফাইল, অর্ডারের নিজের অংশ, সীমিত রিপোর্ট ও পোস্টার</td>
 </tr>
 <tr>
 <td>সহায়তা প্রতিনিধি</td>
-<td>নিচে <strong>Representative desk</strong> → কর্মীর ইমেইল ও পাসওয়ার্ড</td>
+<td>কর্মীদের <code>/admin/#desk</code> → কর্মীর ইমেইল ও পাসওয়ার্ড</td>
 <td>সহায়তা চেয়েছেন এমন ক্রেতার বার্তা নেওয়া ও উত্তর দেওয়া; হিসাব বা কুপন নয়</td>
 </tr>
 </tbody>
 </table></div>
+<p>লোকাল IDE-তে এই কর্মী ঠিকানাগুলির আগে <code>http://127.0.0.1:5174</code>, লোকাল Compose-এ ডিফল্ট <code>http://127.0.0.1:8080</code>, VPS-এ নিজের অ্যাডমিন HTTPS hostname বসান। ক্রেতার সাইট থেকে এখানে যাওয়ার কোনো মেনু নেই।</p>
 <p>এক PC-তে আলাদা ব্যক্তি সেজে পরীক্ষা করতে ক্রেতার জন্য স্বাভাবিক জানালা, ম্যানেজারের জন্য আলাদা browser profile/private window খুলুন। ক্রেতার জানালাটি রসিদ সংরক্ষণের জন্য রাখুন। কাজ শেষে কর্মী <strong>Sign out</strong> করবেন। কর্মী-session ৮ ঘণ্টা; সার্ভার পুনরায় চালালে আবার প্রবেশ করতে হয়। এতে ডেটা মুছে যায় না।</p>
 <h3>অ্যাকাউন্ট দিয়ে কেনাকাটা ও সহায়তা</h3>
 <ol>
@@ -490,7 +509,11 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </ol>
 <p><strong>গোপনীয়তা:</strong> অ্যাকাউন্টের আগের অতিথি অর্ডার একই ফোন/ইমেইল হলেও অ্যাকাউন্টে জুড়ে যায় না। নিচের guest tracking পদ্ধতি কেবল অতিথির অর্ডারের জন্য; লগইন করে অর্ডার দিলে <strong>My account</strong> খুলুন।</p>
 <h3>সুপার অ্যাডমিন, চাকরির ভূমিকা ও লাইভ ড্যাশবোর্ড</h3>
-<p>IntelliJ-এর backend Run configuration-এ <code>SUPER_ADMIN_EMAIL</code> এবং <code>SUPER_ADMIN_PASSWORD</code> দুটিই দিন, অথবা দুটিই ফাঁকা রাখুন। Password ১২–১৮০ অক্ষরের, <code>ADMIN_PASSWORD</code> থেকে আলাদা। Backend পুনরায় চালিয়ে <strong>Store manager</strong>-এ username <code>superadmin</code> দিয়ে প্রবেশ করুন। নিজের secret কোড বা চ্যাটে লিখবেন না।</p>
+<ol>
+<li>IntelliJ হলে backend-এর <strong>Run → Edit Configurations → Environment variables</strong>-এ <code>SUPER_ADMIN_EMAIL</code>-এ নিজের ইমেইল ও <code>SUPER_ADMIN_PASSWORD</code>-এ নতুন শক্তিশালী পাসওয়ার্ড দিন। Compose হলে চলতি private <code>.env</code> (VPS-এ ব্যবহৃত <code>market.env</code>) সম্পাদনা করুন। পাসওয়ার্ড ১২–১৮০ অক্ষরের এবং <code>ADMIN_PASSWORD</code> থেকে আলাদা। দুটিই ফাঁকা রাখলে Super Admin বন্ধ; একটি মাত্র দিলে অ্যাপ শুরু হবে না। কোনো ডিফল্ট Super Admin পাসওয়ার্ড নেই।</li>
+<li>IDEA-তে backend Stop/Run করুন। Compose-এ আগের একই project/env-file রেখে <code>docker compose up -d --no-deps --force-recreate market</code> (VPS অধ্যায়ের function-এ <code>market up -d --no-deps --force-recreate market</code>)। শুধু <code>restart</code> করলে নতুন env-file পড়বে না। DB বা volume বদলাবেন না।</li>
+<li><strong>Admin sign in</strong> (<code>/admin/</code>) খুলুন। <strong>Username</strong> <code>superadmin</code> (ইমেইল নয়), <strong>Workspace password</strong>-এ <code>SUPER_ADMIN_PASSWORD</code>-এর মান → <strong>Sign in</strong>। <strong>User permissions → Role permissions · Super admin</strong> দেখতে পাবেন। <code>manager</code>-এর <code>ADMIN_PASSWORD</code> দিয়ে Super Admin লগইন হয় না। চ্যাট, Git বা frontend-এ কোনো পাসওয়ার্ড দেবেন না।</li>
+</ol>
 <p><strong>User permissions → Create management account</strong>-এ Admin, Accountant, Digital Marketer, Product Manager, Customer Service বা Salesperson বেছে কর্মী তৈরি করুন। প্রথমে কোনো feature দেওয়া হয় না। <strong>Manage … → Allowed features</strong> থেকে প্রয়োজনীয়গুলি দিন। পরে <strong>Assigned job role → Change job role</strong> দিয়ে একজন নামযুক্ত কর্মীর কাজ বদলানো যায়; আগের কাজের সঙ্গে না-মেলা অধিকার থাকে না। Bootstrap manager, vendor ও representative-কে এভাবে অন্য role করা যায় না।</p>
 <p><strong>Role permissions · Super admin</strong> দিয়ে গোটা role-এর অনুমোদিত feature কমান/ফেরান। কার্যকর অনুমতি = role-এর সর্বোচ্চ সীমা ∩ role policy ∩ ব্যক্তির grant। যেমন accountant-এর <code>books</code> তুললে তার পুরোনো session দিয়ে খাতা খোলা যাবে না। কোনো role policy দিয়েই ভেন্ডরকে অন্য দোকানের পণ্য দেওয়া যায় না। Single/Multi বদলালে পুরোনো vendor session দিয়ে আবার ঢোকা যায় না; Multi-তে নতুন login লাগবে।</p>
 <p><strong>Overview → This week at a glance</strong> ঢাকার সাত দিনের order value দেখায়। বাতিল ও অনাদায়ী online reservation অঙ্কে নেই; এটি হিসাবের নিট লাভ নয়। খোলা ও দৃশ্যমান overview প্রায় ১৫ সেকেন্ড অন্তর ছোট একটি অনুরোধে হালনাগাদ হয়। Shop owner শুধু নিজের লাইনগুলির অঙ্ক দেখেন।</p>
@@ -593,7 +616,7 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 </tr>
 </tbody>
 </table></div>
-<p><strong>ভেন্ডরের অনুশীলন:</strong> ম্যানেজার → <strong>Vendor shops</strong> → <code>Padma Orchards</code> সম্পাদনা → <strong>Set vendor sign-in password (optional)</strong>-এ ঐ দোকানের নতুন আলাদা ১০–১৮০ অক্ষরের password → <strong>Save shop</strong>। দোকান active রাখুন। এবার অন্য browser profile-এ <strong>Vendor portal → Choose your shop → Workspace password → Sign in</strong>। দুই দোকানের অর্ডারে বিক্রেতা <strong>Orders</strong>-এ নিজের line ও shop subtotal-ই দেখবেন, ক্রেতার net order total নয়। <strong>Mark my items packed</strong> মানে <em>তার অংশ</em> প্রস্তুত; এটি সমগ্র অর্ডারের কুরিয়ার booking নয়। অন্য দোকানের stock, ম্যানেজারের কুপন, payroll বা ledger পাওয়ার কথা নয়।</p>
+<p><strong>ভেন্ডরের অনুশীলন:</strong> ম্যানেজার → <strong>Vendor shops</strong> → <code>Padma Orchards</code> সম্পাদনা → <strong>Set vendor sign-in password (optional)</strong>-এ ঐ দোকানের নতুন আলাদা ১০–১৮০ অক্ষরের password → <strong>Save shop</strong>। দোকান active রাখুন। এবার অন্য browser profile-এ <code>/admin/#vendor</code> → <strong>Choose your shop → Workspace password → Sign in</strong>। দুই দোকানের অর্ডারে বিক্রেতা <strong>Orders</strong>-এ নিজের line ও shop subtotal-ই দেখবেন, ক্রেতার net order total নয়। <strong>Mark my items packed</strong> মানে <em>তার অংশ</em> প্রস্তুত; এটি সমগ্র অর্ডারের কুরিয়ার booking নয়। অন্য দোকানের stock, ম্যানেজারের কুপন, payroll বা ledger পাওয়ার কথা নয়।</p>
 <p><strong>শুধু ভবিষ্যৎ অনুমোদিত সেবায়:</strong> online order <code>Awaiting payment</code> হলে provider যাচাই ছাড়া Paid নয়। একই ডিভাইসে <strong>Resume payment</strong>, নতুন reservation নয়। কুরিয়ারে এক marketplace order-এর এক booking; একাধিক ভেন্ডরের পণ্য আগে এক জায়গায় আনুন। <code>Needs review</code> মানে সময়মতো উত্তর আসেনি—parcel তৈরি হয়ে থাকতেও পারে। Provider-এর portal-এ invoice মিলিয়ে তবেই verified reference link বা “বুক হয়নি” নিশ্চিত করে release। Paid external order-এর refund অ্যাপ নিজে সম্পন্ন দেখায় না। সত্যিই পৌঁছানো ও COD আদায় নিশ্চিত হলে তবেই ম্যানেজার delivery সম্পূর্ণ করেন। তখন গ্রাহক tracking-এ <strong>Sales invoice → Download PDF</strong>, এবং এই ডিভাইসের রসিদ দিয়ে প্রতি কেনা পণ্যে একবার review দেওয়া যায়। রিভিউ প্রকাশ ম্যানেজারের অনুমোদন সাপেক্ষ।</p>
 <h3>ঘ. দোকানের মালিকের দৈনন্দিন সেটিংস</h3>
 <ol>
@@ -604,13 +627,13 @@ SELECT id, status, subtotal, delivery, total FROM market_orders ORDER BY created
 <li><strong>Integrations:</strong> স্থানীয় মাসে সব বন্ধ। <strong>Check saved config</strong> টাকা, parcel বা সত্যিকারের authentication পরীক্ষা করে না। স্বয়ংক্রিয় booking চালাবেন না।</li>
 </ol>
 <h3>ঙ. সহায়তা চাওয়া ও উত্তর দেওয়া</h3>
-<p>ক্রেতা <strong>Market help</strong>-এ পেমেন্ট বা ডেলিভারির সাধারণ প্রশ্ন করুন। বাইরে কোনো AI চাবি ছাড়াই স্থানীয়ভাবে প্রশ্নের ধরন বুঝে নির্দিষ্ট উত্তর দেওয়ার ব্যবস্থা আছে; এটি ব্যক্তিগত অর্ডারের অবস্থা বানিয়ে বলে না। মানুষের জন্য <strong>Request a representative</strong> চাপুন। ম্যানেজার <strong>Business studio → Employees → Add employee</strong>-এ সক্রিয় কর্মী, নিজস্ব email, representative desk sign-in ও পৃথক অন্তত ১২ অক্ষরের পাসওয়ার্ড সংরক্ষণ করবেন। এবার প্রতিনিধি <strong>Representative desk</strong> দিয়ে ঢুকে অপেক্ষমাণ কথোপকথনে উত্তর দিন; ক্রেতার পর্দায় উত্তর মিলিয়ে শেষে close করুন। প্রথম উত্তরে দায়িত্ব নির্দিষ্ট হয়, অন্য প্রতিনিধি assigned thread দেখতে পাবেন না। ম্যানেজার <strong>Support inbox</strong> থেকে দেখেন। কোনো বার্তায় অর্ডারের গোপন token, ফোন, কার্ড বা চাবি লিখবেন না।</p>
+<p>ক্রেতা <strong>Market help</strong>-এ পেমেন্ট বা ডেলিভারির সাধারণ প্রশ্ন করুন। বাইরে কোনো AI চাবি ছাড়াই স্থানীয়ভাবে প্রশ্নের ধরন বুঝে নির্দিষ্ট উত্তর দেওয়ার ব্যবস্থা আছে; এটি ব্যক্তিগত অর্ডারের অবস্থা বানিয়ে বলে না। মানুষের জন্য <strong>Request a representative</strong> চাপুন। ম্যানেজার <strong>Business studio → Employees → Add employee</strong>-এ সক্রিয় কর্মী, নিজস্ব email, representative desk sign-in ও পৃথক অন্তত ১২ অক্ষরের পাসওয়ার্ড সংরক্ষণ করবেন। এবার প্রতিনিধি <code>/admin/#desk</code> দিয়ে ঢুকে অপেক্ষমাণ কথোপকথনে উত্তর দিন; ক্রেতার পর্দায় উত্তর মিলিয়ে শেষে close করুন। প্রথম উত্তরে দায়িত্ব নির্দিষ্ট হয়, অন্য প্রতিনিধি assigned thread দেখতে পাবেন না। ম্যানেজার <strong>Support inbox</strong> থেকে দেখেন। কোনো বার্তায় অর্ডারের গোপন token, ফোন, কার্ড বা চাবি লিখবেন না।</p>
 <p><strong>কর্মীর অধিকার বদলালে:</strong> <code>User permissions</code>-এ কারও আগে থেকেই থাকা feature রেখে অন্য grant সম্পাদনা করতে পারেন; নিজের নেই এমন নতুন grant দেওয়া যায় না। স্থগিত account চালু করতে সব বহাল grant দেওয়ার অধিকার চাই। অন্য কেউ আগে save করলে সর্বশেষ অবস্থা আবার দেখানো হবে—নিজের পরিবর্তন মিলিয়ে তবেই আবার save করুন। শুধু HR (<code>team</code>) অধিকার দিয়ে desk login/ইমেইল/পাসওয়ার্ড বদলায় না। Desk বন্ধ করলে পুরোনো password রাখা হয় না; আবার চালু করতে নতুন password দিন।</p>
 <p><strong>এরপর:</strong> <a href="#chapter-3">এক মাসের অনুশীলন ও খাতা</a> · <a href="#chapter-5">স্টুডিওতে কোটেশন, হিসাব, কর্মী ও রিপোর্ট</a> · <a href="#chapter-4">ব্যাকআপ ফেরানোর নিয়ম</a>।</p>
 <div class="pager"><a href="#contents">↑ সূচিতে ফিরুন</a><a href="#chapter-3">পরের অধ্যায় →</a></div></article><article id="chapter-3"><h2>৩ · এক মাস নিজের কম্পিউটারে দোকানের পরীক্ষা</h2>
 <p>এটি <strong>আপনার চালানোর পরিকল্পনা</strong>, ইতিমধ্যে ৩০ দিন পরীক্ষা হয়েছে এমন দাবি নয়। পরীক্ষার খাতা বা <em>রান লগ</em> হল তারিখ, আপনি কী করলেন, কী হওয়ার কথা ছিল এবং কী পেলেন তার ছোট নথি। একই সমস্যা যেন পরে আবার দেখানো যায়, সে জন্য এটি রাখবেন।</p>
 <h3>দিন শূন্য — কোন দোকানটি পুরো মাস ব্যবহার করবেন?</h3>
-<p><strong>প্রস্তাবিত:</strong> <a href="#chapter-1">লোকাল সেটআপ</a> শেষ করে একই MySQL সার্ভার ও schema (<code>zcommerce</code> নতুন দোকানের উদাহরণ), DB ব্যবহারকারী, <code>Z Commerce Local Month</code> configuration, <code>127.0.0.1:5173</code> ও ব্যাকআপ চাবি রাখুন। এটি আপনার <strong>ব্যবহারকারীর গ্রহণযোগ্যতা পরীক্ষা</strong> (UAT): ক্রেতা ও কর্মীর মতো পর্দা ব্যবহার করে প্রকৃত MySQL রেকর্ড পরীক্ষা। ডেটা ফেলে দিয়ে পরীক্ষার শুরু হয় না।</p>
+<p><strong>প্রস্তাবিত:</strong> <a href="#chapter-1">লোকাল সেটআপ</a> শেষ করে একই MySQL সার্ভার ও schema (<code>zcommerce</code> নতুন দোকানের উদাহরণ), DB ব্যবহারকারী, <code>Z Commerce Local Month</code> configuration, বাজারের <code>127.0.0.1:5173</code>, অ্যাডমিনের <code>127.0.0.1:5174/admin/</code> ও ব্যাকআপ চাবি রাখুন। এটি আপনার <strong>ব্যবহারকারীর গ্রহণযোগ্যতা পরীক্ষা</strong> (UAT): ক্রেতা ও কর্মীর মতো পর্দা ব্যবহার করে প্রকৃত MySQL রেকর্ড পরীক্ষা। ডেটা ফেলে দিয়ে পরীক্ষার শুরু হয় না।</p>
 <p>PC প্রতিদিন বন্ধ করে পরদিন চালানো যায়। <strong>স্থায়ী ডেটা আর ২৪ ঘণ্টা সেবা এক নয়:</strong> ঘুমন্ত বা বন্ধ PC অর্ডার নেবে না; ব্যাকএন্ড বন্ধ থাকলে নির্ধারিত ব্যাকআপও চলবে না। চালু থাকার সময়, বন্ধ থাকার সময় ও কারণ লিখুন। নিরবচ্ছিন্ন সেবা চাইলে বিদ্যুৎ/ইউপিএস, নিরাপদ ডিস্ক, নির্ধারিত আপডেট, প্রয়োজনমতো sleep সেটিং, স্বয়ংক্রিয় service চালু হওয়া এবং পুনরায় চালুর পরীক্ষা দরকার। এই মাসে ইন্টারনেট থেকে আপনার দোকানে ঢোকার দরজা খোলার প্রয়োজন নেই।</p>
 <h4>IDE-র বদলে Docker ব্যবহার করলে</h4>
 <p><strong>একই MySQL রাখুন।</strong> আগে থেকেই DB থাকলে <code>.env</code>-এ <code>COMPOSE_FILE=compose.app.yaml</code>, <code>DB_URL</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code> ও আগের <code>BACKUP_KEY</code> দিন; <code>DB_URL</code>-এ কনটেইনার থেকে অনুমোদিত private network দিয়ে পৌঁছানো যায় এমন আসল সার্ভারটি লাগবে (<code>localhost</code> মানে কনটেইনার নিজে)। সেটি নিরাপদে পৌঁছানো না গেলে IDE-তেই থাকুন, নতুন DB তৈরি বা MySQL-এর port public নয়।</p>
@@ -635,7 +658,7 @@ docker compose -p zcommerce ps
 </ul>
 <h3>প্রত্যেক পরীক্ষার দিনে ১০ মিনিটের রুটিন</h3>
 <ol>
-<li><strong>চালু:</strong> প্রস্তাবিত পথে MySQL service → IDEA-তে Run → VS Code-এ <code>npm run dev -- --host 127.0.0.1 --strictPort</code>। বিকল্প Compose নিলে শুধু <code>docker compose -p zcommerce start</code>।</li>
+<li><strong>চালু:</strong> প্রস্তাবিত পথে MySQL service → IDEA-তে Run → VS Code-এ আলাদা terminal-এ <code>npm run dev -- --host 127.0.0.1 --strictPort</code> (বাজার) ও <code>npm run dev:admin -- --host 127.0.0.1 --strictPort</code> (কর্মী)। বিকল্প Compose নিলে শুধু <code>docker compose -p zcommerce start</code>।</li>
 <li><strong>আগের দিন আছে কি?</strong> Track order-এ নিজের আগের পরীক্ষার নম্বর/মোবাইল দিয়ে খুঁজুন। Manager → Store health-এ MySQL এবং Orders-এ মোট/অবস্থা মিলান। রসিদ না পেলে <strong>নতুন খাতা খুলবেন না</strong>; সংযোগ, DB নাম, ব্রাউজারের ঠিকানা ও তারিখের ফিল্টার দেখুন।</li>
 <li><strong>আজকের একটি কাজ:</strong> নিচের তালিকা থেকে একটি কাজ করুন। অর্ডার না করলেও চলবে; যেখানে পরিমাণ বদলাবেন সেখানে আগের মান লিখুন। নতুন তথ্য কোথায় দেখতে পেলেন লিখুন।</li>
 <li><strong>নিরাপত্তা ও ধারণক্ষমতা:</strong> অচেনা booking/mail job নেই, ডিস্কে যথেষ্ট ফাঁকা আছে, ব্যাকএন্ড বারবার বন্ধ হয়নি। কোনো error হলে সময় ও ব্যক্তিগত তথ্যবিহীন বার্তাটি লিখুন। পাসওয়ার্ড, কোড, token, পুরো request/response নয়।</li>
@@ -871,7 +894,7 @@ docker compose -p zcommerce ps
 </ul>
 <h3>২. ম্যানেজার হয়ে একটি কপি নিন</h3>
 <ol>
-<li><strong>Store manager → Business studio → Project backups</strong>। <strong>Back up now</strong> চাপুন। <code>Snapshot history</code>-তে <code>Ready</code>, সময় ও শূন্যের চেয়ে বড় <code>byteCount</code> খুঁজুন। <code>Failed</code> হলে key, folder permission, disk ও source bundle দেখুন। সমস্যাটি মেটানোর আগে আগের ভালো কপি সরাবেন না।</li>
+<li><code>/admin/</code> → <strong>Business studio → Project backups</strong>। <strong>Back up now</strong> চাপুন। <code>Snapshot history</code>-তে <code>Ready</code>, সময় ও শূন্যের চেয়ে বড় <code>byteCount</code> খুঁজুন। <code>Failed</code> হলে key, folder permission, disk ও source bundle দেখুন। সমস্যাটি মেটানোর আগে আগের ভালো কপি সরাবেন না।</li>
 <li>নতুন <code>Ready</code> সারির <strong>Download archive</strong> চাপুন। <code>zcommerce-….fpop</code> ফাইলটি Downloads থেকে <strong>নিজের সুরক্ষিত</strong> <code>ZCommercePrivate</code>-এ রাখুন। কোন দিনের কপি তা বোঝাতে <em>ডাউনলোড করা কপির</em> নাম <code>week1.fpop</code> দিতে পারেন। অ্যাপের নিজস্ব <code>BACKUP_DIR</code>-এর ফাইল সরাবেন বা নাম পাল্টাবেন না।</li>
 <li>একটি কপি PC-র <strong>বাইরে</strong>, যেমন নিজের এনক্রিপ্টেড বাহ্যিক ডিস্কে রাখুন। একই ডিস্কের দুই ফোল্ডার ডিস্ক নষ্ট হওয়া থেকে বাঁচায় না। চাবি ও ফাইল একই USB/ইমেইলে নয়। একজন অনুমোদিত ব্যক্তি চাবি ফিরে পাবেন কি না পরীক্ষা করুন।</li>
 <li>ইচ্ছা করলে Backup mode → <strong>Automatic</strong>, Interval (hours) <code>24</code>, Successful archives to keep <code>7</code>, <strong>Save backup plan</strong>। অনুমোদিত ব্যবধান ১–৭২০ ঘণ্টা, রাখা কপি ১–৬০। চালু ব্যাকএন্ড প্রায় প্রতি মিনিটে সময় হয়েছে কি না দেখে; নির্দিষ্ট রাত ১২টায় চলার নিশ্চয়তা নয়। নতুন সফল কপি এলে retention অনুযায়ী পুরোনো সফল স্থানীয় কপি <code>Expired</code> হয়। PC বন্ধ থাকলে scheduler চলে না। সকালেই শেষ <code>Ready</code> সময় দেখুন।</li>
@@ -1025,7 +1048,9 @@ bash tests/deploy-smoke.sh
 <h3>CI: ডেটা বদলানোর পূর্ণ স্যুট</h3>
 <p><code>.github/workflows/verify.yml</code> প্রতি job-এ নিজস্ব MySQL 8.4 service-এর <strong>একটি</strong> <code>zcommerce</code> schema পায়। Java API, JPA ও Chromium একই fixture ধারাবাহিকভাবে ব্যবহার করে; job শেষে service চলে যায়। এই MySQL আপনার দোকানেরটি নয়; <strong>আপনাকে দ্বিতীয় ডাটাবেজ রাখতে বা পরিষ্কার করতে হবে না</strong>।</p>
 <p>রানার নিজের কনটেইনারের ভেতরে প্রতি job-এ একবার random credential ও ownership marker বসায়। Test-only launcher শুধু সেই loopback port ও <code>zcommerce_ci</code> নেয়; অ্যাপের <code>DB_URL</code>/<code>DB_PASSWORD</code> নেয় না। Schema init/seed-এর <strong>আগে</strong> এবং reset করার <strong>একই connection-এ</strong> marker যাচাই হয়। ভুল সংযোগ/অসম্পূর্ণ প্রমাণে থামে। <code>-Pmysql-fixture test</code> ও Playwright-এর লেখার test নিজের চলমান দোকানের দিকে ঘোরাবেন না, দোকানে fixture marker বানাবেন না।</p>
-<h3>এই শাখার marketplace সম্প্রসারণ</h3>
+<h3>আলাদা অ্যাডমিন ও মার্কেটপ্লেসের যাচাই</h3>
+<p><code>npm run build</code> দুটি স্বাধীন ওয়েব অ্যাপ বানায়; একটির পর্দা অন্যটি import করলে build ব্যর্থ হয়। CI-র <code>portal-boundary.spec.js</code> <code>/admin</code> → <code>/admin/</code>, catalog/API ছাড়াই staff sign-in এবং প্রকাশ্য বাজারে পুরোনো <code>/#manage</code>, <code>/#vendor-portal</code>, <code>/#desk</code> দিয়ে কর্মীর login না-আসা পরীক্ষা করে। Role policy ও অন্যান্য পূর্ণ browser পরীক্ষা এখন <code>/admin/</code>-এ যায়। স্থানীয়ভাবে দুই dev port-এ Chromium ও নিয়ন্ত্রিত API দিয়ে session পৃথক থাকা, login form এবং vendor/desk প্রবেশপথও যাচাই করা হয়েছে; এটি বাস্তব MySQL-সহ login-এর ফল নয়।</p>
+<h3>আগের PR #১১-এর marketplace সম্প্রসারণ</h3>
 <p><strong>এই শাখায় স্থানীয়ভাবে পাস করেছে:</strong></p>
 <div class="table-wrap"><table>
 <thead>
@@ -1050,7 +1075,7 @@ bash tests/deploy-smoke.sh
 </tbody>
 </table></div>
 <p><strong>CI-তে চালানোর জন্য যোগ করা হয়েছে:</strong> <code>BuyerSessionsTest</code> ও <code>DeliveryTransportTest</code> (কোনো DB/provider নয়); <code>MarketplaceIntegrationTest</code>-এ account/guest/অন্য ক্রেতার সীমানা, checkout retry, private chat, Single/Multi, রসিদ/reversal, report, ব্যর্থ posting-এ outbox rollback ও কেবল <code>Failed</code> delivery retry; <code>DirectoryApiIntegrationTest</code>-এ role policy ও role change। Browser fixture-এ <code>superadmin</code> ও manager-এর আলাদা ক্ষণস্থায়ী password; root-পর্দা থেকে role কমানোর পরে পুরোনো staff session বাতিল ও নতুন login-এর সীমা পরীক্ষার case আছে।</p>
-<p><strong>এখনও বাকি:</strong> Playwright <strong>১৮টি</strong> test শনাক্ত করেছে; তা পাসের সংখ্যা নয়। এই sandbox-এ JDK/Maven ও disposable MySQL নেই: Java source/package পরীক্ষা হয়েছে, Maven compile বা Java/MySQL/Chromium পূর্ণ স্যুট চালানো হয়নি। খালি প্রতিস্থাপন MySQL-এ তথ্যসহ <strong>৪২-টেবিল recovery</strong> এবং অনুমোদিত staging-এ বাস্তব provider acceptance-ও এই শাখায় যাচাই হয়নি। নিচের পুরোনো PR-এর ফলকে এই সম্প্রসারণের release ছাড়পত্র হিসেবে ব্যবহার করবেন না।</p>
+<p><strong>পরবর্তী hosted ফল:</strong> <a href="https://github.com/solverbd/e-commerce/pull/11">PR #১১</a>-এর শেষ <a href="https://github.com/solverbd/e-commerce/actions/runs/47628821690">verification</a>-এ Java/MySQL এবং Chromium সফল হয়েছে। সেটি এই দুই-অ্যাপ বিভাজনের আগের ফল। তথ্যসহ ৪২-টেবিলের পূর্ণ recovery বা বাস্তব provider acceptance এই ফল প্রমাণ করে না।</p>
 <h3>নাম ও আপগ্রেডের পরীক্ষা</h3>
 <p>নতুন build-এ npm পরিচয় <code>@zeronotzeroit/zcommerce</code>; executable JAR <code>zcommerce-1.0.0.jar</code>-এর <code>Start-Class</code> হবে <code>com.zeronotzeroit.zcommerce.ZCommerceApplication</code>। CI দুটো Compose configuration দেখে: নতুন <code>DB_NAME=zcommerce</code> এবং পুরোনো <code>.env</code>-তে <code>DB_NAME</code> না থাকা। MySQL regression-এ পুরোনো factory name ও email বদলালেও দোকানদারের নিজস্ব নাম/ঠিকানা ও ইস্যু করা নথির brand অক্ষত থাকতে হবে। <code>FP-</code> ও <code>ZC-</code> দুই প্রজন্মের রসিদ দিয়েই payment return পরীক্ষা হয়।</p>
 <p>Node test-এ পুরোনো browser key থেকে রসিদ ও session data স্থানান্তর, নতুন key-র অগ্রাধিকার এবং storage পূর্ণ থাকলেও রসিদ পড়া যায় কি না দেখা হয়। মোবাইল থেকে ডেস্কটপ পর্যন্ত পুরো <strong>Z Commerce</strong> নামটি দেখানোর browser check-ও আছে।</p>
@@ -1109,14 +1134,14 @@ bash tests/deploy-smoke.sh
 <p><strong>আপগ্রেডে পুরোনো নামগুলি রাখুন:</strong> নিচে <code>-p zcommerce</code>, <code>/etc/zcommerce</code> ও <code>/opt/zcommerce</code> কেবল <strong>নতুন</strong> installation-এর উদাহরণ। পুরোনো project, env-file ও checkout path-ই ব্যবহার করুন। Project name বদলালে Compose অন্য volume তৈরি করতে পারে।</p>
 <h3>১. আগে বুঝে নিন কোথায় কী থাকবে</h3>
 <p><strong>VPS</strong> মানে ভাড়া নেওয়া এমন একটি কম্পিউটার যেটি আপনার ল্যাপটপ বন্ধ থাকলেও চালু থাকে। <strong>ডোমেইন</strong> তার মনে রাখার মতো নাম। <strong>DNS</strong> সেই নাম থেকে ঠিকানা খুঁজে দেয়। <strong>SSH</strong> দিয়ে আপনি দূরের কম্পিউটারের terminal ব্যবহার করবেন। <strong>Docker image</strong> হল চালানোর জন্য প্যাকেট; <strong>container</strong> তার চলমান রূপ; <strong>volume</strong> হল container বদলালেও অক্ষত থাকার পৃথক ডিস্কের জায়গা। <strong>HTTPS</strong> মানে ব্রাউজার ও সার্ভারের মধ্যের তথ্য এনক্রিপ্টেড।</p>
-<p>নিচের পথ <strong>একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance</strong> ধরে। ব্রাউজার → <code>https://shop.example.com</code> → সামনের দরজা Nginx → <code>127.0.0.1:8080</code>-এ Spring/React → আপনার private MySQL (শুধু নতুন managed installation-এ <code>db:3306</code>)। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। <strong><code>shop.example.com</code> আপনার কেনা নাম নয়</strong>; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।</p>
+<p>নিচের পথ <strong>একটি নতুন Ubuntu 24.04 LTS VPS, একটি app instance</strong> ধরে। ব্রাউজার → বাজার <code>https://shop.example.com</code> বা কর্মীদের <code>https://admin.example.com/admin/</code> → সামনের দরজা Nginx → <code>127.0.0.1:8080</code>-এ Spring/React → আপনার private MySQL (শুধু নতুন managed installation-এ <code>db:3306</code>)। VPS-এ VS Code, IntelliJ, Maven বা Node আলাদা করে বসাতে হয় না; Docker build সেগুলি ব্যবহার করে। <strong><code>shop.example.com</code> ও <code>admin.example.com</code> নমুনা নাম</strong>; নিচে প্রতিবার নিজের নাম বসান। আগে চালু দোকান থাকলে নতুন installation-এর কমান্ড না দিয়ে সরাসরি ‘সংস্করণ বদল’ অংশ পড়ুন।</p>
 <h3>২. সার্ভার ভাড়া, প্রবেশ ও নাম বসানো</h3>
 <ol>
 <li>VPS প্রদানকারীর control panel-এ Ubuntu 24.04 LTS নিন। disk-এ MySQL, build ও backup-এর জায়গা রাখুন। কোন region, খরচ, snapshot ও recovery console পাচ্ছেন নোট করুন। অন্য backend বা database পাশাপাশি চালাবেন না।</li>
 <li>নিজের PC-তে আগে SSH key না থাকলে <code>ssh-keygen -t ed25519</code> দিয়ে বানান। <strong>পুরোনো key overwrite নয়</strong>, passphrase রাখুন। provider-কে কেবল <code>.pub</code>-তে শেষ হওয়া <em>public</em> অংশ দিন; private ফাইল নয়। provider-এর নির্দেশ অনুযায়ী SSH key-সহ sudo ব্যবহারের অনুমতিপ্রাপ্ত account বানান। IP, account ও SSH port লিখে রাখুন।</li>
 <li>নিজের PC-র terminal-এ <code>ssh USER@SERVER_IP</code> (<code>USER</code>, <code>SERVER_IP</code> <strong>বদলে</strong> দিন; অন্য port হলে <code>ssh -p PORT USER@SERVER_IP</code>)। প্রথমবার host key fingerprint provider-এর console-এর সঙ্গে মিলিয়ে নিন। এবার <code>whoami</code> ও <code>hostname</code> দিন। ফল VPS-এর হলে পরের কমান্ডগুলি <strong>VPS-এই</strong>, নিজের PC-তে নয়। <code>sudo</code> প্রশাসকের অনুমতিতে একটি কমান্ড চালায়।</li>
-<li>ডোমেইনের DNS panel-এ দোকানের নামের <strong>A record</strong> VPS-এর public IPv4-তে দিন। সত্যিই কাজ করছে এমন IPv6 না থাকলে AAAA দেবেন না। DNS বদল ছড়াতে সময় লাগে; নিজের PC-তে <code>nslookup shop.example.com</code>-এ সঠিক IP আসে কি দেখুন।</li>
-<li>Provider-এর cloud firewall ও host firewall-এ <strong>80/tcp, 443/tcp</strong> এবং প্রশাসকের <strong>সঠিক SSH port</strong> (সম্ভব হলে কেবল আপনার IP থেকে) অনুমোদন করুন। <code>3306</code>, <code>5173</code>, <code>8080</code> public নয়। বিদ্যমান SSH সংযোগ রেখে <strong>দ্বিতীয় terminal থেকে login পরীক্ষা করে</strong> ও recovery console নিশ্চিত করে তবেই firewall নীতি প্রয়োগ করুন। SSH port অনুমোদনের আগে firewall চালু করে নিজেকে আটকে ফেলবেন না।</li>
+<li>ডোমেইনের DNS panel-এ দোকান ও কর্মীদের <strong>দুই</strong> নামের A record VPS-এর public IPv4-তে দিন। সত্যিই কাজ করছে এমন IPv6 না থাকলে AAAA দেবেন না। DNS বদল ছড়াতে সময় লাগে; নিজের PC-তে <code>nslookup shop.example.com</code> ও <code>nslookup admin.example.com</code>-এ সঠিক IP আসে কি দেখুন।</li>
+<li>Provider-এর cloud firewall ও host firewall-এ <strong>80/tcp, 443/tcp</strong> এবং প্রশাসকের <strong>সঠিক SSH port</strong> (সম্ভব হলে কেবল আপনার IP থেকে) অনুমোদন করুন। <code>3306</code>, <code>5173</code>, <code>5174</code>, <code>8080</code> public নয়। বিদ্যমান SSH সংযোগ রেখে <strong>দ্বিতীয় terminal থেকে login পরীক্ষা করে</strong> ও recovery console নিশ্চিত করে তবেই firewall নীতি প্রয়োগ করুন। SSH port অনুমোদনের আগে firewall চালু করে নিজেকে আটকে ফেলবেন না।</li>
 </ol>
 <h3>৩. VPS-এ সরঞ্জাম ও প্রকল্প রাখুন</h3>
 <p>নতুন stock Ubuntu-র package ব্যবহার করলে:</p>
@@ -1168,6 +1193,10 @@ sudoedit /etc/zcommerce/market.env
 <td>যথাক্রমে <code>127.0.0.1</code>, <code>8080</code>। সামনের Nginx ছাড়া কেউ সরাসরি app port পাবে না</td>
 </tr>
 <tr>
+<td><code>SUPER_ADMIN_EMAIL</code>, <code>SUPER_ADMIN_PASSWORD</code></td>
+<td>দুটিই ফাঁকা থাকলে root login বন্ধ। চালু করতে নিজের ইমেইল ও <code>ADMIN_PASSWORD</code> থেকে পৃথক ১২–১৮০ অক্ষরের password দিন। লগইনের username <code>superadmin</code>।</td>
+</tr>
+<tr>
 <td><code>PUBLIC_URL</code></td>
 <td><code>https://shop.example.com</code>-এর বদলে নিজের সম্পূর্ণ HTTPS নাম, শেষে slash নয়</td>
 </tr>
@@ -1194,28 +1223,52 @@ curl -fsS http://127.0.0.1:8080/api/store | python3 -c 'import json,sys; d=json.
 </code></pre>
 <p><code>-d</code> মানে SSH বন্ধ করলেও পটভূমিতে চলে। প্রথম build/init-এ কয়েক মিনিট লাগতে পারে। <code>market</code> running (managed হলে <code>db</code>-ও healthy), প্রকাশিত app port <code>127.0.0.1:8080</code>, নতুন catalog হলে <code>OK 10</code>। নতুন DB-তে পণ্য/দোকান বসে; পরের শুরুতে পুরোনো অর্ডার মুছে না। Ready না হলে <code>market logs --tail=50 db</code> ও app logs দেখুন; বারবার volume ফেলে শুরু নয়।</p>
 <h3>৬. ডোমেইন দিয়ে HTTPS পাতা খোলা</h3>
-<p>VPS-এ <code>sudoedit /etc/nginx/sites-available/zcommerce</code> → নিচে <strong>নিজের</strong> domain বসিয়ে সংরক্ষণ করুন। Nginx ব্রাউজারের <code>/</code> এবং <code>/api/</code>—দুটিই একই app-এ পাঠাবে।</p>
+<p>VPS-এ <code>sudoedit /etc/nginx/sites-available/zcommerce</code> → নিচে <strong>আপনার নিয়ন্ত্রিত দুটি পৃথক hostname</strong> বসান। ক্রেতার origin-এ শুধু বাজারের ফাইল ও ক্রেতার API; কর্মীর origin-এ <code>/admin/</code>-এর ফাইল এবং কর্মীর API। উভয়ের পেছনে একই backend ও DB। Browser staff session এভাবে ক্রেতার origin থেকে পড়া যায় না। শুধু একই hostname-এ দুটি path রাখলে ওই সুরক্ষা হয় না। সার্ভারের JWT, role ও feature যাচাই সব ক্ষেত্রেই প্রয়োজন।</p>
 <pre><code class="language-nginx">server {
     listen 80;
     server_name shop.example.com;
-    location / {
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_read_timeout 90s;
+    location = / { proxy_pass http://127.0.0.1:8080; }
+    location ~ ^/(?:index\.html$|(?:zcommerce|cherries)\.svg$|(?:assets|images)/) {
         proxy_pass http://127.0.0.1:8080;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_read_timeout 90s;
     }
+    location ~ ^/api/(?:v1/)?(?:store|products|fruits|visits|orders|coupons|payments|support|newsletter|account|vendor-directory)(?:/|$) {
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location / { return 404; }
+}
+server {
+    listen 80;
+    server_name admin.example.com;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_read_timeout 90s;
+    location = / { return 302 /admin/; }
+    location = /admin { return 301 /admin/; }
+    location /admin/ { proxy_pass http://127.0.0.1:8080; }
+    # Read-only readiness probe used by scripts/staging-check.py, not an HTML entry.
+    location = /api/store { proxy_pass http://127.0.0.1:8080; }
+    location ~ ^/api/(?:v1/)?(?:auth|access|staff|desk|product|vendor-directory)(?:/|$) {
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location / { return 404; }
 }
 </code></pre>
+<p><code>PUBLIC_URL</code> হবে <strong>দোকানের</strong> HTTPS নাম; payment return ও newsletter link অ্যাডমিনে পাঠাবেন না। দুটি proxy-তেই browser নিজের origin-এ <code>/api</code> ডাকে; cross-origin access খোলার প্রয়োজন নেই। আলাদা static hosting নিলেও <code>frontend/dist/</code> দোকানের <code>/</code>-এ ও <code>admin/dist/</code> কর্মীদের <code>/admin/</code>-এ বসবে, একটির HTML fallback অন্যটিতে নয়।</p>
 <pre><code class="language-sh">sudo ln -s /etc/nginx/sites-available/zcommerce /etc/nginx/sites-enabled/zcommerce
 sudo nginx -t &amp;&amp; sudo systemctl reload nginx
-sudo certbot --nginx -d shop.example.com --redirect
+sudo certbot --nginx -d shop.example.com -d admin.example.com --redirect
 sudo certbot renew --dry-run
 curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; assert json.load(sys.stdin)[&quot;demo&quot;] is False; print(&quot;HTTPS OK&quot;)'
 </code></pre>
-<p>প্রথম link কমান্ডটি একবার। <code>nginx -t</code> ব্যর্থ হলে reload নয়, ফাইল ও বানান ঠিক করুন। Certbot আপনার নিয়ন্ত্রিত নামের certificate নেয় ও renewal প্রস্তুত করে; prompts পড়ুন। নিজের PC-তে <code>https://নিজের-ডোমেইন</code>-এ নিরাপদ সংযোগ দেখুন, <strong>Store manager</strong>-এ password লাগে নিশ্চিত করুন। <code>502</code> হলে আগে VPS-এ <code>127.0.0.1:8080/api/store</code>; certificate না হলে DNS, A/AAAA ও 80/443 যাচাই করুন। Certificate সংক্রান্ত warning অগ্রাহ্য করে password দেবেন না।</p>
-<p>Payment এলে <code>/api/payments/ipn</code> ও <code>/api/payments/return/{success,fail,cancel}</code>-তে provider-এর POST পৌঁছাতে হবে। এগুলি static page/cache নয়। <code>#manage</code>-এর মতো অংশ ব্রাউজারেই থাকে। Staging-এ access সীমিত রাখুন কিন্তু নির্দিষ্ট callback পথটি অনুমোদিত provider-এর জন্য সচল কি না পরীক্ষা করুন। Proxy-র পেছনে সব login একই IP-র rate-limit-এ পড়লে trusted proxy/client-IP নীতি দেখুন; ইন্টারনেটের যেকোনো forwarded header সত্য ধরবেন না।</p>
+<p>প্রথম link কমান্ডটি একবার। <code>nginx -t</code> ব্যর্থ হলে reload নয়, ফাইল ও বানান ঠিক করুন। Certbot আপনার নিয়ন্ত্রিত নামের certificate নেয় ও renewal প্রস্তুত করে; prompts পড়ুন। নিজের PC-তে <code>https://নিজের-ডোমেইন</code>-এ নিরাপদ সংযোগ দেখুন, কর্মীদের <code>https://admin.example.com/admin/</code>-এ <strong>Admin sign in</strong> আসে ও <code>https://shop.example.com/admin/</code>-এ <code>404</code> হয় নিশ্চিত করুন (নিজের hostname বসান)। <code>502</code> হলে আগে VPS-এ <code>127.0.0.1:8080/api/store</code>; certificate না হলে DNS, A/AAAA ও 80/443 যাচাই করুন। Certificate সংক্রান্ত warning অগ্রাহ্য করে password দেবেন না।</p>
+<p>Payment এলে <code>/api/payments/ipn</code> ও <code>/api/payments/return/{success,fail,cancel}</code>-তে provider-এর POST পৌঁছাতে হবে। এগুলি static page/cache নয়। <code>#track</code>-এর মতো অংশ ব্রাউজারেই থাকে। Staging-এ access সীমিত রাখুন কিন্তু নির্দিষ্ট callback পথটি অনুমোদিত provider-এর জন্য সচল কি না পরীক্ষা করুন। Proxy-র পেছনে সব login একই IP-র rate-limit-এ পড়লে trusted proxy/client-IP নীতি দেখুন; ইন্টারনেটের যেকোনো forwarded header সত্য ধরবেন না।</p>
 <h3>৭. বন্ধ/চালু, রক্ষণাবেক্ষণ ও উদ্ধার</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -1264,7 +1317,7 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 <li><strong>Webhook / outbox:</strong> দোকানে ঘটনা ঘটলে নির্দিষ্ট গ্রাহক-ব্যবস্থাপনা বা বিশ্লেষণ সার্ভারে খবর যায়। যাওয়ার আগে DB-র পাঠানোর খাতায় থাকে। সাময়িক ব্যর্থতায় একই ঘটনার দ্বিতীয় কপি যেন নতুন বিক্রি হিসেবে না ধরা হয় তারও পরিচয় থাকে।</li>
 </ul>
 <h3>কার কী প্রয়োজন (শুধু <strong>সার্ভারে</strong>)</h3>
-<p>আগে <a href="#chapter-9">নিয়ন্ত্রিত pre-launch শর্ত</a> মিলিয়ে নিজের provider test account নিন। চলমান live খাতায় sandbox লেনদেন নয়। চাবিগুলি secret manager/সুরক্ষিত environment file-এ দিন। React, Git, চ্যাট বা স্ক্রিনশটে নয়। External payment/courier/webhook-এর জন্য স্বাভাবিক প্রোফাইল ও <code>ENABLE_LIVE_INTEGRATIONS=true</code> লাগবে। পরিবর্তনের পরে <strong>অ্যাপ</strong> নতুন environment নিয়ে চালান। তারপর Store manager → <strong>Integrations → Configure</strong> → দরকারি একটি সংযোগ enable, সঠিক mode, Save। <strong>Check saved config</strong> টাকা কাটে না, parcel বানায় না, merchant authentication-ও প্রমাণ করে না।</p>
+<p>আগে <a href="#chapter-9">নিয়ন্ত্রিত pre-launch শর্ত</a> মিলিয়ে নিজের provider test account নিন। চলমান live খাতায় sandbox লেনদেন নয়। চাবিগুলি secret manager/সুরক্ষিত environment file-এ দিন। React, Git, চ্যাট বা স্ক্রিনশটে নয়। External payment/courier/webhook-এর জন্য স্বাভাবিক প্রোফাইল ও <code>ENABLE_LIVE_INTEGRATIONS=true</code> লাগবে। পরিবর্তনের পরে <strong>অ্যাপ</strong> নতুন environment নিয়ে চালান। তারপর <code>/admin/</code> → <strong>Integrations → Configure</strong> → দরকারি একটি সংযোগ enable, সঠিক mode, Save। <strong>Check saved config</strong> টাকা কাটে না, parcel বানায় না, merchant authentication-ও প্রমাণ করে না।</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -1518,9 +1571,9 @@ curl -fsS https://shop.example.com/api/store | python3 -c 'import json,sys; asse
 <h4>ঘ. বাহ্যিক AI — সম্মতি ছাড়া নয়</h4>
 <p>Market help-এ নতুন আলোচনায় <strong>সম্মতি না দিয়ে</strong> delivery প্রশ্ন করুন: স্থানীয় <code>Market guide</code> উত্তর দেবে, নিজের provider log-এ call নেই। এবার <strong>Send my question to the external AI assistant</strong> বেছে অ-ব্যক্তিগত একটি প্রশ্ন করুন। UI-তে <code>AI assistant</code>-এর অখালি উত্তর <strong>এবং</strong> ঐ UTC সময় ও model-এর provider-side request log চাই। স্থানীয় fallback বা “AI is unavailable” বাহ্যিক সাফল্য নয়। শেষে <strong>Request a representative</strong> করলে manager-এর Support inbox-এ সেই thread দেখা যায়; তখন নিচের checker-ও তা পড়তে পারে।</p>
 <h3>৩. একই রেকর্ডের অ্যাপ-পাশের প্রমাণ আবার পড়ুন</h3>
-<p>নিচের script charge/booking/mail/model call করে না। <em>আপনার নিয়ন্ত্রিত</em> HTTPS domain-এ manager হিসেবে সাময়িক login করে নির্দিষ্ট রেকর্ড পড়ে logout করে। URL নিজের কি না নিজেই মিলান; অন্য origin-এ password দেওয়া নয়। <code>STAGING_MANAGER_TOKEN</code> private runtime-এ আগে দিলে সেটি ব্যবহার করে, সেই ধার করা session-এ logout করে না। কোনো provider secret script-কে দিতে হয় না। Redirect অনুসরণ করে না।</p>
+<p>দুই hostname ব্যবহার করলে <code>STAGING_ORIGIN</code>-এ কেবল নিজের <strong>স্টেজিং অ্যাডমিনের HTTPS origin</strong> দিন (<code>/admin/</code> path নয়)। <code>PUBLIC_URL</code> থাকবে ক্রেতার staging origin। নিচের script charge/booking/mail/model call করে না। <em>আপনার নিয়ন্ত্রিত</em> HTTPS domain-এ manager হিসেবে সাময়িক login করে নির্দিষ্ট রেকর্ড পড়ে logout করে। URL নিজের কি না নিজেই মিলান; অন্য origin-এ password দেওয়া নয়। <code>STAGING_MANAGER_TOKEN</code> private runtime-এ আগে দিলে সেটি ব্যবহার করে, সেই ধার করা session-এ logout করে না। কোনো provider secret script-কে দিতে হয় না। Redirect অনুসরণ করে না।</p>
 <p>আগের <code>RUN_START</code>-সহ সেই একই Bash terminal-এ project root থেকে <strong>যেটি পরীক্ষা করেছেন শুধু তার লাইন</strong> চালান। <code>&lt;…&gt;</code> পেস্ট না করে <code>read</code>-এর প্রশ্নে স্থানীয় রেকর্ড নম্বর দিন:</p>
-<pre><code class="language-bash">read -rp 'Staging HTTPS origin: ' STAGING_ORIGIN; export STAGING_ORIGIN
+<pre><code class="language-bash">read -rp 'Staging admin HTTPS origin: ' STAGING_ORIGIN; export STAGING_ORIGIN
 read -rp 'Payment order ID: ' PAYMENT_ORDER_ID
 python3 scripts/staging-check.py --case payment --ref &quot;$PAYMENT_ORDER_ID&quot; --since &quot;$RUN_START&quot;
 read -rp 'RedX order ID: ' REDX_ORDER_ID
@@ -1674,7 +1727,7 @@ python3 scripts/staging-check.py --case ai --ref &quot;$THREAD_ID&quot; --since 
 </ol>
 <p><strong>একটি ব্যাকএন্ড ইনস্ট্যান্সের জন্য:</strong> সচল সেশন মেমরিতে, DB বা backup-এ নয়। আপগ্রেড বা restart-এর পরে পুনরায় login লাগে, একই signing key রাখলেও। একাধিক instance-এর আগে অভিন্ন session store/revocation দরকার। <code>JWT_SECRET</code> ঐচ্ছিক Base64 মান (decode করলে অন্তত ৩২ random byte)। স্থায়ী চাবির জন্য private terminal-এ <code>openssl rand -base64 32</code> দিয়ে <strong>আলাদা</strong> মান বানিয়ে private environment-এ দিন। ফাঁকা রাখলে প্রতি startup-এ নতুন key; ভুল বিন্যাস/ছোট key-তে startup থামে। এটি <code>BACKUP_KEY</code> বা <code>ADMIN_PASSWORD</code> নয়।</p>
 <h3>React থেকে একটি inventory edit</h3>
-<p><code>frontend/src/api/routes.js</code>-এ version ও canonical পথ; <code>api/client.js</code> fetch, error, JSON ও binary আলাদা করে। <code>services/auth.js</code> ও <code>services/products.js</code> পর্দার input-কে wire DTO-তে নেয়। <code>features/inventory/useInventoryPage.js</code> নতুন page/search/filter চাইলে পুরোনো request বাতিল করে। Workspace details পড়ে form খোলে, PUT/DELETE-র ফল পেলে তালিকা আবার আনে। Storefront, checkout, private chat ও business studio-ও একই v1 transport ব্যবহার করে। সক্রিয় token-এর <code>401</code> শুধু সেই workspace-এর প্রবেশ সরায়; <code>403</code>, অতিথির token বা অন্য কর্মীর পুরোনো response দিয়ে সেটি হয় না।</p>
+<p><code>frontend/shared/api/client.js</code> <code>/api/v1</code> ব্যবহার করে; fetch, error, JSON ও binary আলাদা করে। কর্মীদের canonical পথ <code>admin/src/services/routes.js</code>-এ। <code>admin/src/services/auth.js</code> ও <code>admin/src/services/products.js</code> পর্দার input-কে wire DTO-তে নেয়। <code>features/inventory/useInventoryPage.js</code> নতুন page/search/filter চাইলে পুরোনো request বাতিল করে। Workspace details পড়ে form খোলে, PUT/DELETE-র ফল পেলে তালিকা আবার আনে। Storefront, checkout, private chat ও business studio-ও একই v1 transport ব্যবহার করে। সক্রিয় token-এর <code>401</code> শুধু সেই workspace-এর প্রবেশ সরায়; <code>403</code>, অতিথির token বা অন্য কর্মীর পুরোনো response দিয়ে সেটি হয় না।</p>
 <h3>অডিট ও পুরোনো ডেটা</h3>
 <p><code>BaseModel</code> হল <code>@Data</code> ও <code>@MappedSuperclass</code>-সহ abstract ক্লাস; <code>@EntityListeners(AuditingEntityListener.class)</code> সক্রিয়। এর <code>String id</code> JPA-তে UUID, <code>createdBy</code> ও <code>updateBy</code> হল <code>Integer</code>, <code>createdAt</code> ও <code>updateAt</code> হল UTC <code>LocalDateTime</code>, <code>isActive</code> হল <code>Boolean</code>। insert-এ নতুন রেকর্ড active হয়; update-এ পরিবর্তনের সময় লেখা হয়। <code>AuditConfiguration</code>-এর <code>AuditorAware&lt;Integer&gt;</code> <strong>যাচাই করা</strong> কর্মী থেকে ID নেয়, request body থেকে নয়। <code>createdBy</code> ও <code>createdAt</code> অপরিবর্তনীয়। <code>updateBy</code>-তে ইচ্ছাকৃতভাবে <code>updatable=false</code> নেই: তা থাকলে দ্বিতীয় কর্মী সম্পাদনা করলেও JPA প্রথম কর্মীর ID-ই রেখে দিত।</p>
 <p><code>schema.sql</code> পুরোনো দোকান বা অর্ডারের primary key বদলায় না। <code>audit_actors</code> পুরোনো string পরিচয় ও ভূমিকার জোড়াকে স্থায়ী সংখ্যায় মেলায়; <code>inventory_edits</code> প্রতি পণ্যের প্রথম ও সর্বশেষ কর্মী, সময় ও revision রাখে। এটি <strong>সম্পূর্ণ পরিবর্তন-ইতিহাস নয়</strong>, আর stock reservation-কে staff edit হিসেবে দেখায় না। পুরোনো সারির জন্য কাল্পনিক সম্পাদক বানানো হয় না। JDBC ও JPA একই datasource/transaction manager ব্যবহার করে; Hibernate-কে পুরোনো টেবিল পুনর্গঠনের অনুমতি দেওয়া নেই।</p>

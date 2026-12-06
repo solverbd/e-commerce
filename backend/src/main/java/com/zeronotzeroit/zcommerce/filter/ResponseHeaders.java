@@ -20,11 +20,11 @@ class ResponseHeaders extends OncePerRequestFilter {
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("Referrer-Policy", "same-origin");
         if (path.startsWith("/api/")) response.setHeader("Cache-Control", "no-store");
-        else if (path.startsWith("/assets/")) response.setHeader(
+        else if (path.startsWith("/assets/") || path.startsWith("/admin/assets/")) response.setHeader(
             "Cache-Control",
             "public, max-age=31536000, immutable"
         );
-        else if (path.startsWith("/images/")) response.setHeader("Cache-Control", "public, max-age=86400");
+        else if (path.startsWith("/images/") || path.startsWith("/admin/images/")) response.setHeader("Cache-Control", "public, max-age=86400");
         else response.setHeader("Cache-Control", "no-cache");
         chain.doFilter(request, response);
     }

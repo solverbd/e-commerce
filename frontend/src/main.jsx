@@ -9,7 +9,6 @@ import {
   Heart,
   ShoppingBag,
   ArrowRight,
-  Store,
   MapPin,
   CheckCircle2,
   X,
@@ -18,18 +17,18 @@ import {
   LoaderCircle,
   MessageCircle,
 } from 'lucide-react';
-import { api, read, save, money, delivery, categoriesOf } from './lib';
-import { companyName, defaultSupportEmail, productName } from './brand.js';
-import { Brand, Modal, Blank } from './ui';
+import { api, read, save, money, delivery, categoriesOf } from '#shared/lib.js';
+import { companyName, defaultSupportEmail, productName } from '#shared/brand.js';
+import { Brand, Modal, Blank } from '#shared/ui.jsx';
 import { Hero, Catalog, MarketPerks, Vendors, Story } from './Storefront';
 import { Basket, Checkout, SearchPanel, Details, ReceiptView, Payment, Tracking } from './Shopping';
-import { Chat, Newsletter, RepPortal, SubscriptionLink } from './Community';
+import { Chat, Newsletter, SubscriptionLink } from './Community';
+import '#shared/controls.css';
 import './styles.css';
 import './harvest.css';
-import { onSessionExpired } from './api/client.js';
+import { onSessionExpired } from '#shared/api/client.js';
 import './commerce.css';
 const CustomerAccount = lazy(() => import('./features/account/CustomerAccount'));
-const Workspace = lazy(() => import('./Workspace'));
 const route = () => location.hash.slice(1).replace(/^\//, '') || 'shop';
 function Header({
   data,
@@ -65,10 +64,6 @@ function Header({
             <Truck size={15} strokeWidth={1.8} />
             Free delivery on orders from <b>{money(data?.settings?.freeShipping ?? 1500)}</b>
           </span>
-          <button onClick={() => go('manage')} className="manager-shortcut">
-            Store manager
-            <ArrowUpRight size={12} />
-          </button>
         </div>
       </div>
       <div className="header-bar">
@@ -133,7 +128,7 @@ function Header({
           </div>
         </div>
       </div>
-      {data && !['manage', 'vendor-portal', 'desk'].includes(page) && (
+      {data && (
         <div className="department-band">
           <div className="shell department-shell">
             <nav aria-label="Shop by category" className="department-nav">
@@ -191,22 +186,6 @@ function Footer({ data, nav, info }) {
             Contact the store
             <ArrowUpRight size={12} />
           </a>
-        </div>
-        <div className="footer-links">
-          <b>Workspaces</b>
-          <button onClick={() => nav('manage')}>
-            Store manager
-            <ArrowUpRight size={12} />
-          </button>
-          {data?.settings?.vendorMode === 'Multi' && (
-            <button onClick={() => nav('vendor-portal')}>
-              Vendor portal
-              <ArrowUpRight size={12} />
-            </button>
-          )}
-          <button onClick={() => nav('desk')}>
-            Representative desk <ArrowUpRight size={12} />
-          </button>
         </div>
       </div>
       <div className="shell footer-bottom">
@@ -272,8 +251,15 @@ function App() {
       setOverlay(null);
       window.scrollTo({ top: 0, behavior: 'instant' });
     };
+    const resume = (e) => {
+      if (e.persisted) refresh();
+    };
+    window.addEventListener('pageshow', resume);
     window.addEventListener('hashchange', h);
-    return () => window.removeEventListener('hashchange', h);
+    return () => {
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('hashchange', h);
+    };
   }, [refresh]);
   useEffect(() => save('cart', cart), [cart]);
   useEffect(() => save('saved', saved), [saved]);
@@ -284,7 +270,7 @@ function App() {
     return () => clearTimeout(t);
   }, [toast]);
   useEffect(() => {
-    document.title = `${{ shop: 'Marketplace', account: 'Customer account', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order', manage: 'Store workspace', 'vendor-portal': 'Vendor workspace' }[page] || 'Market'} · ${data?.settings?.name || productName}`;
+    document.title = `${{ shop: 'Marketplace', account: 'Customer account', saved: 'Saved products', vendors: 'Our vendors', story: 'Our story', track: 'Track order' }[page] || 'Market'} · ${data?.settings?.name || productName}`;
   }, [page, data?.settings?.name]);
   useEffect(() => {
     const root = document.documentElement;
@@ -466,8 +452,6 @@ function App() {
               payment={(o) => open({ type: 'payment', o, token: o.receiptToken })}
             />
           </Suspense>
-        ) : page === 'desk' ? (
-          <RepPortal />
         ) : page === 'newsletter' ? (
           <SubscriptionLink key={path} path={path} />
         ) : page === 'vendors' ? (
@@ -480,21 +464,6 @@ function App() {
             startId={path.split('/')[1]}
             onPay={(o, token) => open({ type: 'payment', o, token })}
           />
-        ) : page === 'vendor-portal' && data.settings.vendorMode !== 'Multi' ? (
-          <Blank title="Single-store marketplace" label="Back to market" action={reset}>
-            Products are managed in the store admin workspace. The shop owner portal is available in
-            multi-vendor mode.
-          </Blank>
-        ) : page === 'manage' || page === 'vendor-portal' ? (
-          <Suspense fallback={<div className="initial-load">Opening workspace…</div>}>
-            <Workspace
-              key={page}
-              vendorOnly={page === 'vendor-portal'}
-              store={data}
-              refreshStore={refresh}
-              notify={notify}
-            />
-          </Suspense>
         ) : (
           <Blank title="Page not found" action={reset} label="Back to the market" />
         )}
@@ -504,7 +473,7 @@ function App() {
         nav={(p) => (p === 'shop' ? reset() : navigate(p))}
         info={() => open({ type: 'delivery' })}
       />
-      {data && !overlay && !['manage', 'vendor-portal', 'desk'].includes(page) && (
+      {data && !overlay && (
         <button
           className="chat-launch"
           aria-label="Open market support"

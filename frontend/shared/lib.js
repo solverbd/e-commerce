@@ -17,7 +17,7 @@ export const date = (s) =>
 export { read, save } from './storage.js';
 export { api } from './api/client.js';
 export const photo = (p) =>
-  __MARKET_IMAGES__.includes(p) ? `/images/${p}.webp` : '/images/product.svg';
+  `${import.meta.env.BASE_URL}images/${__MARKET_IMAGES__.includes(p) ? p + '.webp' : 'product.svg'}`;
 export const uid = () =>
   globalThis.crypto?.randomUUID?.() ||
   Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) =>

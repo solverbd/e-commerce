@@ -6,6 +6,7 @@ node_modules/
 !.env.example
 backend/target/
 frontend/dist/
+admin/dist/
 .data/
 .DS_Store
 

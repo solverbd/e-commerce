@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { envelope, request } from '../../api/client.js';
-import { ErrorNote, Field, Kicker, Modal, Status } from '../../ui';
+import { envelope, request } from '#shared/api/client.js';
+import { ErrorNote, Field, Kicker, Modal, Status } from '#shared/ui.jsx';
 
 import RolePolicies from './RolePolicies';
 

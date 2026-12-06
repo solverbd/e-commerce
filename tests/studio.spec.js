@@ -5,7 +5,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 const btn = (page, name) => page.getByRole('button', { name, exact: true });
 const choose = (page, tab) => btn(page, tab).click();
 async function manager(page) {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
 }
@@ -30,8 +30,15 @@ test('settings round-trip changes public shop and theme; combined filters and pa
   await page.getByLabel('Single storefront').selectOption('padma');
   await page.getByLabel('Store theme').selectOption('Berry');
   await choose(page, 'Save settings');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'Berry');
+  await expect(page.getByRole('status')).toHaveText('Site settings saved');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'Berry');
+  await page.goto('/admin/#vendor');
+  await expect(
+    page.getByRole('heading', { name: 'Shop owner sign-in is unavailable' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Workspace password')).toHaveCount(0);
   await page.goto('/#shop');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'Berry');
   await expect(page.locator('.product-card')).toHaveCount(2);
   await choose(page, 'Filters');
   await page.getByLabel('Maximum price').fill('100');
@@ -47,11 +54,13 @@ test('settings round-trip changes public shop and theme; combined filters and pa
   await choose(page, 'Continue to checkout');
   await expect(page.getByRole('dialog')).toContainText('৳800');
   await choose(page, 'Close dialog');
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await choose(page, 'Site settings');
   await mode.selectOption('Multi');
   await page.getByLabel('Store theme').selectOption('Orchard');
   await choose(page, 'Save settings');
+  await expect(page.getByRole('status')).toHaveText('Site settings saved');
+  await page.goto('/#shop');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'Orchard');
 });
 
@@ -189,7 +198,7 @@ test('employee attendance, payroll and customer to representative chat on separa
     await expect(customer.locator('.chat-log')).toContainText('3000 g');
     await choose(customer, 'Request a representative');
     await expect(customer.getByRole('dialog').locator('.status')).toHaveText('Waiting');
-    await page.goto('/#desk');
+    await page.goto('/admin/#desk');
     await page.getByLabel('Employee email').fill(email);
     await page.getByLabel('Desk password', { exact: true }).fill(pw);
     await choose(page, 'Sign in to support');

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { request } from '../../api/client.js';
-import { Field, ErrorNote } from '../../ui';
+import { request } from '#shared/api/client.js';
+import { Field, ErrorNote } from '#shared/ui.jsx';
 export default function RolePolicies({ token }) {
   const [policies, setPolicies] = useState([]),
     [selected, select] = useState('ACCOUNTANT');

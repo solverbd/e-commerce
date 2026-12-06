@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ApiError, api, downloadArchive, onSessionExpired } from '../frontend/src/api/client.js';
-import { saveProduct } from '../frontend/src/services/products.js';
-import { read, save } from '../frontend/src/storage.js';
+import { ApiError, api, downloadArchive, onSessionExpired } from '#shared/api/client.js';
+import { saveProduct } from '../admin/src/services/products.js';
+import { read, save } from '#shared/storage.js';
 
 function reply(status, body) {
   return Response.json({ statusCode: status, ...body }, { status });
@@ -130,7 +130,7 @@ test('a failed storage migration leaves the original receipt available', (t) => 
 });
 
 test('admin and shop owner forms submit credentials to distinct portal-specific routes', async (t) => {
-  const { signIn } = await import('../frontend/src/services/auth.js');
+  const { signIn } = await import('../admin/src/services/auth.js');
   const urls = [];
   t.mock.method(globalThis, 'fetch', (url, init) => {
     urls.push(url);
@@ -145,7 +145,7 @@ test('admin and shop owner forms submit credentials to distinct portal-specific 
 });
 
 test('each marketing format uses the selected offer and language without sending it anywhere', async () => {
-  const { campaignDraft } = await import('../frontend/src/features/marketing/content.js');
+  const { campaignDraft } = await import('../admin/src/features/marketing/content.js');
   const outputs = new Set();
   for (const language of ['বাংলা', 'English'])
     for (const format of ['Ad headline', 'Social caption', 'Email introduction']) {
@@ -155,4 +155,35 @@ test('each marketing format uses the selected offer and language without sending
       if (language === 'বাংলা') assert.match(text, /[\u0980-\u09ff]/);
     }
   assert.equal(outputs.size, 6);
+});
+
+test('the two frontend origins proxy their own API groups, not the other login surface', async () => {
+  const { webClient } = await import('../frontend/shared/vite.js');
+  const market = webClient('marketplace'),
+    admin = webClient('admin');
+  assert.notEqual(market.server.port, admin.server.port);
+  for (const mode of ['server', 'preview']) {
+    const forwards = (config, url) =>
+      Object.keys(config[mode].proxy).some((key) => new RegExp(key).test(url));
+    for (const url of [
+      '/api/store',
+      '/api/v1/orders',
+      '/api/v1/account/login',
+      '/api/v1/products?q=tea',
+    ]) {
+      assert.ok(forwards(market, url), url);
+      assert.ok(!forwards(admin, url), url);
+    }
+    for (const url of [
+      '/api/v1/auth/staff-login',
+      '/api/staff/login',
+      '/api/v1/access/roles',
+      '/api/v1/product/all-products',
+      '/api/v1/desk',
+    ]) {
+      assert.ok(forwards(admin, url), url);
+      assert.ok(!forwards(market, url), url);
+    }
+    assert.ok(forwards(admin, '/api/v1/vendor-directory'));
+  }
 });

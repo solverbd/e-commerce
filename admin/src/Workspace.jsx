@@ -18,7 +18,6 @@ import {
   Pencil,
   ShoppingBag,
   Wallet,
-  Leaf,
   Truck,
   CreditCard,
   ChartNoAxesColumn,
@@ -35,19 +34,19 @@ import {
   TriangleAlert,
   TicketPercent,
 } from 'lucide-react';
-import { api, read, save, money, date, photo, pictures, categoriesOf } from './lib';
-import { Kicker, Modal, Field, Blank, Status, ErrorNote } from './ui';
+import { api, read, save, money, date, photo, pictures, categoriesOf } from '#shared/lib.js';
+import { Kicker, Modal, Field, Blank, Status, ErrorNote } from '#shared/ui.jsx';
 import Business, { studioFeatures } from './Business';
 import Directory from './features/access/Directory';
-import { units, massUnits } from './lib';
+import { units, massUnits } from '#shared/lib.js';
 import { layouts } from './Trade';
 import CustomerCoupons from './CustomerCoupons';
-import { onSessionExpired } from './api/client.js';
-import { signIn, signOut } from './services/auth.js';
+import { onSessionExpired } from '#shared/api/client.js';
+import { signOut } from './services/auth.js';
 import { archiveProduct, productDetails, saveProduct } from './services/products.js';
 import { useInventoryPage } from './features/inventory/useInventoryPage.js';
 import { useChoices, ChoicePages } from './features/inventory/ChoicePages';
-import './workspace.css';
+import { StaffSignIn, VendorSignIn } from './SignIn';
 const menus = [
   ['overview', 'Overview', LayoutDashboard],
   ['orders', 'Orders', Package],
@@ -65,7 +64,7 @@ import DeliveryActivity from './features/dashboard/DeliveryActivity';
 const courierName = (c) =>
   ({ steadfast: 'Steadfast', redx: 'RedX', pathao: 'Pathao Courier' })[c] || c;
 const normalize = (s) => String(s ?? '').toLowerCase();
-export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
+export default function Workspace({ vendorOnly, notify }) {
   const key = vendorOnly ? 'vendor-session' : 'staff-session';
   const [auth, setAuth] = useState(() => read(key, null, true)),
     [ws, setWs] = useState(null),
@@ -193,7 +192,6 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       await action();
       setRevision((n) => n + 1);
       await load();
-      await refreshStore();
       if (close) setDialog(null);
       if (message) notify(message);
       return true;
@@ -216,11 +214,10 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       }
     } else setDialog(d);
   }
-  if (!auth)
+  if (!auth) {
+    const SignIn = vendorOnly ? VendorSignIn : StaffSignIn;
     return (
       <SignIn
-        vendorOnly={vendorOnly}
-        store={store}
         error={error}
         login={(a) => {
           save(key, a, true);
@@ -229,6 +226,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         }}
       />
     );
+  }
   if (!ws)
     return (
       <div className="page">
@@ -349,7 +347,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
             <Store size={20} />
           </span>
           <div>
-            <b>{shop?.name || 'Market studio'}</b>
+            <b>{shop?.name || (admin ? 'Administration' : 'Shop workspace')}</b>
             <small>{ws.demo ? 'Demo workspace' : ws.role + ' workspace'}</small>
           </div>
         </div>
@@ -378,6 +376,11 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
         </button>
       </aside>
       <section className="workspace-main">
+        {ws.settings.maintenance && (
+          <div className="maintenance-bar" role="status">
+            <Power size={16} /> Customer checkout is paused for maintenance.
+          </div>
+        )}
         <ErrorNote message={!dialog && error} />
         {!tab && (
           <Blank title="No features assigned">
@@ -389,7 +392,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           <Business
             ws={ws}
             token={auth.token}
-            refresh={() => Promise.all([refreshStore(), load()])}
+            refresh={load}
             notify={notify}
             initial={admin ? studioStart : 'poster'}
           />
@@ -922,7 +925,7 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
       {dialog?.type === 'customer' && (
         <CustomerForm
           c={dialog.c}
-          areas={store.areas}
+          areas={ws.areas}
           orders={ws.orders.filter((o) => o.phone === dialog.c.phone)}
           allOrders={
             can('orders') &&
@@ -979,100 +982,6 @@ export default function Workspace({ store, vendorOnly, refreshStore, notify }) {
           </button>
         </Modal>
       )}
-    </div>
-  );
-}
-function SignIn({ vendorOnly, store, login, error: globalError }) {
-  const [shops, shopsSet] = useState(store.vendors);
-  useEffect(() => {
-    if (vendorOnly)
-      api('/vendor-directory')
-        .then(shopsSet)
-        .catch(() => {});
-  }, [vendorOnly]);
-  const [username, setUsername] = useState('manager');
-  const [pw, setPw] = useState(''),
-    [vendor, setVendor] = useState(store.vendors[0]?.id || ''),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
-  async function go(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      login(await signIn(vendorOnly ? vendor : username, pw, vendorOnly));
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <div className="signin-page">
-      <div className="signin-art">
-        <img src={photo(store.products[0]?.photo)} alt="Market selection" />
-        <span>
-          <Store size={15} />
-          MARKET STUDIO
-        </span>
-      </div>
-      <div className="signin-form">
-        <Kicker>{vendorOnly ? 'SHOP OWNER PORTAL' : 'ADMIN & STAFF PORTAL'}</Kicker>
-        <h1>{vendorOnly ? 'Your shop desk.' : 'The market studio.'}</h1>
-        <p>
-          {vendorOnly
-            ? 'Manage your shop profile, inventory and incoming orders.'
-            : 'Your workspace for orders, shops, inventory and store operations.'}
-        </p>
-        <form className="stack-form" onSubmit={go}>
-          {vendorOnly && (
-            <Field label="Choose your shop">
-              <select value={vendor} onChange={(e) => setVendor(e.target.value)}>
-                {shops.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          )}
-          {!vendorOnly && (
-            <Field label="Username">
-              <input
-                autoComplete="username"
-                value={username}
-                required
-                maxLength={120}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </Field>
-          )}
-          <Field label="Workspace password">
-            <input
-              type="password"
-              required
-              value={pw}
-              autoComplete="current-password"
-              onChange={(e) => setPw(e.target.value)}
-            />
-          </Field>
-          <ErrorNote message={error || globalError} />
-          <button className="button dark" disabled={busy || (vendorOnly && !vendor)}>
-            {busy ? 'Opening…' : 'Sign in'}
-            <ArrowRight size={16} />
-          </button>
-        </form>
-        {store.settings.vendorMode === 'Multi' && (
-          <p className="portal-alternate">
-            <a className="text-link" href={vendorOnly ? '#manage' : '#vendor-portal'}>
-              {vendorOnly
-                ? 'Admin or store staff? Use staff sign in'
-                : 'Shop owner? Use the vendor portal'}{' '}
-              <ArrowRight size={14} />
-            </a>
-          </p>
-        )}
-      </div>
     </div>
   );
 }

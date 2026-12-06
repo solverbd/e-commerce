@@ -9,7 +9,7 @@ test('inventory creates and archives via v1; hidden results span real server pag
   page,
   request,
 }) => {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await inventory(page);
   const prefix = 'Page fixture ' + Date.now();
@@ -30,7 +30,7 @@ test('inventory creates and archives via v1; hidden results span real server pag
   await page.locator('.cart-nav').click();
   await expect(page.getByRole('dialog')).toContainText(prefix + ' first');
   await page.getByLabel('Close dialog').click();
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await inventory(page);
   await edit.click();
   await form.getByRole('button', { name: 'Archive listing' }).click();
@@ -73,10 +73,10 @@ test('revoking a vendor session clears only that workspace, not the manager sess
   page,
   request,
 }) => {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
-  await page.goto('/#vendor-portal');
+  await page.goto('/admin/#vendor');
   await page.getByLabel('Choose your shop').selectOption('berry');
   await enterWorkspace(page);
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
@@ -89,17 +89,17 @@ test('revoking a vendor session clears only that workspace, not the manager sess
   await inventory(page);
   await expect(page.getByText('Your session has ended. Please sign in again.')).toBeVisible();
   await expect(page.getByLabel('Choose your shop')).toBeVisible();
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await expect(page.getByRole('heading', { name: 'Market overview.' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'The market studio.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible();
 });
 
 test('directory grants change the vendor menu and the server scope together', async ({
   page,
   request,
 }) => {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await page.getByRole('button', { name: 'User permissions', exact: true }).click();
   const token = await tokenFor(page, 'staff-session');
@@ -114,7 +114,7 @@ test('directory grants change the vendor menu and the server scope together', as
       await modal.getByLabel(key, { exact: true }).uncheck();
     await modal.getByRole('button', { name: 'Save permissions' }).click();
     await expect(modal).toHaveCount(0);
-    await page.goto('/#vendor-portal');
+    await page.goto('/admin/#vendor');
     await page.getByLabel('Choose your shop').selectOption('padma');
     await enterWorkspace(page);
     await expect(page.locator('.workspace-tabs button')).toHaveCount(1);
@@ -148,7 +148,7 @@ test('a stale permissions dialog reloads the committed policy without replaying 
   page,
   request,
 }) => {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await enterWorkspace(page);
   await page.getByRole('button', { name: 'User permissions', exact: true }).click();
   const headers = { Authorization: 'Bearer ' + (await tokenFor(page, 'staff-session')) };
@@ -198,7 +198,7 @@ test('super admin limits a job role; an existing staff session is revoked and a 
   page,
   request,
 }) => {
-  await page.goto('/#manage');
+  await page.goto('/admin/');
   await page.getByLabel('Username', { exact: true }).fill('superadmin');
   await page.getByLabel('Workspace password').fill(process.env.ZCOMMERCE_BROWSER_ROOT_PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
